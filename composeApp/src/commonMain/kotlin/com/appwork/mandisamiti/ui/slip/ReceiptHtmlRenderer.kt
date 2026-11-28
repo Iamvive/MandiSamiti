@@ -42,7 +42,7 @@ object ReceiptHtmlRenderer {
 
     private fun extractVillage(remarks: String?): String? {
         if (remarks.isNullOrBlank()) return null
-        val match = Regex("""(?:गाँव|गांव|Village):\s*([^,\n]+)""", RegexOption.IGNORE_CASE).find(remarks)
+        val match = Regex("""(?:गाँव|गांव|Village):\s*([^,|\n]+)""", RegexOption.IGNORE_CASE).find(remarks)
         return match?.groupValues?.get(1)?.trim()
     }
 

@@ -252,4 +252,43 @@ class ReceiptHtmlRendererTest {
         // 4. Remaining balance
         assertTrue(html.contains("₹12,000"), "Must show remaining balance ₹12,000")
     }
+
+    @Test
+    fun testBuyReceiptHtmlVillageStopsBeforeDataSuffix() {
+        val entry = BuyEntry(
+            id = "buy_village",
+            shopId = "shop_1",
+            farmerId = "farmer_1",
+            commodityId = "गेहूं",
+            entryDate = 1731670000000L,
+            bagsCount = 10,
+            weightPerBagGrams = 50_000,
+            extraWeightGrams = 0,
+            totalWeightGrams = 500_000,
+            ratePaisaPerQuintal = 200_000,
+            commissionBps = 0,
+            labourPerBagPaisa = 0,
+            advancePaidPaisa = 0,
+            grossPaisa = 1_000_000,
+            commissionPaisa = 0,
+            labourPaisa = 0,
+            netPayablePaisa = 1_000_000,
+            paidPaisa = 0L,
+            slipNo = 6L,
+            remarks = "गाँव: Test | DATA: [{\"id\":\"21cb9d65\"}]",
+            createdAt = 1731670000000L,
+            updatedAt = 1731670000000L
+        )
+
+        val html = ReceiptHtmlRenderer.renderBuyReceiptHtml(
+            entry = entry,
+            shop = sampleShop,
+            farmerName = "QA Test Farmer",
+            lots = emptyList(),
+            partyPhone = "9999900002"
+        )
+
+        assertTrue(html.contains(">Test</td>"), "Village cell must show only the village name")
+        assertFalse(html.contains("DATA:"), "Lots JSON suffix must not leak into the print village field")
+    }
 }
