@@ -868,17 +868,30 @@ fun BuyEntryScreenContent(
                         color = MandiTextSecondary
                     )
 
-                    MandiFlatTextField(
-                        value = state.loanDeposit.loanCutText,
-                        onValueChange = { actions.onLoanCutChange(it) },
-                        label = if (isEnglish) "Cut from loan (₹)" else if (state.loanDeposit.hasPesgi) "पेशगी / उधार से काटें (रु)" else "उधार से काटें (रु)",
-                        placeholder = "0",
-                        isError = state.loanDeposit.loanCutError != null,
-                        errorMessage = state.loanDeposit.loanCutError,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                        isTall = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    if (formState.loanCutIsBlocked) {
+                        // A repayment after this parchi date turns the cut off. The owner cuts from the khata instead.
+                        Text(
+                            text = if (isEnglish) {
+                                "Loan cut is off: a repayment was made after this parchi date. Cut it from the khata."
+                            } else {
+                                "इस पर्ची की तारीख के बाद उधार चुकाया गया है, इसलिए उधार कटौती बंद है। खाते से काटें।"
+                            },
+                            fontSize = 12.sp,
+                            color = MandiTextSecondary
+                        )
+                    } else {
+                        MandiFlatTextField(
+                            value = state.loanDeposit.loanCutText,
+                            onValueChange = { actions.onLoanCutChange(it) },
+                            label = if (isEnglish) "Cut from loan (₹)" else if (state.loanDeposit.hasPesgi) "पेशगी / उधार से काटें (रु)" else "उधार से काटें (रु)",
+                            placeholder = "0",
+                            isError = state.loanDeposit.loanCutError != null,
+                            errorMessage = state.loanDeposit.loanCutError,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                            isTall = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
 
                     val cutPaisa = BuyPaymentCalculations.calculateTotalCut(
                         state.loanDeposit.cutToInterestPaisa,
