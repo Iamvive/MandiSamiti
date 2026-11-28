@@ -266,7 +266,7 @@ object ReceiptHtmlRenderer {
             appendLine("<td class=\"meta-label\">पर्चा सं.:</td>")
             appendLine("<td class=\"meta-val\">${escapeHtml(slipLabel(entry.slipNo, entry.id))}</td>")
             appendLine("<td class=\"meta-label\">दिनांक:</td>")
-            appendLine("<td class=\"meta-val text-right\">${escapeHtml(formatDateTime(if (isRevised) entry.updatedAt else entry.createdAt))}</td>")
+            appendLine("<td class=\"meta-val text-right\">${escapeHtml(formatDateTime(entry.entryDate))}</td>")
             appendLine("</tr>")
             appendLine("<tr>")
             appendLine("<td class=\"meta-label\">किसान:</td>")

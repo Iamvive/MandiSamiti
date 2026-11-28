@@ -170,4 +170,44 @@ class BuyTransactionReceiptTest {
         assertTrue(slipText.contains("GSTIN: 09AAAAA0000A1Z5"))
         assertTrue(slipText.contains("लाइसेंस नं.: LIC-42"))
     }
+
+    @Test
+    fun buildFarmerSlipText_revisedOldSlipUsesParchiDateNotUpdateTime() {
+        val parchiDate = 1730454600000L
+        val updateTime = 1793423520000L
+        val entry = BuyEntry(
+            id = "buy_revised_date_1",
+            shopId = "shop_1",
+            farmerId = "farmer_1",
+            commodityId = "गेहूं",
+            entryDate = parchiDate,
+            revision = 2,
+            bagsCount = 10,
+            weightPerBagGrams = 50_000L,
+            extraWeightGrams = 0L,
+            totalWeightGrams = 500_000L,
+            ratePaisaPerQuintal = 240_000L,
+            commissionBps = 70L,
+            labourPerBagPaisa = 1_000L,
+            advancePaidPaisa = 0L,
+            grossPaisa = 1_200_000L,
+            commissionPaisa = 8_400L,
+            labourPaisa = 10_000L,
+            netPayablePaisa = 1_181_600L,
+            paidPaisa = 1_181_600L,
+            createdAt = parchiDate,
+            updatedAt = updateTime
+        )
+
+        val slipText = buildFarmerSlipText(entry, "TEST Ramesh")
+
+        assertTrue(
+            slipText.contains("संशोधन समय: ${receiptDateTime(parchiDate)}"),
+            "Revised share header must show the parchi date (entryDate)"
+        )
+        assertFalse(
+            slipText.contains(receiptDateTime(updateTime)),
+            "Revised share header must NOT show the update time"
+        )
+    }
 }

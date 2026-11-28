@@ -302,9 +302,9 @@ fun BuyTransactionReceiptScreen(
 
         val isRevised = entry.revision > 1 || entry.paidPaisa > 0
         val revisionText = if (isRevised) {
-            if (isEnglish) "Revised · ${receiptDateTime(entry.updatedAt)}" else "संशोधित · ${receiptDateTime(entry.updatedAt)}"
+            if (isEnglish) "Revised · ${receiptDateTime(entry.entryDate)}" else "संशोधित · ${receiptDateTime(entry.entryDate)}"
         } else {
-            if (isEnglish) "Original slip · ${receiptDateTime(entry.createdAt)}" else "मूल पर्ची · ${receiptDateTime(entry.createdAt)}"
+            if (isEnglish) "Original slip · ${receiptDateTime(entry.entryDate)}" else "मूल पर्ची · ${receiptDateTime(entry.entryDate)}"
         }
 
         val loanCutPaisa = extractLoanCut(entry.remarks)
@@ -519,9 +519,9 @@ fun buildFarmerSlipText(
     }
     appendLine("पर्चा #: ${slipLabel(entry.slipNo, entry.id)}")
     if (isRevised) {
-        appendLine("संशोधन समय: ${receiptDateTime(entry.updatedAt)}")
+        appendLine("संशोधन समय: ${receiptDateTime(entry.entryDate)}")
     } else {
-        appendLine("दिनांक: ${receiptDateTime(entry.createdAt)}")
+        appendLine("दिनांक: ${receiptDateTime(entry.entryDate)}")
     }
     appendLine("किसान: $farmerName")
     val village = extractVillage(entry.remarks)
