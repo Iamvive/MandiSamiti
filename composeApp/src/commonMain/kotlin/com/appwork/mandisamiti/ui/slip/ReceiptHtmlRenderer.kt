@@ -42,7 +42,7 @@ object ReceiptHtmlRenderer {
 
     private fun extractVillage(remarks: String?): String? {
         if (remarks.isNullOrBlank()) return null
-        val match = Regex("""(?:गाँव|गांव|Village):\s*([^,\n]+)""", RegexOption.IGNORE_CASE).find(remarks)
+        val match = Regex("""(?:गाँव|गांव|Village):\s*([^,|\n]+)""", RegexOption.IGNORE_CASE).find(remarks)
         return match?.groupValues?.get(1)?.trim()
     }
 
@@ -266,7 +266,7 @@ object ReceiptHtmlRenderer {
             appendLine("<td class=\"meta-label\">पर्चा सं.:</td>")
             appendLine("<td class=\"meta-val\">${escapeHtml(slipLabel(entry.slipNo, entry.id))}</td>")
             appendLine("<td class=\"meta-label\">दिनांक:</td>")
-            appendLine("<td class=\"meta-val text-right\">${escapeHtml(formatDateTime(if (isRevised) entry.updatedAt else entry.createdAt))}</td>")
+            appendLine("<td class=\"meta-val text-right\">${escapeHtml(formatDateTime(entry.entryDate))}</td>")
             appendLine("</tr>")
             appendLine("<tr>")
             appendLine("<td class=\"meta-label\">किसान:</td>")

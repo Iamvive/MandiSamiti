@@ -79,6 +79,10 @@ import com.appwork.mandisamiti.ui.theme.MandiSurfaceElevated
 import com.appwork.mandisamiti.ui.theme.MandiTextPrimary
 import com.appwork.mandisamiti.ui.theme.MandiTextSecondary
 import kotlinx.datetime.Clock
+import kotlinx.datetime.TimeZone
+import com.appwork.mandisamiti.domain.parchi.ParchiDate
+import com.appwork.mandisamiti.ui.parchi.CashDayChips
+import com.appwork.mandisamiti.ui.parchi.ParchiDateRow
 
 /**
  * BuyEntryScreen adhering strictly to Direction B final & NGDL guardrails:
@@ -465,6 +469,17 @@ fun BuyEntryScreenContent(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Parchi date: first row on a new parchi. Edits keep their original date.
+            if (existingId == null) {
+                val todayDate = ParchiDate.today(Clock.System.now(), TimeZone.currentSystemDefault())
+                ParchiDateRow(
+                    selected = formState.parchiDateOn(),
+                    today = todayDate,
+                    isEnglish = isEnglish,
+                    onChange = { picked -> formState.setParchiDate(if (picked == todayDate) null else picked) },
+                )
+            }
+
             // Khaate toggle: spare crop, no party, no charges
             // Locked once saved: an entry cannot switch between normal and khaate.
             if (existingId == null) {
@@ -803,6 +818,16 @@ fun BuyEntryScreenContent(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            // Cash-day chips: only for an old parchi date with an advance entered
+            if (formState.needsCashDay()) {
+                CashDayChips(
+                    parchiDate = formState.parchiDateOn(),
+                    selected = formState.cashDay,
+                    isEnglish = isEnglish,
+                    onSelect = { formState.chooseCashDay(it) },
+                )
+            }
+
             // Balances: Loan card (hidden when editing an existing entry per contract)
             if (existingId == null && state.loanDeposit.hasAnything &&
                 BuyPaymentCalculations.hasLoanBalance(state.loanDeposit.loanPrincipalPaisa, state.loanDeposit.loanInterestDuePaisa)
@@ -843,17 +868,30 @@ fun BuyEntryScreenContent(
                         color = MandiTextSecondary
                     )
 
-                    MandiFlatTextField(
-                        value = state.loanDeposit.loanCutText,
-                        onValueChange = { actions.onLoanCutChange(it) },
-                        label = if (isEnglish) "Cut from loan (₹)" else if (state.loanDeposit.hasPesgi) "पेशगी / उधार से काटें (रु)" else "उधार से काटें (रु)",
-                        placeholder = "0",
-                        isError = state.loanDeposit.loanCutError != null,
-                        errorMessage = state.loanDeposit.loanCutError,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                        isTall = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    if (formState.loanCutIsBlocked) {
+                        // A repayment after this parchi date turns the cut off. The owner cuts from the khata instead.
+                        Text(
+                            text = if (isEnglish) {
+                                "Loan cut is off: a repayment was made after this parchi date. Cut it from the khata."
+                            } else {
+                                "इस पर्ची की तारीख के बाद उधार चुकाया गया है, इसलिए उधार कटौती बंद है। खाते से काटें।"
+                            },
+                            fontSize = 12.sp,
+                            color = MandiTextSecondary
+                        )
+                    } else {
+                        MandiFlatTextField(
+                            value = state.loanDeposit.loanCutText,
+                            onValueChange = { actions.onLoanCutChange(it) },
+                            label = if (isEnglish) "Cut from loan (₹)" else if (state.loanDeposit.hasPesgi) "पेशगी / उधार से काटें (रु)" else "उधार से काटें (रु)",
+                            placeholder = "0",
+                            isError = state.loanDeposit.loanCutError != null,
+                            errorMessage = state.loanDeposit.loanCutError,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                            isTall = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
 
                     val cutPaisa = BuyPaymentCalculations.calculateTotalCut(
                         state.loanDeposit.cutToInterestPaisa,

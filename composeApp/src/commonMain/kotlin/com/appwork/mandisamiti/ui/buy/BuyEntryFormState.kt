@@ -14,9 +14,13 @@ import com.appwork.mandisamiti.domain.model.Khaate
 import com.appwork.mandisamiti.domain.model.LendSettlement
 import com.appwork.mandisamiti.ui.ledger.repayPreview
 import com.appwork.mandisamiti.domain.model.TradeSettings
+import com.appwork.mandisamiti.domain.parchi.CashDay
+import com.appwork.mandisamiti.domain.parchi.ParchiDate
 import com.appwork.mandisamiti.domain.validation.MandiValidators
 import com.appwork.mandisamiti.domain.validation.ValidationResult
 import kotlinx.datetime.Clock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -166,6 +170,65 @@ class BuyEntryFormState(
     var depositPaisa by mutableStateOf(0L)
         private set
 
+    /** Picked parchi date. Null means आज, resolved against the clock at save time. */
+    var parchiDatePick: LocalDate? by mutableStateOf(null)
+        private set
+
+    /** Which day the cash of an old-dated parchi belongs to. Nothing is preselected. */
+    var cashDay: CashDay? by mutableStateOf(null)
+        private set
+
+    fun parchiDateOn(
+        clock: Clock = Clock.System,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): LocalDate = parchiDatePick ?: ParchiDate.today(clock.now(), timeZone)
+
+    /** Cash chips show only for an earlier day with an advance entered. Khata parchi records no cash. */
+    fun needsCashDay(
+        clock: Clock = Clock.System,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): Boolean {
+        if (isKhaate) return false
+        val isOld = parchiDateOn(clock, timeZone) != ParchiDate.today(clock.now(), timeZone)
+        return isOld && MandiMathEngine.parseRupeesToPaisa(advancePaid.ifBlank { "0" }) > 0L
+    }
+
+    /** Changing the date clears the cash-day choice and any typed loan cut. */
+    fun setParchiDate(date: LocalDate?) {
+        parchiDatePick = date
+        cashDay = null
+        loanCut = ""
+    }
+
+    fun chooseCashDay(day: CashDay) {
+        cashDay = day
+    }
+
+    fun parchiDateError(
+        clock: Clock = Clock.System,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): String? =
+        if (ParchiDate.isAllowed(parchiDateOn(clock, timeZone), ParchiDate.today(clock.now(), timeZone))) null
+        else "तारीख आज से 30 दिन पहले तक ही चुनें"
+
+    fun cashDayError(
+        clock: Clock = Clock.System,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): String? = if (needsCashDay(clock, timeZone) && cashDay == null) "नकद कब दी, यह चुनें" else null
+
+    /** C: the cash row is dated the parchi day only when that chip is chosen; otherwise now. */
+    fun cashRowTimestamp(
+        clock: Clock = Clock.System,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): Long {
+        val now = clock.now()
+        return if (needsCashDay(clock, timeZone) && cashDay == CashDay.PARCHI_DATE) {
+            ParchiDate.parchiTimestamp(parchiDateOn(clock, timeZone), now, timeZone)
+        } else {
+            now.toEpochMilliseconds()
+        }
+    }
+
     fun setDeposit(paisa: Long) {
         depositPaisa = paisa
     }
@@ -178,7 +241,16 @@ class BuyEntryFormState(
         loanCut = ""
     }
 
-    fun loanCutPaisa(): Long = if (isKhaate) 0L else (loanCut.toLongOrNull() ?: 0L) * 100L
+    /** True when a later repayment on this farmer's loans turns the loan cut off for this parchi date. */
+    var loanCutIsBlocked by mutableStateOf(false)
+        private set
+
+    fun setLoanCutBlocked(blocked: Boolean) {
+        loanCutIsBlocked = blocked
+    }
+
+    fun loanCutPaisa(): Long =
+        if (isKhaate || loanCutIsBlocked) 0L else (loanCut.toLongOrNull() ?: 0L) * 100L
 
     /** Interest first, then principal, as in RepayLoanDialog. */
     fun loanCutSplit() = repayPreview(loanCutPaisa(), loanInterestDuePaisa, loanPrincipalPaisa)
@@ -363,7 +435,10 @@ class BuyEntryFormState(
         if (MandiValidators.sanitizeVillage(village).isBlank()) ValidationResult.Invalid("गाँव का नाम दर्ज करें") else ValidationResult.Valid
     fun validateLots(): List<LotValidation> = lots.map { it.validate() }
 
-    fun canSave(): Boolean {
+    fun canSave(
+        clock: Clock = Clock.System,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): Boolean {
         if (!isKhaate) {
             if (!validateFarmerName().isValid) return false
             if (!validatePhone().isValid) return false
@@ -375,10 +450,16 @@ class BuyEntryFormState(
         if (agg.totalGrossPaisa <= 0) return false
         if (agg.payoutPaisa < 0) return false
         if (loanCutError() != null) return false
+        if (parchiDateError(clock, timeZone) != null) return false
+        if (cashDayError(clock, timeZone) != null) return false
         return true
     }
 
-    fun validationReason(): String? {
+    fun validationReason(
+        clock: Clock = Clock.System,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): String? {
+        parchiDateError(clock, timeZone)?.let { return it }
         if (!isKhaate) {
             val nameVal = validateFarmerName()
             if (!nameVal.isValid) return nameVal.errorOrNull
@@ -396,6 +477,7 @@ class BuyEntryFormState(
         val agg = aggregatePreview()
         if (agg.totalGrossPaisa <= 0) return "कुल राशि शून्य से अधिक होनी चाहिए"
         loanCutError()?.let { return it }
+        cashDayError(clock, timeZone)?.let { return it }
         if (agg.payoutPaisa < 0) return "चेतावनी: पेशगी और उधार कटौती कुल हिसाब से अधिक है"
         return null
     }
@@ -404,10 +486,12 @@ class BuyEntryFormState(
         shopId: String,
         existingId: String? = null,
         existingEntry: BuyEntry? = null,
-        clock: Clock = Clock.System
+        clock: Clock = Clock.System,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
     ): BuyEntry {
         val agg = aggregatePreview()
-        val now = clock.now().toEpochMilliseconds()
+        val nowInstant = clock.now()
+        val now = nowInstant.toEpochMilliseconds()
         val commBps = if (isKhaate) 0L else MandiMathEngine.parsePercentToBasisPoints(commissionPercent.ifBlank { "0" })
         val labourPaisaPerBag = if (isKhaate) 0L else MandiMathEngine.parseRupeesToPaisa(labourPerBag.ifBlank { "0" })
         val advancePaisa = if (isKhaate) 0L else MandiMathEngine.parseRupeesToPaisa(advancePaid.ifBlank { "0" })
@@ -429,7 +513,8 @@ class BuyEntryFormState(
             shopId = shopId,
             farmerId = if (isKhaate) Khaate.partyId(shopId) else selectedFarmerId ?: farmerName.trim().ifBlank { "अज्ञात किसान" },
             commodityId = lots.firstOrNull()?.cropName ?: "गेहूं",
-            entryDate = existingEntry?.entryDate ?: now,
+            entryDate = existingEntry?.entryDate
+                ?: ParchiDate.parchiTimestamp(parchiDateOn(clock, timeZone), nowInstant, timeZone),
             bagsCount = agg.totalBags,
             weightPerBagGrams = primaryLot?.weightPerBagGrams ?: 50_000L,
             extraWeightGrams = primaryLot?.extraWeightGrams ?: 0L,
@@ -526,6 +611,7 @@ class BuyEntryFormState(
                 farmerName.isNotBlank() || phone.isNotBlank() || village.isNotBlank()
             }
             return partyChanged ||
+                parchiDatePick != null ||
                 advancePaid.isNotBlank() ||
                 loanCut.isNotBlank() ||
                 lots.any { it.bags.isNotBlank() || it.ratePerQuintal.isNotBlank() || (it.weightPerBagKg.isNotBlank() && it.weightPerBagKg != "50") || it.extraWeightKg.isNotBlank() }

@@ -24,6 +24,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.Clock
+import kotlinx.datetime.TimeZone
+import com.appwork.mandisamiti.domain.parchi.ParchiDate
+import com.appwork.mandisamiti.domain.usecase.LoanCutBlockedByLaterRepaymentException
 import kotlinx.serialization.json.Json
 
 class OfflineFirstBuyRepository(
@@ -85,13 +88,34 @@ class OfflineFirstBuyRepository(
         party: Party?,
         payments: List<CashTransaction>,
         loanCutPaisa: Long = 0L,
+        /** The parchi date (P). Loan interest, the cut settlement and its book rows are dated here. */
+        parchiDateMillis: Long? = null,
     ) =
         withContext(ioDispatcher) {
             require(loanCutPaisa >= 0L) { "Loan cut must be non-negative" }
             require(entry.paidPaisa == payments.sumOf { it.amountPaisa } + loanCutPaisa) {
                 "Slip paid must equal its cash rows plus the loan cut"
             }
+            val asOfMs = parchiDateMillis ?: clock.now().toEpochMilliseconds()
+            val parchiTz = TimeZone.currentSystemDefault()
+            val parchiDay = ParchiDate.dayOf(asOfMs, parchiTz)
             database.transaction {
+                // Refuse the whole save before any write when a later repayment exists (sync race guard).
+                if (loanCutPaisa > 0L) {
+                    val guardRepo = OfflineFirstLendRepository(database, ioDispatcher, clock)
+                    val guardPartyId = party?.id?.takeIf { it.isNotBlank() } ?: entry.farmerId
+                    val (guardLoans, _) = guardRepo.getOpenMoneyLoansInTransaction(
+                        shopId = entry.shopId,
+                        partyId = guardPartyId,
+                        direction = LendDirection.GIVEN,
+                        nowMs = asOfMs
+                    )
+                    val laterRepayment = guardLoans.any { loan ->
+                        queries.getLendSettlementsByLend(loan.id).executeAsList()
+                            .any { ParchiDate.dayOf(it.settled_at, parchiTz) > parchiDay }
+                    }
+                    if (laterRepayment) throw LoanCutBlockedByLaterRepaymentException()
+                }
                 if (party != null) {
                     if (queries.getPartyById(party.id).executeAsOneOrNull() == null) {
                         queries.insertParty(
@@ -124,9 +148,14 @@ class OfflineFirstBuyRepository(
                         shopId = entry.shopId,
                         partyId = partyId,
                         direction = LendDirection.GIVEN,
-                        nowMs = now
+                        nowMs = asOfMs
                     )
-                    val allocation = UdhaarAllocator.allocate(openLoans, loanCutPaisa)
+                    // Only loans dated on or before the parchi day can be cut.
+                    val eligibleLoanIds = loans
+                        .filter { ParchiDate.dayOf(it.entryDate, parchiTz) <= parchiDay }
+                        .map { it.id }
+                        .toSet()
+                    val allocation = UdhaarAllocator.allocate(openLoans.filter { it.lendId in eligibleLoanIds }, loanCutPaisa)
                     if (allocation is AllocationResult.Over) {
                         throw UdhaarOverpaymentException(allocation.totalDuePaisa)
                     }
@@ -138,7 +167,7 @@ class OfflineFirstBuyRepository(
                             id = settlementId,
                             shopId = loan.shopId,
                             lendId = loan.id,
-                            settledAt = now,
+                            settledAt = asOfMs,
                             amountPaisa = part.principalPaisa + part.interestPaisa,
                             createdAt = now,
                             updatedAt = now,
@@ -156,7 +185,7 @@ class OfflineFirstBuyRepository(
                                         transactionType = TransactionType.JAMA_RECEIVED,
                                         amountPaisa = part.principalPaisa,
                                         paymentMode = PaymentMode.BOOK_ENTRY,
-                                        transactionDate = now,
+                                        transactionDate = asOfMs,
                                         remarks = "पर्ची #$slipNo से कटौती [SETTLE:$settlementId:${loan.id}] [BUYCUT:${entry.id}]",
                                         createdAt = now,
                                         updatedAt = now,
@@ -174,7 +203,7 @@ class OfflineFirstBuyRepository(
                                         transactionType = TransactionType.INTEREST_RECEIVED,
                                         amountPaisa = part.interestPaisa,
                                         paymentMode = PaymentMode.BOOK_ENTRY,
-                                        transactionDate = now,
+                                        transactionDate = asOfMs,
                                         remarks = "पर्ची #$slipNo से कटौती [SETTLE:$settlementId:${loan.id}] [BUYCUT:${entry.id}]",
                                         createdAt = now,
                                         updatedAt = now,
