@@ -15,9 +15,13 @@ import com.appwork.mandisamiti.domain.model.SellCropLot
 import com.appwork.mandisamiti.domain.model.SellEntry
 import com.appwork.mandisamiti.domain.model.SellPartyKind
 import com.appwork.mandisamiti.domain.model.TradeSettings
+import com.appwork.mandisamiti.domain.parchi.CashDay
+import com.appwork.mandisamiti.domain.parchi.ParchiDate
 import com.appwork.mandisamiti.domain.validation.MandiValidators
 import com.appwork.mandisamiti.domain.validation.ValidationResult
 import kotlinx.datetime.Clock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -162,6 +166,67 @@ class SellEntryFormState(
 
     // Advance received now (अग्रिम / प्राप्त राशि)
     var advanceReceived by mutableStateOf("")
+
+    /** Picked parchi date. Null means आज, resolved against the clock at save time. */
+    var parchiDatePick: LocalDate? by mutableStateOf(null)
+        private set
+
+    /** Which day the cash of an old-dated parchi belongs to. Nothing is preselected. */
+    var cashDay: CashDay? by mutableStateOf(null)
+        private set
+
+    /** entryDate of the parchi being edited. Edits keep it. Null for a new parchi. */
+    private var originalEntryDate: Long? = null
+
+    fun parchiDateOn(
+        clock: Clock = Clock.System,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): LocalDate = parchiDatePick ?: ParchiDate.today(clock.now(), timeZone)
+
+    /** Cash chips show only for an earlier day with an advance entered. Khata parchi records no cash. */
+    fun needsCashDay(
+        clock: Clock = Clock.System,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): Boolean {
+        if (isKhaate) return false
+        val isOld = parchiDateOn(clock, timeZone) != ParchiDate.today(clock.now(), timeZone)
+        return isOld && MandiMathEngine.parseRupeesToPaisa(advanceReceived.ifBlank { "0" }) > 0L
+    }
+
+    /** Changing the date clears the cash-day choice. */
+    fun setParchiDate(date: LocalDate?) {
+        parchiDatePick = date
+        cashDay = null
+    }
+
+    fun chooseCashDay(day: CashDay) {
+        cashDay = day
+    }
+
+    fun parchiDateError(
+        clock: Clock = Clock.System,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): String? =
+        if (ParchiDate.isAllowed(parchiDateOn(clock, timeZone), ParchiDate.today(clock.now(), timeZone))) null
+        else "तारीख आज से 30 दिन पहले तक ही चुनें"
+
+    fun cashDayError(
+        clock: Clock = Clock.System,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): String? = if (needsCashDay(clock, timeZone) && cashDay == null) "नकद कब दी, यह चुनें" else null
+
+    /** C: the cash row is dated the parchi day only when that chip is chosen; otherwise now. */
+    fun cashRowTimestamp(
+        clock: Clock = Clock.System,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): Long {
+        val now = clock.now()
+        return if (needsCashDay(clock, timeZone) && cashDay == CashDay.PARCHI_DATE) {
+            ParchiDate.parchiTimestamp(parchiDateOn(clock, timeZone), now, timeZone)
+        } else {
+            now.toEpochMilliseconds()
+        }
+    }
 
     // Read-only balances (existing debt / deposit)
     var loanDebtPaisa by mutableStateOf(0L)
@@ -352,8 +417,12 @@ class SellEntryFormState(
 
     fun validateLots(): List<SellLotValidation> = lots.map { it.validate() }
 
-    fun validationReason(): String? {
+    fun validationReason(
+        clock: Clock = Clock.System,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): String? {
         if (isKhaate) return khaateValidationReason()
+        parchiDateError(clock, timeZone)?.let { return it }
         val nameErr = buyerNameValidation.errorOrNull
         if (nameErr != null) return nameErr
 
@@ -381,6 +450,7 @@ class SellEntryFormState(
         val preview = aggregatePreview()
         if (preview.grossPaisa <= 0) return "कम से कम 1 फसल का वजन और भाव दर्ज करें"
 
+        cashDayError(clock, timeZone)?.let { return it }
         return null
     }
 
@@ -395,11 +465,21 @@ class SellEntryFormState(
         return null
     }
 
-    fun canSave(): Boolean = validationReason() == null
+    fun canSave(
+        clock: Clock = Clock.System,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): Boolean = validationReason(clock, timeZone) == null
 
-    fun toSellEntry(existingId: String? = null, shopId: String = "shop-default"): SellEntry {
+    fun toSellEntry(
+        existingId: String? = null,
+        shopId: String = "shop-default",
+        clock: Clock = Clock.System,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): SellEntry {
         val preview = aggregatePreview()
-        val now = Clock.System.now().toEpochMilliseconds()
+        val nowInstant = clock.now()
+        val now = nowInstant.toEpochMilliseconds()
+        val parchiTime = ParchiDate.parchiTimestamp(parchiDateOn(clock, timeZone), nowInstant, timeZone)
         val lotsJson = Json.encodeToString(preview.lots)
 
         val firstLot = preview.lots.firstOrNull()
@@ -422,7 +502,7 @@ class SellEntryFormState(
             shopId = shopId,
             buyerId = if (isKhaate) Khaate.partyId(shopId) else selectedBuyerId ?: buyerName.trim(),
             commodityId = if (preview.lots.size > 1) "विविध जिंस" else (firstLot?.cropName ?: "गेहूं"),
-            entryDate = now,
+            entryDate = originalEntryDate ?: parchiTime,
             billMode = if (isKhaate) BillMode.NORMAL else billMode,
             partyKind = partyKind,
             gstin = if (!isKhaate && billMode == BillMode.BILL_OF_SUPPLY) gstin.trim().uppercase() else null,
@@ -453,6 +533,7 @@ class SellEntryFormState(
     }
 
     fun populateFrom(entry: SellEntry) {
+        originalEntryDate = entry.entryDate
         fillFrom(entry)
         khaateOwnByCrop = if (entry.isKhaate) {
             lots.map { it.toCropLot() }.groupBy { it.cropName.trim().ifBlank { "गेहूं" }.lowercase() }
@@ -538,6 +619,7 @@ class SellEntryFormState(
                 buyerName.isNotBlank() || phone.isNotBlank() || village.isNotBlank() || gstin.isNotBlank()
             }
             return partyChanged ||
+                parchiDatePick != null ||
                 advanceReceived.isNotBlank() ||
                 invoiceDate.isNotBlank() ||
                 lots.any { it.bags.isNotBlank() || it.ratePerQuintal.isNotBlank() || (it.weightPerBagKg.isNotBlank() && it.weightPerBagKg != "50") || it.extraWeightKg.isNotBlank() || it.cropName != "गेहूं" }
