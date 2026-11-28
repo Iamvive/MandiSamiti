@@ -594,15 +594,26 @@ fun App(
                 }
                 // Loan section: the picked or phone-matched party's open GIVEN money loans, with interest due as of now.
                 val loanPartyId = com.appwork.mandisamiti.ui.buy.BuyPartyResolver.existing(parties, buyForm.selectedFarmerId, buyForm.phone)?.id
-                LaunchedEffect(loanPartyId, lends) {
+                LaunchedEffect(loanPartyId, lends, buyForm.parchiDatePick) {
                     if (loanPartyId == null) {
                         buyForm.setLoan(null, 0L, 0L, false)
+                        buyForm.setLoanCutBlocked(false)
                         buyForm.setDeposit(0L)
                         return@LaunchedEffect
                     }
-                    val now = kotlinx.datetime.Clock.System.now().toEpochMilliseconds()
-                    val open = lends
-                        .filter { !it.isVoid && it.partyId == loanPartyId && it.direction == com.appwork.mandisamiti.domain.model.LendDirection.GIVEN && it.lendType == com.appwork.mandisamiti.domain.model.LendType.MONEY }
+                    // Loan cut is counted as of the parchi day (P), not the current time.
+                    val tz = kotlinx.datetime.TimeZone.currentSystemDefault()
+                    val parchiDay = buyForm.parchiDateOn(kotlinx.datetime.Clock.System, tz)
+                    val now = com.appwork.mandisamiti.domain.parchi.ParchiDate.parchiTimestamp(parchiDay, kotlinx.datetime.Clock.System.now(), tz)
+                    val givenMoney = lends.filter { !it.isVoid && it.partyId == loanPartyId && it.direction == com.appwork.mandisamiti.domain.model.LendDirection.GIVEN && it.lendType == com.appwork.mandisamiti.domain.model.LendType.MONEY }
+                    // Any open or closed loan repaid on a later day turns the loan cut off for this parchi date.
+                    var laterRepayment = false
+                    for (lend in givenMoney) {
+                        val repaid = lendRepo.getSettlements(lend.id).filter { !it.isVoid }
+                        if (repaid.any { com.appwork.mandisamiti.domain.parchi.ParchiDate.dayOf(it.settledAt, tz) > parchiDay }) laterRepayment = true
+                    }
+                    val open = givenMoney
+                        .filter { com.appwork.mandisamiti.domain.parchi.ParchiDate.dayOf(it.entryDate, tz) <= parchiDay }
                         .sortedBy { it.entryDate }
                     var totalPrincipal = 0L
                     var totalInterest = 0L
@@ -627,6 +638,7 @@ fun App(
                     if (lendIdMarker != buyForm.loanLendId || totalPrincipal != buyForm.loanPrincipalPaisa || totalInterest != buyForm.loanInterestDuePaisa || hasPesgi != buyForm.hasPesgi) {
                         buyForm.setLoan(lendIdMarker, totalPrincipal, totalInterest, hasPesgi)
                     }
+                    buyForm.setLoanCutBlocked(laterRepayment)
                     val partyCash = cashRepo.getTransactionsByPartyStream(loanPartyId).first()
                     val deposit = sellDepositPaisa(partyCash)
                     buyForm.setDeposit(deposit)
@@ -654,7 +666,7 @@ fun App(
                                         partyId = entry.farmerId,
                                         transactionType = com.appwork.mandisamiti.domain.model.TransactionType.UDHAR_GIVEN,
                                         amountPaisa = entry.advancePaidPaisa,
-                                        transactionDate = now,
+                                        transactionDate = buyForm.cashRowTimestamp(),
                                         createdAt = now,
                                         updatedAt = now,
                                     )
@@ -664,6 +676,7 @@ fun App(
                                             party = party,
                                             payments = if (advance.amountPaisa > 0) listOf(advance) else emptyList(),
                                             loanCutPaisa = if (entry.isKhaate) 0L else buyForm.loanCutPaisa(),
+                                            parchiDateMillis = entry.entryDate,
                                         )
                                     }
 
@@ -702,20 +715,21 @@ fun App(
                         entry = entry,
                         farmerName = paymentParty?.name ?: entry.farmerId,
                         isEnglish = tradeSettings?.isEnglish ?: false,
-                        onSavePayment = { paidAmtPaisa ->
+                        onSavePayment = { paidAmtPaisa, cashAtMs ->
                             coroutineScope.launch {
                                 recordAction(analytics.takeIf { paidAmtPaisa > 0L }, AnalyticsEventName.PAYMENT_SAVED, coroutineScope) {
                                     val now = kotlinx.datetime.Clock.System.now().toEpochMilliseconds()
                                     if (paidAmtPaisa > 0L) {
                                         val isFullPaid = (entry.paidPaisa + paidAmtPaisa) >= entry.netPayablePaisa
-                                        val isTodaySlip = com.appwork.mandisamiti.domain.cash.CashDrawer.isSameDay(entry.entryDate, now)
+                                        // Mohari: the cash row falls on the parchi's own day (cashAtMs is C from the payment screen).
+                                        val isTodaySlip = com.appwork.mandisamiti.domain.cash.CashDrawer.isSameDay(entry.entryDate, cashAtMs)
                                         val tx = com.appwork.mandisamiti.domain.model.CashTransaction(
                                             id = com.appwork.mandisamiti.domain.id.IdGenerator.newId(),
                                             shopId = entry.shopId,
                                             partyId = entry.farmerId,
                                             transactionType = com.appwork.mandisamiti.domain.model.TransactionType.UDHAR_GIVEN,
                                             amountPaisa = paidAmtPaisa,
-                                            transactionDate = now,
+                                            transactionDate = cashAtMs,
                                             paymentMode = com.appwork.mandisamiti.domain.model.PaymentMode.CASH,
                                             remarks = if (isFullPaid && isTodaySlip) "खरीद भुगतान (मोहरी): पर्ची #${entry.slipNo ?: ""}" else "खरीद भुगतान: पर्ची #${entry.slipNo ?: ""}",
                                             createdAt = now,
@@ -987,7 +1001,7 @@ fun App(
                                             partyId = entry.buyerId,
                                             transactionType = com.appwork.mandisamiti.domain.model.TransactionType.JAMA_RECEIVED,
                                             amountPaisa = entry.receivedPaisa,
-                                            transactionDate = now,
+                                            transactionDate = sellForm.cashRowTimestamp(),
                                             paymentMode = com.appwork.mandisamiti.domain.model.PaymentMode.CASH,
                                             remarks = "बिक्री अग्रिम: पर्ची #${entry.slipNo ?: ""}",
                                             createdAt = now,

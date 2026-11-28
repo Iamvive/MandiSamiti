@@ -18,6 +18,10 @@ object ParchiDate {
     fun today(now: Instant, timeZone: TimeZone): LocalDate =
         now.toLocalDateTime(timeZone).date
 
+    /** Local calendar date of an epoch-millis timestamp in [timeZone]. */
+    fun dayOf(epochMs: Long, timeZone: TimeZone): LocalDate =
+        Instant.fromEpochMilliseconds(epochMs).toLocalDateTime(timeZone).date
+
     /** Allowed: today and up to 30 days before it. Future dates are rejected. */
     fun isAllowed(date: LocalDate, today: LocalDate): Boolean =
         date <= today && date >= today.minus(DatePeriod(days = MAX_BACKDATE_DAYS))

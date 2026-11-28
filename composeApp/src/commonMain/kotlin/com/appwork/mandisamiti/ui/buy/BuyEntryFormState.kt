@@ -241,7 +241,16 @@ class BuyEntryFormState(
         loanCut = ""
     }
 
-    fun loanCutPaisa(): Long = if (isKhaate) 0L else (loanCut.toLongOrNull() ?: 0L) * 100L
+    /** True when a later repayment on this farmer's loans turns the loan cut off for this parchi date. */
+    var loanCutIsBlocked by mutableStateOf(false)
+        private set
+
+    fun setLoanCutBlocked(blocked: Boolean) {
+        loanCutIsBlocked = blocked
+    }
+
+    fun loanCutPaisa(): Long =
+        if (isKhaate || loanCutIsBlocked) 0L else (loanCut.toLongOrNull() ?: 0L) * 100L
 
     /** Interest first, then principal, as in RepayLoanDialog. */
     fun loanCutSplit() = repayPreview(loanCutPaisa(), loanInterestDuePaisa, loanPrincipalPaisa)

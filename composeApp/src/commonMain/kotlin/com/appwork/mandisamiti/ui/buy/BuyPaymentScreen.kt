@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.sp
 import com.appwork.mandisamiti.domain.math.MandiMathEngine
 import com.appwork.mandisamiti.domain.model.BuyEntry
 import com.appwork.mandisamiti.domain.model.slipLabel
+import com.appwork.mandisamiti.domain.parchi.CashDay
+import com.appwork.mandisamiti.domain.parchi.ParchiDate
 import com.appwork.mandisamiti.platform.MandiBackHandler
 import com.appwork.mandisamiti.ui.components.MandiCard
 import com.appwork.mandisamiti.ui.components.MandiChip
@@ -42,6 +44,9 @@ import com.appwork.mandisamiti.ui.components.MandiFlatTextField
 import com.appwork.mandisamiti.ui.components.MandiPrimaryButton
 import com.appwork.mandisamiti.ui.components.MandiScreenHeader
 import com.appwork.mandisamiti.ui.components.MandiSecondaryButton
+import com.appwork.mandisamiti.ui.parchi.CashDayChips
+import kotlinx.datetime.Clock
+import kotlinx.datetime.TimeZone
 import com.appwork.mandisamiti.ui.theme.MandiBackground
 import com.appwork.mandisamiti.ui.theme.MandiSurfaceElevated
 import com.appwork.mandisamiti.ui.theme.MandiTextPrimary
@@ -58,7 +63,8 @@ enum class PaymentMode { PARTIAL, FULL }
 fun BuyPaymentScreen(
     entry: BuyEntry,
     farmerName: String,
-    onSavePayment: (amountPaisa: Long) -> Unit,
+    /** Amount paid now, and the cash row time: C (parchi day when that chip is chosen, otherwise now). */
+    onSavePayment: (amountPaisa: Long, cashAtMs: Long) -> Unit,
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
     isEnglish: Boolean = false,
@@ -83,6 +89,15 @@ fun BuyPaymentScreen(
     val remainingLeftPaisa = BuyPaymentCalculations.calculateRemainingLeft(finalPayablePaisa, amountToPayPaisa)
     val slipNum = slipLabel(entry.slipNo, entry.id)
 
+    // Cash-day choice: asked again here, nothing preselected, only for an old parchi with cash paid now.
+    val nowInstant = Clock.System.now()
+    val timeZone = TimeZone.currentSystemDefault()
+    val parchiDay = ParchiDate.dayOf(entry.entryDate, timeZone)
+    val isOldParchi = parchiDay != ParchiDate.today(nowInstant, timeZone)
+    val needsCashDay = isOldParchi && amountToPayPaisa > 0L
+    var cashDay by remember { mutableStateOf<CashDay?>(null) }
+    val cashDayMissing = needsCashDay && cashDay == null
+
     Scaffold(
         topBar = {
             MandiScreenHeader(
@@ -100,11 +115,23 @@ fun BuyPaymentScreen(
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (cashDayMissing) {
+                    Text(
+                        text = if (isEnglish) "Choose the day for the cash" else "नकद कब दी, यह चुनें",
+                        fontSize = 14.sp,
+                        color = MandiTextSecondary
+                    )
+                }
                 MandiPrimaryButton(
                     text = if (isEnglish) "Save payment" else "भुगतान सुरक्षित करें",
                     onClick = {
                         if (amountToPayPaisa > 0L) {
-                            onSavePayment(amountToPayPaisa)
+                            val cashAt = if (cashDay == CashDay.PARCHI_DATE) {
+                                ParchiDate.parchiTimestamp(parchiDay, nowInstant, timeZone)
+                            } else {
+                                nowInstant.toEpochMilliseconds()
+                            }
+                            onSavePayment(amountToPayPaisa, cashAt)
                         } else {
                             onSkip()
                         }
@@ -112,7 +139,8 @@ fun BuyPaymentScreen(
                     height = 56.dp,
                     fontSize = 16.sp,
                     // Paying nothing is allowed: a zero amount just moves on to the receipt.
-                    enabled = true,
+                    // Cash on an old parchi waits for the cash-day choice.
+                    enabled = !cashDayMissing,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -212,6 +240,15 @@ fun BuyPaymentScreen(
                         isTall = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+
+                    if (needsCashDay) {
+                        CashDayChips(
+                            parchiDate = parchiDay,
+                            selected = cashDay,
+                            isEnglish = isEnglish,
+                            onSelect = { cashDay = it },
+                        )
+                    }
 
                     Column(
                         modifier = Modifier.fillMaxWidth(),
