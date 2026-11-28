@@ -6,6 +6,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-11-28 IST | Claude Code (Sonnet 5.5) | Branch `feat/parchi-date`: wrote the parchi date spec. No code changed, no tests run. |
 | 2026-11-28 01:05 IST | Claude Code (Haiku 5.5) | Branch `fix/gaddi-counter-notes-only`: coins removed from close-day counter; gaps under Rs 10 close without reason. jvmTest 473/0 fail, staging assemble OK, Redmi d93c743 light-theme and gap checks done. Dark theme NOT verified, so `close-day-gaddi-counter` is set to failing. Draft PR open, not merged. |
 | 2026-11-28 00:48 IST | Antigravity | PR #59 merged to `main`: close-day note counting revamp (Gaddi counter). 11 device checks passed on physical Redmi Note 7 (`d93c743`), contrast ≥ 5.8:1 verified, all jvmTests green. Branch deleted. |
 | 2026-11-27 18:49 IST | Antigravity | PR #55 merged to `main` (`8519607`): smart party block for Buy and Sell slips. All 13 device checks passed on physical Redmi Note 7 (`d93c743`). Branch deleted. |
@@ -48,6 +49,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Item | Owner | Link | Note |
 | --- | --- | --- | --- |
+| Review parchi date spec | Vivek | [spec](superpowers/specs/2026-11-28-parchi-date-design.md) | Branch `feat/parchi-date`. Plan and build prompt follow approval. |
 | Staging deploy script | Vivek | `backend/scripts/deploy_staging.sh` | Fails at migration: exclude `venv/` and add `backend/.dockerignore`. |
 | Backend observability go-live | Vivek | [owner actions](product/observability-owner-actions.md) | Telegram ops bot, Sentry backend DSN (`appworkx/mandisamiti-backend`), UptimeRobot monitor on `/health/ready`, digest cron, prod deploy. Code is on `main`, off until set. |
 | Merge integration branch to main | Vivek | `integration/open-prs-november` | Merge this branch to main. Contains PRs #4, #5, #9, #10, #11. All conflicts resolved. 42 passing / 5 failing. |
