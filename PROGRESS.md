@@ -1591,3 +1591,26 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
   - Not done: Save count and the final Close day confirm were never tapped.
 - Unverified: dark theme. Setting the Android system to night mode did not change the app's theme, so the sheet stayed light. The app's own theme setting is still to be found.
 - Next: find the app's dark-theme toggle, check dark mode on the Redmi, then set `close-day-gaddi-counter` back to passing. Draft PR open against `main`. Waiting for Vivek to say "merge".
+
+## 2026-11-28 21:30 IST (Claude Code / Haiku 5.5): Parchi date implemented on feat/parchi-date
+
+- Plan: `docs/superpowers/plans/2026-11-28-parchi-date.md`. Spec: `docs/superpowers/specs/2026-11-28-parchi-date-design.md`.
+- Changes:
+  - Domain: `ParchiDate` (range, P, C, day of a timestamp) and `CashDay` in `domain/parchi`. `LoanCutBlockedByLaterRepaymentException` in `domain/usecase`.
+  - UI: `ParchiDateRow` and `CashDayChips` in `ui/parchi`. Date row first on new Buy and Sell parchi. Chips under the advance (Buy and Sell) and on the Buy payment screen. Save stays disabled with the reason until a chip is chosen. Loan-cut field is replaced by a short reason when a later repayment blocks it.
+  - Forms: `BuyEntryFormState` and `SellEntryFormState` hold the picked date and the cash-day choice. `toBuyEntry`/`toSellEntry` stamp P on new entries. Sell edits now keep their original entry date (before, every save reset it to now).
+  - Cash rows: advance rows and payment rows use C. Buy credit book rows (`BUY_CREDIT`) use the parchi day. Mohari remark compares the parchi date with the cash row date.
+  - Loan cut: preview and `saveBuyCheckout` count interest as of P. Loans dated after P are left out. Any later repayment on the farmer's GIVEN money loans refuses the whole save before any write. Settlement and book rows are dated P.
+  - Register: removed the second Sell "Buyer payment" line in `DailyRegisterViewModel`.
+- Evidence:
+  - RED then GREEN: `DailyRegisterSellAdvanceTest.daySheet_sellAdvance_appearsOnce` failed with `got [cash-1, sell-1] expected:<1> but was:<2>` before the fix and passes after it.
+  - Full `./gradlew jvmTest` exit 0 on the final code (commit `1e94a19`). 837 test cases across modules in the result files, 0 failures.
+  - New tests: `ParchiDateTest` (6), `BuyLoanCutParchiDateTest` (3), `ParchiDateFormStateTest` (8), `DailyRegisterSellAdvanceTest` (1).
+  - `init.sh` at session start: tracker OK, 52 passing, 8 failing, jvmTest exit 0. No device attached.
+  - Flake: `DayClosingSheetTest.saveCountErrorIsVisible` failed once in a full run, passed alone (8/8), and the next full run passed. Not related to this change. Not investigated further.
+- Feature status: `parchi-date` added to `FEATURES.json` as failing.
+- Unverified:
+  - Owner-level check on Redmi `d93c743` against the staging URL, light and dark, real clicks, the register, drawer, khata and printed parchi, recount of a reopened past day, sync of old-dated records.
+  - Automated drawer totals with the मोहरी case (spec 8) are not written yet.
+- Not done: nothing pushed, no PR opened.
+- Next: owner-level check on Redmi `d93c743`. If it passes, set `parchi-date` to passing, bump `hot.md` and the submodule pointer, then open the PR for Vivek.

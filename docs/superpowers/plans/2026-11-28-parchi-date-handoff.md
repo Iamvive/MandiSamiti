@@ -5,8 +5,10 @@
 - Branch `feat/parchi-date`, local only, not pushed. No app code changed, no tests run.
 
 ## Open
-1. Write the plan with the `writing-plans` skill: `docs/superpowers/plans/2026-11-28-parchi-date.md`. Not started.
-2. Write the Antigravity build prompt. Claude plans, Antigravity builds.
+1. Done: plan written at `docs/superpowers/plans/2026-11-28-parchi-date.md`.
+2. Done: implementation built on `feat/parchi-date` by Claude Code (Haiku 5.5). Log in `PROGRESS.md` (2026-11-28 21:30 IST).
+3. Open: owner-level check on Redmi `d93c743` against staging, light and dark. `parchi-date` stays failing until it passes.
+4. Open: drawer totals test with the मोहरी case (spec 8) is not written yet.
 
 ## Code map (read on `main` at `add985c`)
 
