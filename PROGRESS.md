@@ -1701,3 +1701,13 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Feature status: unchanged (`failing`). Owner checks still open: 29 Oct register and drawer, dark theme, मोहरी drawer case, khata, recount, sync of old-dated rows.
 - Uncommitted: this entry, the header date fix, the new test, and the earlier receipt header fix. Commit after Vivek approves.
 - Next: 29 Oct register and drawer check on `d93c743`.
+
+## 2026-11-28 23:55 IST, Claude Code (Haiku 5.5): parchi date merged, tracker updated
+
+- Merged PR #61 (`feat/parchi-date` into `main`, merge commit ff16f5d). Owner approved the merge.
+- Ran the full `./gradlew jvmTest --continue` on the branch before merge: exit 0, no failing result files.
+- `parchi-date` in `FEATURES.json` stays `failing`. Evidence updated with the merge and the partial device check on `d93c743`.
+- Evidence for the partial check: slip #6 header, cash row, print preview and share preview show 29 Oct 2026, 11:04 PM. Village shows Test. Share preview was not sent to a real person.
+- Still open before `passing`: 29 Oct register and drawer, dark theme, मोहरी drawer case, khata, recount of a reopened past day, sync of old-dated records, multi-lot print and share.
+- Root `hot.md` and submodule pointer not bumped. The feature is not passing yet, and the MandiSamiti rule gates that bump on a tested, approved feature.
+- Next: owner checks on `d93c743`, starting with the 29 Oct register and drawer.
