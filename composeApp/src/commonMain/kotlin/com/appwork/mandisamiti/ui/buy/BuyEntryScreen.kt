@@ -79,6 +79,10 @@ import com.appwork.mandisamiti.ui.theme.MandiSurfaceElevated
 import com.appwork.mandisamiti.ui.theme.MandiTextPrimary
 import com.appwork.mandisamiti.ui.theme.MandiTextSecondary
 import kotlinx.datetime.Clock
+import kotlinx.datetime.TimeZone
+import com.appwork.mandisamiti.domain.parchi.ParchiDate
+import com.appwork.mandisamiti.ui.parchi.CashDayChips
+import com.appwork.mandisamiti.ui.parchi.ParchiDateRow
 
 /**
  * BuyEntryScreen adhering strictly to Direction B final & NGDL guardrails:
@@ -465,6 +469,17 @@ fun BuyEntryScreenContent(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Parchi date: first row on a new parchi. Edits keep their original date.
+            if (existingId == null) {
+                val todayDate = ParchiDate.today(Clock.System.now(), TimeZone.currentSystemDefault())
+                ParchiDateRow(
+                    selected = formState.parchiDateOn(),
+                    today = todayDate,
+                    isEnglish = isEnglish,
+                    onChange = { picked -> formState.setParchiDate(if (picked == todayDate) null else picked) },
+                )
+            }
+
             // Khaate toggle: spare crop, no party, no charges
             // Locked once saved: an entry cannot switch between normal and khaate.
             if (existingId == null) {
@@ -802,6 +817,16 @@ fun BuyEntryScreenContent(
                 isTall = true,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            // Cash-day chips: only for an old parchi date with an advance entered
+            if (formState.needsCashDay()) {
+                CashDayChips(
+                    parchiDate = formState.parchiDateOn(),
+                    selected = formState.cashDay,
+                    isEnglish = isEnglish,
+                    onSelect = { formState.chooseCashDay(it) },
+                )
+            }
 
             // Balances: Loan card (hidden when editing an existing entry per contract)
             if (existingId == null && state.loanDeposit.hasAnything &&

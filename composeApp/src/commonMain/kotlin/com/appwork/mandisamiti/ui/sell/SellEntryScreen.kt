@@ -89,6 +89,10 @@ import com.appwork.mandisamiti.ui.theme.MandiSurface
 import com.appwork.mandisamiti.ui.theme.MandiTextPrimary
 import com.appwork.mandisamiti.ui.theme.MandiTextSecondary
 import kotlinx.datetime.Clock
+import kotlinx.datetime.TimeZone
+import com.appwork.mandisamiti.domain.parchi.ParchiDate
+import com.appwork.mandisamiti.ui.parchi.CashDayChips
+import com.appwork.mandisamiti.ui.parchi.ParchiDateRow
 
 private fun String.errorIfFilled(error: String?): String? = if (isBlank()) null else error
 
@@ -346,6 +350,17 @@ fun SellEntryScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // Parchi date: first row on a new parchi. Edits keep their original date.
+            if (existingId == null) {
+                val todayDate = ParchiDate.today(Clock.System.now(), TimeZone.currentSystemDefault())
+                ParchiDateRow(
+                    selected = formState.parchiDateOn(),
+                    today = todayDate,
+                    isEnglish = isEnglish,
+                    onChange = { picked -> formState.setParchiDate(if (picked == todayDate) null else picked) },
+                )
+            }
+
             // Locked once saved: an entry cannot switch between normal and khaate.
             if (existingId == null) {
                 KhaateToggleRow(
@@ -821,6 +836,16 @@ fun SellEntryScreen(
                 isTall = true,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            // Cash-day chips: only for an old parchi date with cash received
+            if (formState.needsCashDay()) {
+                CashDayChips(
+                    parchiDate = formState.parchiDateOn(),
+                    selected = formState.cashDay,
+                    isEnglish = isEnglish,
+                    onSelect = { formState.chooseCashDay(it) },
+                )
+            }
 
             // Read-only open loan balance card (no adjustment)
             if (formState.loanDebtPaisa > 0L) {
