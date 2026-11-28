@@ -1724,3 +1724,18 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Open question: dashboard किसान देय ₹19,660 counts slip #6, which is paid in cash on 29 Oct. Not confirmed as intended.
 - Not checked: the register page (रोकड़ शेष arrow), dark theme, the मोहरी drawer detail rows, recount.
 - Feature status unchanged: `parchi-date` stays `failing`.
+
+## 2026-11-29 00:20 IST, Claude Code (Haiku 5.5): 29 Oct register check on d93c743, light theme
+
+- Device `d93c743` (Redmi Note 7, 1080x2340, density 440, about 411dp wide). Staging build left as installed in the 00:12 session; build hash not re-read in this session.
+- Opened the गल्ला रोकड़ register for 29 Oct 2026 (light theme). Screenshot: scratchpad `device-now.png`.
+- Register values match the 00:12 drawer check:
+  - Header: गल्ले में उपलब्ध नकद ₹0. नकद मिलान बाकी ₹0.
+  - जमा (आवक): QA Test Farmer ₹9,830 as क्रेडिट.
+  - नामे (निकासी): मोहरी खरीद (असल) −₹19,660, दिन का कुल खरीद असल (देय). QA Test Farmer −₹9,830 as मोहरी.
+  - Footer: रोकड़ ₹0, क्रेडिट ₹9,830, मोहरी ₹19,660. Total नामे (नकद) −₹0.
+- No clipping or horizontal overflow visible at device width. Contrast and token use were not measured with tooling; judged by eye only.
+- Dark theme: not checked. Setting the device to system night mode did not change the app. The Settings tab has no in-app theme toggle. Dark pass is still open and needs a way to switch the app theme.
+- System night mode restored to off after the attempt.
+- Open question unchanged: dashboard किसान देय ₹19,660 on 29 Oct includes slip #6, which was paid in cash that day. Not confirmed as intended.
+- Feature status unchanged: `parchi-date` stays `failing` until the dark pass, मोहरी drawer case, khata, recount, sync, and multi-lot checks are done.
