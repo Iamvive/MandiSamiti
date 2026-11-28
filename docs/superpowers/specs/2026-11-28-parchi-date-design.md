@@ -1,7 +1,7 @@
 # Parchi date for new Buy and Sell slips
 
 Date: 2026-11-28
-Status: design approved by Vivek, spec awaiting review
+Status: spec approved by Vivek on 2026-11-28
 
 ## 1. Goal
 
