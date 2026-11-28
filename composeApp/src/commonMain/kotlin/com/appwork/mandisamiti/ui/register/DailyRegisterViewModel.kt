@@ -279,9 +279,6 @@ class DailyRegisterViewModel(
                         }
                     // Buy slips are not drawer movements: cash paid to a farmer is a cash row above,
                     // and a credit purchase moves nothing. Listing gross/net here opened the day with a false अंतर.
-                    inputs.sells.filter { it.entryDate in window.startMs until window.endMs && it.receivedPaisa > 0L }.forEach { sell ->
-                        add(BahiDayEntry(sell.id, BahiEntryKind.BUYER_PAYMENT, "Buyer payment", sell.receivedPaisa, occurredAt = sell.entryDate, isVoid = sell.isVoid))
-                    }
                     inputs.settlements.filter { it.settledAt in window.startMs until window.endMs && it.amountPaisa > 0L }.forEach { settlement ->
                         // Legacy rows carry only amountPaisa and count fully as principal.
                         val split = settlement.principalPaisa != 0L || settlement.interestPaisa != 0L
