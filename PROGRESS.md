@@ -1711,3 +1711,16 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Still open before `passing`: 29 Oct register and drawer, dark theme, मोहरी drawer case, khata, recount of a reopened past day, sync of old-dated records, multi-lot print and share.
 - Root `hot.md` and submodule pointer not bumped. The feature is not passing yet, and the MandiSamiti rule gates that bump on a tested, approved feature.
 - Next: owner checks on `d93c743`, starting with the 29 Oct register and drawer.
+
+## 2026-11-29 00:12 IST, Claude Code (Haiku 5.5): 29 Oct dashboard and drawer check on d93c743
+
+- Device `d93c743`, staging build from `be25b6e`. Date set to 29 Oct 2026 with the dashboard picker and then the drawer picker. Light theme only.
+- Dashboard 29 Oct: किसान देय ₹19,660 (खरीद पर्ची देय). व्यापारी से लेना ₹0.
+- Drawer 29 Oct:
+  - Header: गल्ले में उपलब्ध नकद ₹0. नकद मिलान बाकी ₹0.
+  - जमा (आवक): QA Test Farmer ₹9,830 as क्रेडिट.
+  - नामे (निकासी): मोहरी खरीद (असल) ₹19,660. QA Test Farmer ₹9,830 as मोहरी.
+  - Footer: रोकड़ ₹0, क्रेडिट ₹9,830, मोहरी ₹19,660.
+- Open question: dashboard किसान देय ₹19,660 counts slip #6, which is paid in cash on 29 Oct. Not confirmed as intended.
+- Not checked: the register page (रोकड़ शेष arrow), dark theme, the मोहरी drawer detail rows, recount.
+- Feature status unchanged: `parchi-date` stays `failing`.
