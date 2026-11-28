@@ -21,6 +21,10 @@ import kotlinx.datetime.toLocalDateTime
 
 class UdhaarOverpaymentException(val totalDuePaisa: Long) : IllegalArgumentException("Payment is above the amount due")
 
+/** A later repayment exists on this farmer's loans, so a loan cut for an earlier parchi date is refused. */
+class LoanCutBlockedByLaterRepaymentException :
+    IllegalArgumentException("Loan cut is off: a later repayment exists for this farmer")
+
 data class UdhaarDue(
     val principalPaisa: Long,
     val interestPaisa: Long,
