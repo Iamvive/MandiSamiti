@@ -756,7 +756,7 @@ fun App(
                                             transactionType = com.appwork.mandisamiti.domain.model.TransactionType.JAMA_RECEIVED,
                                             amountPaisa = unpaidCreditPaisa,
                                             paymentMode = com.appwork.mandisamiti.domain.model.PaymentMode.BOOK_ENTRY,
-                                            transactionDate = now,
+                                            transactionDate = entry.entryDate, // P: the parchi day
                                             remarks = "${paymentParty?.name ?: "किसान"} • खरीद पर्ची #${entry.slipNo ?: ""} बाकी जमा (क्रेडिट)",
                                             createdAt = now,
                                             updatedAt = now,
@@ -782,7 +782,7 @@ fun App(
                                         transactionType = com.appwork.mandisamiti.domain.model.TransactionType.JAMA_RECEIVED,
                                         amountPaisa = finalPayable,
                                         paymentMode = com.appwork.mandisamiti.domain.model.PaymentMode.BOOK_ENTRY,
-                                        transactionDate = now,
+                                        transactionDate = entry.entryDate, // P: the parchi day
                                         remarks = "${paymentParty?.name ?: "किसान"} • खरीद पर्ची #${entry.slipNo ?: ""} बाकी जमा (क्रेडिट)",
                                         createdAt = now,
                                         updatedAt = now,
