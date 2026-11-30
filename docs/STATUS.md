@@ -6,6 +6,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-11-30 17:52 IST | Cursor cloud (Grok 4.7) | Branch `cursor/otp-whatsapp-sender-a70e` off `feature/otp-login`: WhatsApp OTP sender and delivery webhook (slice S3). Backend pytest 216 passed. Not wired to login. No new tables. |
 | 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/receipt-lots-phone-revised-a7b0`: multi-lot माल की कीमत on buy print and WhatsApp, sell lots decoded from remarks, revised mark only when revision > 1, shop phone on printed bills. `./gradlew jvmTest` exit 0. No Redmi check. |
 | 2026-11-28 21:30 IST | Claude Code (Haiku 5.5) | Branch `feat/parchi-date` (local, not pushed): parchi date built per plan. jvmTest exit 0 (837 test cases, 0 failures). `parchi-date` set to failing until the Redmi `d93c743` staging check passes. |
 | 2026-11-28 IST | Claude Code (Sonnet 5.5) | Branch `feat/parchi-date`: parchi date spec approved. Plan not written yet, see [handoff](superpowers/plans/2026-11-28-parchi-date-handoff.md). No code changed, no tests run. |
@@ -32,6 +33,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
+| `cursor/otp-whatsapp-sender-a70e` | open against `feature/otp-login` | Cursor cloud (Grok 4.7) | S3 WhatsApp sender and signed delivery webhook. Isolated from auth. Backend pytest 216 passed. Not merged. |
 | `cursor/receipt-lots-phone-revised-a7b0` | [#65](https://github.com/Iamvive/MandiSamiti/pull/65) | Cursor cloud (Grok 4.7) | Buy print/WhatsApp `माल की कीमत` for multi-lot parchis. Multi-lot WhatsApp drops the duplicate `कुल राशि` line. Sell lots from remarks, first-save advance not `संशोधित`, shop phone on printed bills. JVM tests. Needs Head of Quality and Head of Security review. No device check. |
 | `mgr/2-backend-only-harden-post-api-v` | — | Antigravity | Hardened `POST /api/v1/events` with rate limit and shop existence check. Backend pytest 178 passed (Claude Code, 2026-11-26). Merged to main by pull request; not deployed. |
 | `fix/sentry-flavor-env` | — | Antigravity | Ready for review. `android-crash-reporting` passing on Redmi `d93c743`. |
@@ -135,6 +137,14 @@ Still failing, and not in that order: `input-audit-medium-low` (Group A of the c
 ## Last handover
 
 Each agent owns only their block.
+
+### Cursor cloud (Grok 4.7) — OTP slice S3
+
+Done: 2026-11-30, WhatsApp Cloud API sender (`app/core/whatsapp_sender.py`) and signed delivery webhook (`GET/POST /api/v1/webhooks/whatsapp`). Fake or console sender is selected with `WHATSAPP_SENDER` and is refused when `APP_ENV` is staging or prod. Not wired to login, tokens, or MPIN. No new table. `feature/otp-login` was created from `origin/main` `bc497b7b` and pushed with no commits of its own. This slice's PR targets that branch.
+
+Verify: `cd backend && PYTHONPATH=. pytest`. 216 passed on 2026-11-30.
+
+Next: leave the PR open. S4 may call `whatsapp_sender_from_settings` after Goat CTO signs the auth model. Meta test-number steps are in the PR body.
 
 ### Cursor cloud (Grok 4.7)
 
