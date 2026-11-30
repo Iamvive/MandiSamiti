@@ -107,6 +107,14 @@ class KtorMandiSyncApiClient(
             }
         }
 
+    override suspend fun getFieldMap(): Result<String> = safeCall {
+        val response = send { token ->
+            http.get("$baseUrl/api/v1/emandi/fieldmap") { header(HttpHeaders.Authorization, "Bearer $token") }
+        }
+        if (response.status != HttpStatusCode.OK) throw RuntimeException("Field map fetch failed (HTTP ${response.status.value})")
+        response.bodyAsText()
+    }
+
     private suspend fun send(request: suspend (token: String) -> HttpResponse): HttpResponse {
         val session = sessionStore.current() ?: throw SyncAuthExpired()
         val first = request(session.accessToken)
