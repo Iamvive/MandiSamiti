@@ -872,6 +872,7 @@ private fun ExistingContent(
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
+                    DuplicateSixRWarning(record, isEnglish)
                 }
                 SixRStatus.SENT -> {
                     Text(

@@ -72,8 +72,10 @@ class OfflineFirstSixRRepository(
         }
 
     override suspend fun markIssued(id: String, serial: String) =
-        change(id, setOf(SixRStatus.SENT)) { r, now ->
-            r.copy(status = SixRStatus.ISSUED, serialNumber = serial, issuedAt = now)
+        // ISSUED is allowed because a sync pull can issue the row while this phone is still filing it.
+        change(id, setOf(SixRStatus.SENT, SixRStatus.ISSUED)) { r, now ->
+            if (r.status == SixRStatus.SENT) r.copy(status = SixRStatus.ISSUED, serialNumber = serial, issuedAt = now)
+            else r.copy(otherSerials = (r.otherSerials + serial).distinct() - r.serialNumber.orEmpty())
         }
 
     override suspend fun returnToDraft(id: String) =
@@ -97,6 +99,7 @@ private fun SixREntity.toDomain() = SixRRecord(
     trade_mandi, seller_details, seller_mobile, district, crop_name, crop_code, variety_code, variety_name,
     grade_code, weight_grams, rate_paisa_per_quintal, mandi_fee_paisa, cess_paisa, serial_number, sent_at,
     issued_at, created_at, updated_at, revision, is_deleted != 0L,
+    other_serials.split(',').filter { it.isNotBlank() },
 )
 
 private fun SixRRecord.toEntity() = SixREntity(
@@ -107,4 +110,5 @@ private fun SixRRecord.toEntity() = SixREntity(
     rate_paisa_per_quintal = ratePaisaPerQuintal, mandi_fee_paisa = mandiFeePaisa, cess_paisa = cessPaisa,
     serial_number = serialNumber, sent_at = sentAt, issued_at = issuedAt, created_at = createdAt,
     updated_at = updatedAt, revision = revision, is_deleted = if (isDeleted) 1L else 0L, sync_status = 0L,
+    other_serials = otherSerials.joinToString(","),
 )

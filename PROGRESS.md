@@ -1868,3 +1868,12 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Unverified: login on a device or against the portal; no test for the login check (Task 13). `engine.js` got a syntax check only.
 - Behaviour to know: a wrong portal captcha with no alert now shows the failed message only after the field map timeout.
 - Open: finding 1 (duplicate serial) needs Vivek's decision.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): eMandi 6R finding 1, duplicate serial
+
+- Decision (Vivek): keep both serials and warn on the lot.
+- Server: `six_r_entries.other_serials`; a different serial on an issued lot is stored there and the row is sent back to every phone. The column was added inside migration `0003_six_r_entries`, which STATUS records as not deployed, to avoid a second Alembic head against the OTP branches. A database already stamped `0003` would need the column added by hand.
+- Phone: schema 18 (`17.sqm`), sync both ways, `markIssued` and a typed serial also record a second serial when a pull issued the row first. Warning in the lot actions and the existing 6R card.
+- Evidence: `backend/tests/test_sync_six_r_serials.py` (4 cases) failed before the fix and passes after; new `SixRRepositoryTest` passes; backend pytest 182 passed; `./gradlew jvmTest :composeApp:assembleStagingDebug` exit 0. One earlier run failed on two `DayClosingSheetTest` cases (flaky) and passed on rerun.
+- Unverified: warning on a device or in either theme, schema upgrade on a device, sync against staging. The Done screen right after filing does not show the warning.
+- Next: Vivek decides whether the flow is final (Task 13 tests), then the Task 14 device check.

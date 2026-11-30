@@ -240,7 +240,9 @@ class SixRViewModel(
     fun markIssuedByUser(serial: String) {
         scope.launch {
             val id = sixRId(entryId, lotId)
-            if (serial.isBlank() || sixR.byId(id)?.status != SixRStatus.SENT) return@launch
+            // ISSUED too: a sync pull may have issued the row while the user was reading the portal.
+            val status = sixR.byId(id)?.status
+            if (serial.isBlank() || (status != SixRStatus.SENT && status != SixRStatus.ISSUED)) return@launch
             sixR.markIssued(id, serial.trim())
             _state.value = SixRUiState.Done(serial.trim(), dryRun = false)
         }

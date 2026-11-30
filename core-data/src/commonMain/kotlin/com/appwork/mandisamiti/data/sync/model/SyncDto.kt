@@ -227,6 +227,7 @@ data class SixRSyncDto(
     val mandi_fee_paisa: Long = 0L,
     val cess_paisa: Long = 0L,
     val serial_number: String? = null,
+    val other_serials: String = "",
     val sent_at: Long? = null,
     val issued_at: Long? = null,
     val revision: Int = 1,

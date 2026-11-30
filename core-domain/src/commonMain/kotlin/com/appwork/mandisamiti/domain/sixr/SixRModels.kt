@@ -40,6 +40,8 @@ data class SixRRecord(
     val updatedAt: Long = 0L,
     val revision: Long = 1L,
     val isDeleted: Boolean = false,
+    /** Further serials filed for the same lot. Not empty means the portal holds more than one voucher. */
+    val otherSerials: List<String> = emptyList(),
 )
 
 /** One row per lot, so two phones cannot create two rows for the same lot. */
