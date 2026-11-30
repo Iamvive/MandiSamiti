@@ -199,7 +199,16 @@ fun App(
         )
     }
     val logoutUseCase = remember {
-        LogoutUseCase(syncEngine, authApi, sessionStore, wiper, onBeforeWipe = { syncScheduler.cancelAll() })
+        LogoutUseCase(
+            syncEngine,
+            authApi,
+            sessionStore,
+            wiper,
+            onBeforeWipe = {
+                syncScheduler.cancelAll()
+                com.appwork.mandisamiti.platform.clearPortalSession()
+            },
+        )
     }
     val cameraPicker = rememberCameraSlipPicker()
     val snackbarHostState = remember { SnackbarHostState() }
