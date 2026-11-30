@@ -1802,3 +1802,11 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: the non-blank field names in `BundledFieldMap` are on the live form.
 - For Task 7: grade field is `grade`; fee percent inputs have an id and no name (`mandi_fees`, `development_fees`), so name lookup of `mandi_fees` and `development_cess` returns only the amounts. `gradename` and `crop_name_eng` stayed empty after script selection, so the fill engine must set them. Portal wheat label is spelt differently from the field map (value 6 matches). Grade select is 47px wide on desktop and hides its text.
 - Unverified: save, captcha, popup, serial, login selectors, 9R, any app screen (none built).
+
+## 2026-11-30, Claude Code (Sonnet 5.5): live 9R step 1 field check on the portal
+
+- Changed: no app code. Filled test choices on `/Traders/NineR` in desktop Chrome. Submit was disabled; nothing was submitted or created.
+- Evidence: the step 1 fields match the spec notes. Vyapari, in-UP buyer, wheat, non-export and stock source Form 6 were accepted. Crop list held only wheat (6) and paddy (1). Seller details come prefilled and locked.
+- Evidence: stock source Form 6 shows `PayType` (Unpaid default). A dummy buyer licence called `GET /traders/get_license_detail_for9R`, raised the invalid licence alert and cleared the licence and `kreta_details`.
+- Observation: crop was blank at the end of the first pass; a rejected licence did not clear it on retest, so the cause is unknown.
+- Unverified: valid licence lookup, vehicle fields, step 1 submit, step 2, any app screen. 9R has no design or plan yet.
