@@ -178,32 +178,18 @@ def test_deployed_env_rejects_zero_rate_limits():
 
 
 def test_prod_requires_peppers_when_otp_mode_is_on():
-    key = secrets.token_hex(32)
     with pytest.raises(ValueError, match="AUTH_EVENT_PEPPER"):
-        Settings(
-            _env_file=None,
-            APP_ENV="prod",
-            SECRET_KEY=key,
-            OTP_STATIC_ENABLED=False,
-            OTP_MODE="required",
-        )
+        _deployed(OTP_MODE="required")
     event_pepper = secrets.token_hex(32)
     otp_pepper = secrets.token_hex(32)
     with pytest.raises(ValueError, match="must differ"):
-        Settings(
-            _env_file=None,
-            APP_ENV="prod",
-            SECRET_KEY=key,
-            OTP_STATIC_ENABLED=False,
+        _deployed(
             OTP_MODE="required",
             AUTH_EVENT_PEPPER=event_pepper,
             OTP_PEPPER=event_pepper,
         )
-    s = Settings(
-        _env_file=None,
+    s = _deployed(
         APP_ENV="staging",
-        SECRET_KEY=key,
-        OTP_STATIC_ENABLED=False,
         OTP_MODE="optional",
         AUTH_EVENT_PEPPER=event_pepper,
         OTP_PEPPER=otp_pepper,
