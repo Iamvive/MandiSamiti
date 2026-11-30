@@ -207,6 +207,35 @@ data class ExpenseEntrySyncDto(
 )
 
 @Serializable
+data class SixRSyncDto(
+    val id: String,
+    val buy_entry_id: String = "",
+    val lot_id: String = "",
+    val farmer_id: String = "",
+    val status: String = "DRAFT",
+    val trade_mandi: String = "",
+    val seller_details: String = "",
+    val seller_mobile: String = "",
+    val district: String = "",
+    val crop_name: String = "",
+    val crop_code: String = "",
+    val variety_code: String = "",
+    val variety_name: String = "",
+    val grade_code: String = "",
+    val weight_grams: Long = 0L,
+    val rate_paisa_per_quintal: Long = 0L,
+    val mandi_fee_paisa: Long = 0L,
+    val cess_paisa: Long = 0L,
+    val serial_number: String? = null,
+    val sent_at: Long? = null,
+    val issued_at: Long? = null,
+    val revision: Int = 1,
+    val is_deleted: Int = 0,
+    val created_at: Long = 0L,
+    val updated_at: Long = 0L,
+)
+
+@Serializable
 data class EntryRevisionSyncDto(
     val id: String,
     val entry_id: String,
@@ -228,6 +257,7 @@ data class SyncPushRequestDto(
     val lend_entries: List<LendEntrySyncDto> = emptyList(),
     val lend_settlements: List<LendSettlementSyncDto> = emptyList(),
     @SerialName("expense_entries") val expenses: List<ExpenseEntrySyncDto> = emptyList(),
+    @SerialName("six_r_entries") val six_r: List<SixRSyncDto> = emptyList(),
     val revisions: List<EntryRevisionSyncDto> = emptyList()
 )
 
@@ -242,6 +272,7 @@ data class SyncPushResponseDto(
     val synced_lend_entries: List<String> = emptyList(),
     val synced_lend_settlements: List<String> = emptyList(),
     @SerialName("synced_expense_entries") val synced_expenses: List<String> = emptyList(),
+    @SerialName("synced_six_r_entries") val synced_six_r: List<String> = emptyList(),
     val synced_revisions: List<String> = emptyList(),
     val server_sync_time: Long = 0L,
     val server_seq: Long = 0L,
@@ -261,6 +292,7 @@ data class SyncPullResponseDto(
     val lend_entries: List<LendEntrySyncDto> = emptyList(),
     val lend_settlements: List<LendSettlementSyncDto> = emptyList(),
     @SerialName("expense_entries") val expenses: List<ExpenseEntrySyncDto> = emptyList(),
+    @SerialName("six_r_entries") val six_r: List<SixRSyncDto> = emptyList(),
     val revisions: List<EntryRevisionSyncDto> = emptyList(),
     val server_sync_time: Long = 0L
 )

@@ -230,6 +230,20 @@ class SyncEngine(
             )
         }
 
+        val sixR = queries.getPendingSyncSixR().executeAsList().map {
+            SixRSyncDto(
+                id = it.id, buy_entry_id = it.buy_entry_id, lot_id = it.lot_id, farmer_id = it.farmer_id,
+                status = it.status, trade_mandi = it.trade_mandi, seller_details = it.seller_details,
+                seller_mobile = it.seller_mobile, district = it.district, crop_name = it.crop_name,
+                crop_code = it.crop_code, variety_code = it.variety_code, variety_name = it.variety_name,
+                grade_code = it.grade_code, weight_grams = it.weight_grams,
+                rate_paisa_per_quintal = it.rate_paisa_per_quintal, mandi_fee_paisa = it.mandi_fee_paisa,
+                cess_paisa = it.cess_paisa, serial_number = it.serial_number, sent_at = it.sent_at,
+                issued_at = it.issued_at, revision = it.revision.toInt(), is_deleted = it.is_deleted.toInt(),
+                created_at = it.created_at, updated_at = it.updated_at,
+            )
+        }
+
         val revisions = queries.getPendingSyncRevisions().executeAsList().map {
             EntryRevisionSyncDto(
                 id = it.id,
@@ -244,7 +258,7 @@ class SyncEngine(
         }
 
         if (parties.isEmpty() && deals.isEmpty() && txs.isEmpty() && buyEntries.isEmpty() && sellEntries.isEmpty() &&
-            lendEntries.isEmpty() && lendSettlements.isEmpty() && expenses.isEmpty() && revisions.isEmpty()
+            lendEntries.isEmpty() && lendSettlements.isEmpty() && expenses.isEmpty() && sixR.isEmpty() && revisions.isEmpty()
         ) {
             return@withContext Result.success(0)
         }
@@ -260,6 +274,7 @@ class SyncEngine(
             lendEntries.chunked(PUSH_BATCH).map { SyncPushRequestDto(lend_entries = it) } +
             lendSettlements.chunked(PUSH_BATCH).map { SyncPushRequestDto(lend_settlements = it) } +
             expenses.chunked(PUSH_BATCH).map { SyncPushRequestDto(expenses = it) } +
+            sixR.chunked(PUSH_BATCH).map { SyncPushRequestDto(six_r = it) } +
             revisions.chunked(PUSH_BATCH).map { SyncPushRequestDto(revisions = it) }
         for (req in requests) {
             val res = client.pushSync(req).getOrElse { return@withContext Result.failure(it) }
@@ -296,6 +311,10 @@ class SyncEngine(
                     queries.markExpenseSynced(it.id, it.revision.toLong())
                     acked++
                 }
+                req.six_r.filter { res.synced_six_r.contains(it.id) }.forEach {
+                    queries.markSixRSynced(it.id, it.revision.toLong())
+                    acked++
+                }
                 // Conflicted revisions are stored aside by the server and also listed here.
                 res.synced_revisions.forEach {
                     queries.markRevisionSynced(it)
@@ -327,7 +346,7 @@ class SyncEngine(
             val res = pageResult.getOrThrow()
             val pageItemsCount = res.parties.size + res.deals.size + res.transactions.size +
                 res.buy_entries.size + res.sell_entries.size + res.lend_entries.size +
-                res.lend_settlements.size + res.expenses.size + res.revisions.size
+                res.lend_settlements.size + res.expenses.size + res.six_r.size + res.revisions.size
 
             val appliedResult = runCatching { database.transactionWithResult {
                 // Logged out / switched shop while this page was in flight: write nothing, not even the cursor.
@@ -564,6 +583,25 @@ class SyncEngine(
                         revision = e.revision.toLong(),
                         is_void = e.is_void.toLong(),
                         void_reason = e.void_reason
+                    )
+                }
+
+                res.six_r.forEach { s ->
+                    if (s.status == "ISSUED") queries.deleteSixRForIssued(s.id) else queries.deleteSyncedSixR(s.id)
+                    queries.insertSixRIfAbsent(
+                        com.appwork.mandisamiti.database.SixREntity(
+                            id = s.id, shop_id = shopId, buy_entry_id = s.buy_entry_id, lot_id = s.lot_id,
+                            farmer_id = s.farmer_id, status = s.status, trade_mandi = s.trade_mandi,
+                            seller_details = s.seller_details, seller_mobile = s.seller_mobile, district = s.district,
+                            crop_name = s.crop_name, crop_code = s.crop_code, variety_code = s.variety_code,
+                            variety_name = s.variety_name, grade_code = s.grade_code, weight_grams = s.weight_grams,
+                            rate_paisa_per_quintal = s.rate_paisa_per_quintal, mandi_fee_paisa = s.mandi_fee_paisa,
+                            cess_paisa = s.cess_paisa, serial_number = s.serial_number, sent_at = s.sent_at,
+                            issued_at = s.issued_at,
+                            created_at = s.created_at.takeIf { it > 0 } ?: res.server_sync_time,
+                            updated_at = s.updated_at.takeIf { it > 0 } ?: res.server_sync_time,
+                            revision = s.revision.toLong(), is_deleted = s.is_deleted.toLong(), sync_status = 1L,
+                        )
                     )
                 }
 

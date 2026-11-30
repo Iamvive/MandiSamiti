@@ -1,7 +1,7 @@
 """Devices, refresh-token families, and auth_events for OTP login.
 
-Revision ID: 0003_auth_otp
-Revises: 0002_analytics_events
+Revision ID: 0004_auth_otp
+Revises: 0003_six_r_entries
 Create Date: 2026-11-30
 
 Nullable columns only. Existing users and refresh tokens stay valid.
@@ -14,8 +14,8 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision: str = "0003_auth_otp"
-down_revision: Union[str, Sequence[str], None] = "0002_analytics_events"
+revision: str = "0004_auth_otp"
+down_revision: Union[str, Sequence[str], None] = "0003_six_r_entries"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

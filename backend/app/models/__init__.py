@@ -12,10 +12,10 @@ from app.models.expense_entry import ExpenseEntry
 from app.models.analytics_event import AnalyticsEvent
 from app.models.device import Device
 from app.models.auth_event import AuthEvent
+from app.models.six_r_entry import SixREntry
 
 __all__ = [
     "User", "ShopProfile", "Shop", "Party", "Deal", "CashTransaction", "EntryRevision", "RefreshToken", "SyncConflict",
-    "BuyEntry", "SellEntry", "LendEntry", "LendSettlement", "ExpenseEntry", "AnalyticsEvent",
+    "BuyEntry", "SellEntry", "LendEntry", "LendSettlement", "ExpenseEntry", "AnalyticsEvent", "SixREntry",
     "Device", "AuthEvent",
 ]
-

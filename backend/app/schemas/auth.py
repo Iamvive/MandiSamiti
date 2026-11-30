@@ -1,6 +1,6 @@
-import re
 from typing import Annotated, Literal, Optional
 from pydantic import BaseModel, BeforeValidator, Field
+from app.core.phone import clean_phone
 
 Phone = Field(..., description="10 digit Indian mobile number", examples=["9876543210"])
 Mpin = Field(..., pattern=r"^\d{4}$", examples=["1234"])
@@ -36,8 +36,7 @@ OTP_ERROR_CODES = (
     "OTP_EXPIRED",
     "OTP_LOCKED",
     "ACCOUNT_NOT_FOUND",
-    "PHONE_EXISTS",
-    "LEGACY_RESET_REQUIRED",
+    "ACCOUNT_EXISTS",
     "NOT_LEGACY",
     "PASS_REQUIRED",
     "PASS_INVALID",
@@ -90,13 +89,9 @@ REVOKE_ALL_REASONS = (
 
 
 def normalize_phone(value: str) -> str:
-    """Accept 10 digits, or the same number with a +91 prefix and spaces."""
-    if not isinstance(value, str):
-        raise ValueError("INVALID_PHONE")
-    phone = value.strip().replace(" ", "")
-    if phone.startswith("+91"):
-        phone = phone[3:]
-    if not re.fullmatch(r"[6-9]\d{9}", phone):
+    """The same cleaner as signup and login. Raises ValueError, which FastAPI answers with 422."""
+    phone = clean_phone(value) if isinstance(value, str) else None
+    if phone is None:
         raise ValueError("INVALID_PHONE")
     return phone
 

@@ -12,6 +12,7 @@ from app.models.buy_entry import BuyEntry
 from app.models.sell_entry import SellEntry
 from app.models.lend_entry import LendEntry, LendSettlement
 from app.models.expense_entry import ExpenseEntry
+from app.models.six_r_entry import SixREntry
 from app.core.sync_seq import lock_shop, next_seq
 from app.models.user import ShopProfile
 from app.schemas.sync import SyncPushRequest, SyncPushResponse, SyncPullResponse
@@ -25,6 +26,7 @@ from app.schemas.entries import (
     LendEntryResponse,
     LendSettlementResponse,
     ExpenseEntryResponse,
+    SixREntryResponse,
 )
 from app.core.security import get_current_user_payload
 
@@ -57,6 +59,7 @@ async def sync_push(
     synced_lends = []
     synced_lend_settlements = []
     synced_expenses = []
+    synced_six_r = []
     conflicts = []
 
     shop = await lock_shop(db, shop_id)
@@ -628,6 +631,32 @@ async def sync_push(
             db.add(new_exp)
             synced_expenses.append(e_id)
 
+    # 10. Sync eMandi 6R records
+    for s_in in payload.six_r_entries:
+        result = await db.execute(select(SixREntry).where(SixREntry.id == s_in.id))
+        existing = result.scalars().first()
+        data = s_in.model_dump(exclude={"id"})
+        if existing is None:
+            db.add(SixREntry(id=s_in.id, shop_id=shop_id, sync_version=1, created_at=now_ms,
+                             updated_at=now_ms, server_seq=next_seq(shop), **data))
+            synced_six_r.append(s_in.id)
+        elif existing.shop_id == shop_id:
+            current = existing.revision or 0
+            issued = existing.status == "ISSUED"
+            # An issued 6R cannot move back. An issued push wins even from an older revision.
+            locked = issued and (s_in.status != "ISSUED" or s_in.is_deleted)
+            portal_truth = s_in.status == "ISSUED" and not issued
+            if not locked and (portal_truth or s_in.revision > current):
+                for key, value in data.items():
+                    setattr(existing, key, value)
+                existing.revision = max(s_in.revision, current + 1) if portal_truth else s_in.revision
+                existing.sync_version += 1
+                existing.updated_at = now_ms
+                existing.server_seq = next_seq(shop)
+            elif locked or s_in.revision < current:
+                existing.server_seq = next_seq(shop)  # send the server row back to this phone
+            synced_six_r.append(s_in.id)
+
     await db.commit()
 
     return SyncPushResponse(
@@ -641,6 +670,7 @@ async def sync_push(
         synced_lend_entries=synced_lends,
         synced_lend_settlements=synced_lend_settlements,
         synced_expense_entries=synced_expenses,
+        synced_six_r_entries=synced_six_r,
         conflicts=conflicts,
         server_sync_time=now_ms,
         server_seq=shop.last_seq or 0
@@ -668,6 +698,7 @@ async def sync_pull(
         (LendEntry, LendEntryResponse),
         (LendSettlement, LendSettlementResponse),
         (ExpenseEntry, ExpenseEntryResponse),
+        (SixREntry, SixREntryResponse),
     )
     merged = []
     for model, schema in kinds:
@@ -690,6 +721,7 @@ async def sync_pull(
         LendEntryResponse: [],
         LendSettlementResponse: [],
         ExpenseEntryResponse: [],
+        SixREntryResponse: [],
     }
     for _, schema, row in page:
         out[schema].append(schema.model_validate(row))
@@ -706,5 +738,6 @@ async def sync_pull(
         lend_entries=out[LendEntryResponse],
         lend_settlements=out[LendSettlementResponse],
         expense_entries=out[ExpenseEntryResponse],
+        six_r_entries=out[SixREntryResponse],
         server_sync_time=int(time.time() * 1000),
     )

@@ -172,6 +172,11 @@ android {
     }
 }
 
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.appwork.mandisamiti.generated.resources"
+}
+
 compose.desktop {
     application {
         mainClass = "com.appwork.mandisamiti.MainKt"

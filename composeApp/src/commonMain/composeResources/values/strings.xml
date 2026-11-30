@@ -69,4 +69,9 @@
 
     <!-- WhatsApp Share -->
     <string name="share_whatsapp_btn">व्हाट्सएप पर पर्ची भेजें</string>
+
+    <string name="auth_account_exists_message">यह नंबर पहले से रजिस्टर्ड है। अपने पुराने पिन से लॉगिन करें। पिन याद नहीं? सहायता से संपर्क करें।</string>
+    <string name="auth_account_exists_login">लॉगिन करें</string>
+    <string name="auth_account_exists_whatsapp">व्हाट्सएप</string>
+    <string name="auth_account_exists_call">कॉल</string>
 </resources>

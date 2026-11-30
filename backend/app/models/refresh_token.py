@@ -11,7 +11,7 @@ class RefreshToken(Base):
     expires_at = Column(BigInteger, nullable=False)  # ms
     revoked_at = Column(BigInteger, nullable=True)   # ms
     created_at = Column(BigInteger, default=lambda: int(time.time() * 1000))
-    # Null on tokens issued before 0003_auth_otp.
+    # Null on tokens issued before 0004_auth_otp.
     device_id = Column(String(64), nullable=True, index=True)
     # Tokens from one login share a family. Reuse revokes the whole family. Null means a family of one.
     family_id = Column(String, nullable=True, index=True)

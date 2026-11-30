@@ -2,7 +2,7 @@
 
 This is the frozen API and data contract for OTP login. App slices S5 and S6, and backend slices S2 and S4, build against it.
 
-S1 ships the schemas, the error codes, migration `0003_auth_otp`, and `OTP_MODE`. It does not send WhatsApp messages and it does not enforce pass tokens. A valid call to the new routes returns **501** `NOT_IMPLEMENTED` until the owning slice lands. `NOT_IMPLEMENTED` is not a production code.
+S1 ships the schemas, the error codes, migration `0004_auth_otp`, and `OTP_MODE`. It does not send WhatsApp messages and it does not enforce pass tokens. A valid call to the new routes returns **501** `NOT_IMPLEMENTED` until the owning slice lands. `NOT_IMPLEMENTED` is not a production code.
 
 Do not set `OTP_MODE` to `optional` or `required` until S4 is deployed. The default is `off`, which keeps today's MPIN behaviour.
 
@@ -68,8 +68,8 @@ sequenceDiagram
 | Mode | signup / login | otp routes | check-phone |
 | --- | --- | --- | --- |
 | `off` (default) | Today's behaviour. `signup_pass` and `login_pass` are ignored. `device_id` is stored when the client sends it. | Stubs return 501. | `is_new_user` as today. |
-| `optional` | S4 enforces a pass when the client sends one. A missing pass still works, so old builds keep working. This mode does not close the legacy-reset hole. | S2 sends codes. | Unchanged. |
-| `required` | Signup needs a `signup` pass. An unknown device needs a `new_device` pass and the MPIN. A known device needs the MPIN only. `device_id` is required. Legacy signup reset is refused. | S2 sends codes. Delivery failure is 503. | 410 `CHECK_PHONE_RETIRED`. |
+| `optional` | S4 enforces a pass when the client sends one. A missing pass still works, so old builds keep working. Signup refuses an existing phone in every mode. | S2 sends codes. | Unchanged. |
+| `required` | Signup needs a `signup` pass. An unknown device needs a `new_device` pass and the MPIN. A known device needs the MPIN only. `device_id` is required. A legacy hash changes its MPIN only through `/mpin/reset`. | S2 sends codes. Delivery failure is 503. | 410 `CHECK_PHONE_RETIRED`. |
 
 S1 implements the `check-phone` row now. Pass enforcement and the trust rules below are S4. Leave the flag `off` until then.
 
@@ -113,7 +113,7 @@ Stored phones stay 10 digits, matching `^[6-9]\d{9}$`. Add `91` only when callin
 
 Base path `/api/v1/auth`. Error bodies on the new routes are `{"detail": {"code": "...", "retry_after_s": 60, "attempts_left": 4, "message": "try again shortly", "slice": "S2"}}`. Omit fields that do not apply.
 
-Existing login and signup keep their current shapes: `INVALID_PHONE` is a string detail, and `MPIN_INVALID` / `ACCOUNT_LOCKED` / `ACCOUNT_DISABLED` / `PHONE_EXISTS` stay as they are today.
+Existing login and signup keep their current shapes: `INVALID_PHONE` is a string detail, and `MPIN_INVALID` / `ACCOUNT_LOCKED` / `ACCOUNT_DISABLED` stay as they are today. Signup answers an existing phone with `ACCOUNT_EXISTS`.
 
 ### POST `/otp/request`
 
@@ -156,7 +156,7 @@ The pass `purpose` may be narrowed when the code is correct and the account is l
 | No row | anything else | 404 `ACCOUNT_NOT_FOUND` |
 | Legacy hash | `signup`, `new_device`, or `forgot_mpin` | 200, purpose `legacy_reset`, `is_new_user` true |
 | Legacy hash | `legacy_reset` | 200, purpose `legacy_reset`, `is_new_user` true |
-| Bcrypt user | `signup` | 409 `PHONE_EXISTS` |
+| Bcrypt user | `signup` | 409 `ACCOUNT_EXISTS` |
 | Bcrypt user | `new_device` | 200, purpose `new_device`, `is_new_user` false |
 | Bcrypt user | `forgot_mpin` | 200, purpose `forgot_mpin`, `is_new_user` false |
 | Bcrypt user | `legacy_reset` | 409 `NOT_LEGACY` |
@@ -169,8 +169,7 @@ Wrong, expired, and locked codes do not reveal whether the number exists. Unknow
 | 401 | `OTP_EXPIRED` | No live code. |
 | 401 | `OTP_LOCKED` | Attempt limit reached. The code is burned. `attempts_left` is 0. |
 | 404 | `ACCOUNT_NOT_FOUND` | Code was correct, and the purpose needs an account that is not there. |
-| 409 | `PHONE_EXISTS` | Code was correct. Signup against a bcrypt user. |
-| 409 | `LEGACY_RESET_REQUIRED` | Reserved. S2 uses the narrowed 200 response above instead. Clients should still handle this code. |
+| 409 | `ACCOUNT_EXISTS` | Code was correct. Signup against a bcrypt user. |
 | 409 | `NOT_LEGACY` | Code was correct. `legacy_reset` against a bcrypt user. |
 | 422 | | Bad phone, purpose, code, or device id. |
 | 501 | `NOT_IMPLEMENTED` | S1 stub. `slice` is `S2`. |
@@ -182,8 +181,8 @@ Existing body, plus optional `signup_pass` and optional `device_id`.
 | Mode | Rule |
 | --- | --- |
 | `off` | Pass is ignored. Legacy hash reset stays as it is today. |
-| `optional` | S4 checks `signup_pass` when it is present (purpose `signup`, same phone, single use). Missing pass keeps today's path, including the legacy reset. |
-| `required` | `signup_pass` and `device_id` are required. Purpose must be `signup`. A legacy hash returns 409 `LEGACY_RESET_REQUIRED` and does not change the MPIN. |
+| `optional` | S4 checks `signup_pass` when it is present (purpose `signup`, same phone, single use). A missing pass still creates a new account. An existing phone is refused. |
+| `required` | `signup_pass` and `device_id` are required. Purpose must be `signup`. An existing phone, legacy hash included, is refused. |
 
 | HTTP | code | When |
 | --- | --- | --- |
@@ -193,8 +192,7 @@ Existing body, plus optional `signup_pass` and optional `device_id`.
 | 401 | `PASS_PURPOSE` | Purpose is not `signup`. S4. |
 | 401 | `PASS_PHONE` | Pass phone does not match the body. S4. |
 | 401 | `PASS_USED` | Pass `jti` was already consumed. S4. |
-| 409 | `PHONE_EXISTS` | Bcrypt user. Already live. |
-| 409 | `LEGACY_RESET_REQUIRED` | Mode `required` and the hash is legacy. S4. |
+| 409 | `ACCOUNT_EXISTS` | Any existing account, legacy hash included. Signup never changes an MPIN. Body is `{"detail": {"code": "ACCOUNT_EXISTS"}}`. |
 | 400 | `INVALID_PHONE` | Already live. String detail. |
 | 422 | | Bad MPIN or bad `device_id`. |
 
@@ -299,7 +297,7 @@ Refresh claims add `device_id` and `family_id` when they are set, plus `kid`. Ac
 
 ## Data model
 
-Migration `0003_auth_otp` revises `0002_analytics_events`. Downgrade drops the new table, the new columns, and the new indexes. Existing user and refresh rows are kept.
+Migration `0004_auth_otp` revises `0003_six_r_entries`. Downgrade drops the new table, the new columns, and the new indexes. Existing user and refresh rows are kept.
 
 | Table | Columns |
 | --- | --- |

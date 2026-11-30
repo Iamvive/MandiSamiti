@@ -94,7 +94,7 @@ def test_alembic_upgrade_and_downgrade():
             os.remove(db_path)
 
 
-def test_0003_auth_otp_upgrade_and_downgrade_keeps_user_rows():
+def test_0004_auth_otp_upgrade_and_downgrade_keeps_user_rows():
     """0003 adds nullable columns and new tables, and downgrade restores 0002 without deleting users."""
     from sqlalchemy import text
 
@@ -105,7 +105,7 @@ def test_0003_auth_otp_upgrade_and_downgrade_keeps_user_rows():
         cfg = Config(os.path.join(backend_dir, "alembic.ini"))
         cfg.set_main_option("script_location", os.path.join(backend_dir, "migrations"))
         cfg.set_main_option("sqlalchemy.url", f"sqlite+aiosqlite:///{db_path}")
-        command.upgrade(cfg, "0002_analytics_events")
+        command.upgrade(cfg, "0003_six_r_entries")
         eng = create_engine(f"sqlite:///{db_path}")
         with eng.begin() as conn:
             conn.execute(text(
@@ -116,7 +116,7 @@ def test_0003_auth_otp_upgrade_and_downgrade_keeps_user_rows():
                 "VALUES ('jti-1', 'user-1', 9999999999999)"
             ))
         eng.dispose()
-        command.upgrade(cfg, "0003_auth_otp")
+        command.upgrade(cfg, "0004_auth_otp")
         eng = create_engine(f"sqlite:///{db_path}")
         insp = inspect(eng)
         assert "devices" in insp.get_table_names()
@@ -142,7 +142,7 @@ def test_0003_auth_otp_upgrade_and_downgrade_keeps_user_rows():
             )).one()
             assert tuple(family) == (None, None, None)
         eng.dispose()
-        command.downgrade(cfg, "0002_analytics_events")
+        command.downgrade(cfg, "0003_six_r_entries")
         eng = create_engine(f"sqlite:///{db_path}")
         insp = inspect(eng)
         names = set(insp.get_table_names())

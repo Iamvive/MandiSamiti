@@ -12,6 +12,24 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
 
+/**
+ * Pasted numbers become the 10-digit local form.
+ * Devanagari ०-९ and fullwidth ０-９ map to ASCII. A leading 91 is dropped only from a 12-digit number, so a mobile that starts with 91 survives an extra digit.
+ */
+internal fun normalizePhoneDigits(raw: String): String {
+    val digits = buildString(raw.length) {
+        for (ch in raw) {
+            when (ch) {
+                in '0'..'9' -> append(ch)
+                in '०'..'९' -> append('0' + (ch - '०'))
+                in '０'..'９' -> append('0' + (ch - '０'))
+            }
+        }
+    }
+    val local = if (digits.length == 12 && digits.startsWith("91")) digits.drop(2) else digits
+    return local.take(10)
+}
+
 enum class AuthStep {
     PHONE,
     NEW_SHOP,
@@ -35,6 +53,8 @@ data class RegisterUiState(
     val mpinError: String? = null,
     val confirmMpinError: String? = null,
     val generalErrorMessage: String? = null,
+    /** Signup refused because this phone already has an account. The screen shows the login and support actions. */
+    val accountAlreadyRegistered: Boolean = false,
 
     // Progress Status
     val isLoading: Boolean = false,
@@ -65,7 +85,7 @@ class RegisterViewModel(
 ) {
     private val _uiState = MutableStateFlow(
         RegisterUiState(
-            phoneNumber = initialPhoneNumber?.filter { it.isDigit() }?.take(10) ?: ""
+            phoneNumber = initialPhoneNumber?.let(::normalizePhoneDigits) ?: ""
         )
     )
     val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
@@ -83,7 +103,7 @@ class RegisterViewModel(
     }
 
     fun onPhoneNumberChanged(value: String) {
-        val digitsOnly = value.filter { it.isDigit() }.take(10)
+        val digitsOnly = normalizePhoneDigits(value)
         val error = when {
             digitsOnly.isNotEmpty() && !digitsOnly.startsWith("6") && !digitsOnly.startsWith("7") && !digitsOnly.startsWith("8") && !digitsOnly.startsWith("9") ->
                 "मोबाइल नंबर 6, 7, 8 या 9 से शुरू होना चाहिए"
@@ -91,7 +111,14 @@ class RegisterViewModel(
                 "10 अंकों का नंबर दर्ज करें (${digitsOnly.length}/10)"
             else -> null
         }
-        _uiState.update { it.copy(phoneNumber = digitsOnly, phoneError = error, generalErrorMessage = null) }
+        _uiState.update {
+            it.copy(
+                phoneNumber = digitsOnly,
+                phoneError = error,
+                generalErrorMessage = null,
+                accountAlreadyRegistered = false,
+            )
+        }
     }
 
     fun onShopNameChanged(value: String) {
@@ -152,7 +179,8 @@ class RegisterViewModel(
                             confirmMpin = "",
                             shopName = "",
                             ownerName = "",
-                            mandiName = ""
+                            mandiName = "",
+                            accountAlreadyRegistered = false,
                         )
                     }
                 },
@@ -225,7 +253,19 @@ class RegisterViewModel(
             is AuthError.UnsyncedOtherShop ->
                 resetToPhone("इस फ़ोन पर दूसरी दुकान की प्रविष्टियाँ अभी सर्वर पर नहीं गईं — पहले उस दुकान से लॉगिन करके सिंक करें")
             is AuthError.PhoneAlreadyRegistered ->
-                resetToPhone("यह नंबर पहले से रजिस्टर है — दोबारा कोशिश करें")
+                _uiState.update {
+                    it.copy(
+                        step = AuthStep.PHONE,
+                        mpin = "",
+                        confirmMpin = "",
+                        shopName = "",
+                        ownerName = "",
+                        mandiName = "",
+                        isLoading = false,
+                        generalErrorMessage = null,
+                        accountAlreadyRegistered = true,
+                    )
+                }
             is AuthError.Network ->
                 showError(if (error.causeMessage.startsWith("HTTP ")) {
                     "सर्वर में समस्या है — थोड़ी देर बाद दोबारा कोशिश करें"
@@ -238,7 +278,7 @@ class RegisterViewModel(
     }
 
     private fun showError(message: String) {
-        _uiState.update { it.copy(isLoading = false, generalErrorMessage = message) }
+        _uiState.update { it.copy(isLoading = false, generalErrorMessage = message, accountAlreadyRegistered = false) }
     }
 
     private fun resetToPhone(message: String?) {
@@ -251,7 +291,22 @@ class RegisterViewModel(
                 ownerName = "",
                 mandiName = "",
                 isLoading = false,
-                generalErrorMessage = message
+                generalErrorMessage = message,
+                accountAlreadyRegistered = false,
+            )
+        }
+    }
+
+    /** Opens the existing MPIN login step for the phone already on screen. */
+    fun goToExistingLogin() {
+        _uiState.update {
+            it.copy(
+                step = AuthStep.ENTER_MPIN,
+                mpin = "",
+                confirmMpin = "",
+                isLoading = false,
+                generalErrorMessage = null,
+                accountAlreadyRegistered = false,
             )
         }
     }

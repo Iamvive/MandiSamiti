@@ -57,7 +57,7 @@ async def request_otp(req: OtpRequest):
     responses=_errors(
         (401, "OTP_INVALID, OTP_EXPIRED, OTP_LOCKED"),
         (404, "ACCOUNT_NOT_FOUND"),
-        (409, "PHONE_EXISTS, LEGACY_RESET_REQUIRED, NOT_LEGACY"),
+        (409, "ACCOUNT_EXISTS, NOT_LEGACY"),
         (501, "NOT_IMPLEMENTED until S2"),
     ),
 )

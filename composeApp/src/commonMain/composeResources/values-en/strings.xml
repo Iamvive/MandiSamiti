@@ -69,4 +69,9 @@
 
     <!-- WhatsApp Share -->
     <string name="share_whatsapp_btn">Share Slip on WhatsApp</string>
+
+    <string name="auth_account_exists_message">This number is already registered. Log in with your existing PIN. Forgot it? Contact support.</string>
+    <string name="auth_account_exists_login">Log in</string>
+    <string name="auth_account_exists_whatsapp">WhatsApp</string>
+    <string name="auth_account_exists_call">Call</string>
 </resources>
