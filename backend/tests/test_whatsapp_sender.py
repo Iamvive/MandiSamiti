@@ -73,7 +73,7 @@ def test_settings_defaults_have_no_secrets(monkeypatch):
     ):
         monkeypatch.delenv(name, raising=False)
     fresh = Settings(_env_file=None)
-    assert fresh.WHATSAPP_SENDER == "fake"
+    assert fresh.WHATSAPP_SENDER == ""
     assert fresh.WHATSAPP_TOKEN == ""
     assert fresh.WHATSAPP_PHONE_NUMBER_ID == ""
     assert fresh.WHATSAPP_APP_SECRET == ""
@@ -99,8 +99,11 @@ def test_indian_mobile_gets_country_code():
     assert to_meta_recipient("919876543210") == "919876543210"
 
 
-def test_non_mobile_is_digits_only():
-    assert to_meta_recipient("5123456789") == "5123456789"
+@pytest.mark.parametrize("phone", ["5123456789", "123", "", "+1 415 555 0199", "9198765432101"])
+def test_recipient_must_be_indian_mobile(phone):
+    with pytest.raises(WhatsAppSendError) as exc:
+        to_meta_recipient(phone)
+    assert exc.value.kind == "invalid_phone"
 
 
 @pytest.mark.asyncio
@@ -194,6 +197,7 @@ async def test_timeout_and_transport_errors(caplog):
             await sender.send("9876543210", SAMPLE_CODE)
     await sender.aclose()
     assert exc.value.kind == "timeout"
+    assert "must not auto-retry" in str(exc.value)
     assert "whatsapp send timed out" in caplog.text
     assert SAMPLE_CODE not in caplog.text
     assert TOKEN not in caplog.text
@@ -262,6 +266,45 @@ def test_whatsapp_sender_requires_env(dev_settings, monkeypatch):
     assert exc.value.kind == "not_configured"
     assert "WHATSAPP_TOKEN" in str(exc.value)
     assert TOKEN not in str(exc.value)
+
+
+@pytest.mark.asyncio
+async def test_rejects_bad_phone_and_code_before_http():
+    calls = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        return httpx.Response(200, json={"messages": [{"id": "wamid.NO"}]})
+
+    sender = _sender(handler)
+    with pytest.raises(WhatsAppSendError) as exc:
+        await sender.send("5123456789", SAMPLE_CODE)
+    assert exc.value.kind == "invalid_phone"
+    for bad_code in ("90517", "9051731", "90517a"):
+        with pytest.raises(WhatsAppSendError) as exc:
+            await sender.send("9876543210", bad_code)
+        assert exc.value.kind == "invalid_code"
+    await sender.aclose()
+    assert calls["n"] == 0
+
+
+@pytest.mark.asyncio
+async def test_fake_sender_rejects_bad_phone_and_code(dev_settings):
+    sender = whatsapp_sender_from_settings()
+    with pytest.raises(WhatsAppSendError) as exc:
+        await sender.send("5123456789", SAMPLE_CODE)
+    assert exc.value.kind == "invalid_phone"
+    with pytest.raises(WhatsAppSendError) as exc:
+        await sender.send("9876543210", "90517")
+    assert exc.value.kind == "invalid_code"
+    assert sender.sent == []
+
+
+def test_empty_sender_is_not_fake(dev_settings, monkeypatch):
+    monkeypatch.setattr(settings, "WHATSAPP_SENDER", "")
+    with pytest.raises(WhatsAppSendError) as exc:
+        whatsapp_sender_from_settings()
+    assert exc.value.kind == "unknown_sender"
 
 
 def test_unknown_sender_mode(dev_settings, monkeypatch):

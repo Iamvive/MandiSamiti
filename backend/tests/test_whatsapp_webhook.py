@@ -3,12 +3,14 @@ import hashlib
 import hmac
 import json
 import logging
+from pathlib import Path
 
 import pytest
 
 from app.config import settings
-from app.core.whatsapp_webhook import DeliveryDeduper, parse_delivery_updates
-from app.api.v1.endpoints.webhooks import get_deduper, get_delivery_hook
+from app.core.whatsapp_webhook import DeliveryDeduper, parse_delivery_updates, signature_matches
+from app.api.v1.endpoints import webhooks as webhooks_module
+from app.api.v1.endpoints.webhooks import MAX_WEBHOOK_BYTES, get_deduper, get_delivery_hook
 from app.main import app
 
 SECRET = "test-app-secret"
@@ -279,3 +281,148 @@ def test_parser_skips_unknown_status_and_keeps_known_ones():
         ("wamid.1", "sent"),
         ("wamid.3", "read"),
     ]
+
+
+@pytest.mark.asyncio
+async def test_out_of_order_read_before_delivered_is_kept(client, webhook_settings, hook):
+    read = _status_body(status="read", wamid="wamid.OOO")
+    delivered = _status_body(status="delivered", wamid="wamid.OOO")
+    first = await client.post(PATH, content=read, headers={"X-Hub-Signature-256": _sign(read)})
+    second = await client.post(PATH, content=delivered, headers={"X-Hub-Signature-256": _sign(delivered)})
+    assert first.json() == {"received": 1}
+    assert second.json() == {"received": 1}
+    assert [(item.wamid, item.status) for item in hook.updates] == [
+        ("wamid.OOO", "read"),
+        ("wamid.OOO", "delivered"),
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("prefix", ["sha1=", "SHA256=", ""])
+async def test_wrong_signature_prefix_is_401(client, webhook_settings, hook, prefix):
+    body = _status_body()
+    digest = hmac.new(SECRET.encode(), body, hashlib.sha256).hexdigest()
+    header = digest if prefix == "" else prefix + digest
+    response = await client.post(PATH, content=body, headers={"X-Hub-Signature-256": header})
+    assert response.status_code == 401
+    assert hook.updates == []
+
+
+@pytest.mark.asyncio
+async def test_stripped_secret_and_verify_token_still_match(client, monkeypatch):
+    monkeypatch.setattr(settings, "WHATSAPP_APP_SECRET", f"  {SECRET}\n")
+    monkeypatch.setattr(settings, "WHATSAPP_VERIFY_TOKEN", f"\n{VERIFY}  ")
+    handshake = await client.get(
+        PATH,
+        params={"hub.mode": "subscribe", "hub.verify_token": VERIFY, "hub.challenge": "challenge-8841"},
+    )
+    assert handshake.status_code == 200
+    assert handshake.text == "challenge-8841"
+    body = _status_body(status="sent", wamid="wamid.STRIP")
+    response = await client.post(PATH, content=body, headers={"X-Hub-Signature-256": _sign(body)})
+    assert response.status_code == 200
+
+
+def test_compare_digest_error_is_a_failed_signature(monkeypatch):
+    def boom(left, right):
+        raise ValueError("lengths must match")
+
+    monkeypatch.setattr("app.core.whatsapp_webhook.hmac.compare_digest", boom)
+    assert signature_matches(b"{}", "sha256=" + ("ab" * 32), SECRET) is False
+
+
+@pytest.mark.asyncio
+async def test_compare_digest_error_is_401(client, webhook_settings, hook, monkeypatch):
+    def boom(left, right):
+        raise ValueError("lengths must match")
+
+    monkeypatch.setattr("app.core.whatsapp_webhook.hmac.compare_digest", boom)
+    body = _status_body()
+    response = await client.post(
+        PATH,
+        content=body,
+        headers={"X-Hub-Signature-256": "sha256=" + ("ab" * 32)},
+    )
+    assert response.status_code == 401
+    assert hook.updates == []
+
+
+async def _raw_post(headers: list[tuple[bytes, bytes]], body: bytes) -> int:
+    status = None
+    sent = False
+
+    async def receive():
+        nonlocal sent
+        if not sent:
+            sent = True
+            return {"type": "http.request", "body": body, "more_body": False}
+        return {"type": "http.disconnect"}
+
+    async def send(message):
+        nonlocal status
+        if message["type"] == "http.response.start":
+            status = message["status"]
+
+    scope = {
+        "type": "http",
+        "asgi": {"spec_version": "2.3", "version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": PATH,
+        "raw_path": PATH.encode(),
+        "query_string": b"",
+        "headers": headers,
+        "client": ("127.0.0.1", 12345),
+        "server": ("testserver", 80),
+    }
+    await app(scope, receive, send)
+    return status
+
+
+@pytest.mark.asyncio
+async def test_missing_content_length_is_413():
+    status = await _raw_post([(b"x-hub-signature-256", b"sha256=abc")], b"{}")
+    assert status == 413
+
+
+@pytest.mark.asyncio
+async def test_oversize_content_length_is_413_before_the_body_is_buffered():
+    status = await _raw_post(
+        [(b"content-length", str(MAX_WEBHOOK_BYTES + 1).encode())],
+        b"{}",
+    )
+    assert status == 413
+
+
+@pytest.mark.asyncio
+async def test_lying_small_content_length_cannot_exceed_the_cap():
+    status = await _raw_post(
+        [(b"content-length", b"10")],
+        b"x" * (MAX_WEBHOOK_BYTES + 1),
+    )
+    assert status == 413
+
+
+@pytest.mark.asyncio
+async def test_body_at_the_cap_is_not_413(webhook_settings):
+    body = b"x" * MAX_WEBHOOK_BYTES
+    status = await _raw_post(
+        [
+            (b"content-length", str(MAX_WEBHOOK_BYTES).encode()),
+            (b"x-hub-signature-256", _sign(body).encode()),
+        ],
+        body,
+    )
+    assert status == 400
+
+
+def test_caddy_caps_the_request_body():
+    text = Path("deploy/Caddyfile.mandi-api").read_text()
+    assert "request_body" in text
+    assert "max_size 256KB" in text
+
+
+def test_s1_todo_persists_status_before_side_effects():
+    text = Path(webhooks_module.__file__).read_text()
+    assert "TODO(S1): persist (wamid, status) before any side effects." in text

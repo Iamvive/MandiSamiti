@@ -5,9 +5,13 @@ is a body parameter and the button parameter (sub_type "url", index "0").
 Meta documents that shape for both buttons. This module does not log the code
 or the access token, and it posts exactly once.
 
+Callers must not auto-retry after a timeout. The request may already have
+reached Meta, and a second send would deliver a second code.
+
 It is not wired to login. Slice S4 does that after the auth model is signed off.
 """
 import logging
+import re
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -71,16 +75,30 @@ def kind_for_meta_code(code: int | None) -> str | None:
     return None
 
 
-def to_meta_recipient(phone: str) -> str:
-    """Digits for the Cloud API. A 10-digit Indian mobile gains the 91 prefix.
+_OTP_CODE = re.compile(r"^\d{6}$")
+_META_RECIPIENT = re.compile(r"^91[6-9]\d{9}$")
 
+
+def require_otp_code(code: str) -> str:
+    """OTP codes are 6 digits. Anything else is refused before a network call."""
+    if not isinstance(code, str) or _OTP_CODE.fullmatch(code) is None:
+        raise WhatsAppSendError("invalid_code")
+    return code
+
+
+def to_meta_recipient(phone: str) -> str:
+    """Indian mobile in Meta form: 91 then a 10-digit number starting with 6-9.
+
+    A leading 0 or a bare 10-digit mobile is normalised. Anything else is refused.
     The value stored on the user stays 10 digits. Only the outbound `to` changes.
     """
     digits = "".join(ch for ch in phone if ch.isdigit())
-    if len(digits) == 11 and digits.startswith("0") and digits[1] in "6789":
-        digits = digits[1:]
-    if len(digits) == 10 and digits[0] in "6789":
-        return "91" + digits
+    if len(digits) == 11 and digits.startswith("0"):
+        digits = "91" + digits[1:]
+    elif len(digits) == 10:
+        digits = "91" + digits
+    if _META_RECIPIENT.fullmatch(digits) is None:
+        raise WhatsAppSendError("invalid_phone")
     return digits
 
 
@@ -105,8 +123,8 @@ class FakeWhatsAppSender:
         self.sent: list[tuple[str, str]] = []
 
     async def send(self, phone: str, code: str) -> SendResult:
-        if not phone.strip() or not code:
-            raise WhatsAppSendError("invalid_phone" if not phone.strip() else "invalid_code")
+        to_meta_recipient(phone)
+        require_otp_code(code)
         self.sent.append((phone, code))
         logger.info("whatsapp fake sender accepted a message")
         return SendResult(wamid=f"wamid.fake.{len(self.sent)}")
@@ -169,8 +187,7 @@ class WhatsAppCloudSender:
 
     async def send(self, phone: str, code: str) -> SendResult:
         to = to_meta_recipient(phone)
-        if not to or not code:
-            raise WhatsAppSendError("invalid_phone" if not to else "invalid_code")
+        require_otp_code(code)
         url = f"{GRAPH_HOST}/{self._graph_version}/{self._phone_number_id}/messages"
         headers = {"Authorization": f"Bearer {self._token}"}
         client = self._client
@@ -187,8 +204,12 @@ class WhatsAppCloudSender:
                     timeout=self._timeout,
                 )
             except httpx.TimeoutException:
+                # Callers must not auto-retry. Meta may already have accepted the message.
                 logger.warning("whatsapp send timed out")
-                raise WhatsAppSendError("timeout") from None
+                raise WhatsAppSendError(
+                    "timeout",
+                    detail="callers must not auto-retry; Meta may already have accepted the message",
+                ) from None
             except httpx.RequestError:
                 logger.warning("whatsapp send transport error")
                 raise WhatsAppSendError("transport") from None
@@ -248,8 +269,8 @@ def _message_id(response: httpx.Response) -> str | None:
 
 
 def whatsapp_sender_from_settings(client: httpx.AsyncClient | None = None) -> WhatsAppOtpSender:
-    """Pick the sender from WHATSAPP_SENDER. `fake` and `console` are dev and test only."""
-    mode = (settings.WHATSAPP_SENDER or "fake").strip().lower()
+    """Pick the sender from WHATSAPP_SENDER. Empty is not fake. `fake` and `console` are dev and test only."""
+    mode = (settings.WHATSAPP_SENDER or "").strip().lower()
     env = (settings.APP_ENV or "").strip().lower()
     if mode in _FAKE_MODES:
         if env in _DEPLOYED_ENVS:

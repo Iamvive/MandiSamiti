@@ -1,4 +1,7 @@
 mandi-api.appworx.co.in {
+    request_body {
+        max_size 256KB
+    }
     encode gzip zstd
     header {
         X-Content-Type-Options nosniff

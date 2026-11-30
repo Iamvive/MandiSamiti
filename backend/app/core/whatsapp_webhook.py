@@ -51,8 +51,10 @@ class LoggingDeliveryHook:
 class DeliveryDeduper:
     """First (wamid, status) wins. A later status for the same wamid still records.
 
-    Memory is capped. A restart forgets the set. Durable idempotency waits on the
-    auth-event table.
+    Memory is capped. A restart forgets the set.
+    TODO(S1): persist (wamid, status) before any side effects. This set is process
+    memory only. A hook that sends, writes, or alerts must run only after that
+    row is committed.
     """
 
     def __init__(self, max_keys: int = DEDUPE_LIMIT) -> None:
@@ -70,24 +72,45 @@ class DeliveryDeduper:
         return True
 
 
+def _digest_equal(left: bytes, right: bytes) -> bool:
+    """Constant-time compare. A length mismatch or a bad type is a failed check, not a 500.
+
+    Python 3.11's compare_digest can raise ValueError when the lengths differ.
+    """
+    if len(left) != len(right):
+        return False
+    try:
+        return hmac.compare_digest(left, right)
+    except (TypeError, ValueError):
+        return False
+
+
 def signature_matches(body: bytes, header: str | None, secret: str) -> bool:
     """HMAC-SHA256 of the raw body, compared in constant time.
 
-    An empty secret rejects every call, including a missing signature.
+    The scheme must be the lowercase prefix `sha256=`. An empty secret rejects
+    every call, including a missing signature. The secret is stripped first.
     """
+    secret = (secret or "").strip()
     if not header or not secret:
         return False
-    scheme, _, presented = header.strip().partition("=")
-    if scheme.lower() != "sha256" or not presented.strip():
+    scheme, sep, presented = header.strip().partition("=")
+    if sep != "=" or scheme != "sha256" or not presented.strip():
         return False
-    expected = hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(presented.strip().lower(), expected)
+    try:
+        presented_bytes = presented.strip().lower().encode("ascii")
+    except UnicodeEncodeError:
+        return False
+    expected = hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest().encode("ascii")
+    return _digest_equal(presented_bytes, expected)
 
 
 def tokens_match(provided: str, expected: str) -> bool:
+    provided = (provided or "").strip()
+    expected = (expected or "").strip()
     if not provided or not expected:
         return False
-    return hmac.compare_digest(provided.encode("utf-8"), expected.encode("utf-8"))
+    return _digest_equal(provided.encode("utf-8"), expected.encode("utf-8"))
 
 
 def _as_int(value: object) -> int | None:

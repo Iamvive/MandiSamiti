@@ -8,6 +8,32 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_SECRET_KEY = "mandisamiti-super-secure-production-jwt-key-32chars-min"
 MIN_PROD_SECRET_LEN = 32
+_DEPLOYED_ENVS = frozenset({"prod", "production", "staging", "stage"})
+_FAKE_SENDERS = frozenset({"fake", "console"})
+_PLACEHOLDER_PREFIXES = ("replace-me", "change-me", "changeme", "placeholder")
+_WHATSAPP_STRIPPED = (
+    "WHATSAPP_SENDER",
+    "WHATSAPP_TOKEN",
+    "WHATSAPP_PHONE_NUMBER_ID",
+    "WHATSAPP_APP_SECRET",
+    "WHATSAPP_VERIFY_TOKEN",
+    "WHATSAPP_TEMPLATE_NAME",
+    "WHATSAPP_TEMPLATE_LANG",
+    "WHATSAPP_GRAPH_VERSION",
+)
+_WHATSAPP_WHEN_SENDING = (
+    "WHATSAPP_TOKEN",
+    "WHATSAPP_PHONE_NUMBER_ID",
+    "WHATSAPP_TEMPLATE_NAME",
+    "WHATSAPP_TEMPLATE_LANG",
+)
+
+
+def _is_unset_or_placeholder(value: str) -> bool:
+    text = (value or "").strip().lower()
+    if not text:
+        return True
+    return any(text.startswith(prefix) for prefix in _PLACEHOLDER_PREFIXES)
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "MandiSamiti Backend API"
@@ -36,8 +62,9 @@ class Settings(BaseSettings):
     OTP_STATIC_ENABLED: bool = True   # Static-code OTP (no SMS provider yet)
     OTP_STATIC_CODE: str = "123456"
 
-    # WhatsApp Cloud API. Not wired to login. Placeholders only; values come from the environment.
-    WHATSAPP_SENDER: str = "fake"  # fake or console for dev and tests; whatsapp for Meta
+    # WhatsApp Cloud API. Not wired to login. Values come from the environment.
+    # Empty is not a fake sender. Dev opts in with fake or console. Deployed envs refuse those.
+    WHATSAPP_SENDER: str = ""
     WHATSAPP_TOKEN: str = ""
     WHATSAPP_PHONE_NUMBER_ID: str = ""
     WHATSAPP_APP_SECRET: str = ""
@@ -54,8 +81,12 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _check_prod_secrets(self):
+        """Runs when the process loads settings, before the API serves traffic."""
+        for name in _WHATSAPP_STRIPPED:
+            setattr(self, name, (getattr(self, name) or "").strip())
+
         env = self.APP_ENV.strip().lower()
-        if env not in ("prod", "production", "staging", "stage"):
+        if env not in _DEPLOYED_ENVS:
             return self
 
         key = self.SECRET_KEY
@@ -69,6 +100,29 @@ class Settings(BaseSettings):
             logger.warning(
                 f"!!! OTP_STATIC_ENABLED=true in APP_ENV={self.APP_ENV}: every phone accepts the static OTP code. "
                 "Login security rests on the MPIN only. Switch to an SMS provider before paying shops. !!!"
+            )
+
+        sender = self.WHATSAPP_SENDER.lower()
+        if sender in _FAKE_SENDERS:
+            raise ValueError(
+                f"WHATSAPP_SENDER={self.WHATSAPP_SENDER} is refused when APP_ENV={self.APP_ENV}. "
+                "fake and console senders are for dev and tests. Leave WHATSAPP_SENDER empty, "
+                "or set whatsapp with real credentials."
+            )
+        missing = [
+            name
+            for name in ("WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN")
+            if _is_unset_or_placeholder(getattr(self, name))
+        ]
+        if sender == "whatsapp":
+            missing.extend(
+                name for name in _WHATSAPP_WHEN_SENDING if _is_unset_or_placeholder(getattr(self, name))
+            )
+        if missing:
+            raise ValueError(
+                f"Refusing to start with APP_ENV={self.APP_ENV}: "
+                + ", ".join(missing)
+                + " is empty or a placeholder."
             )
         return self
 
