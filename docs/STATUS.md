@@ -33,7 +33,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
-| `cursor/otp-whatsapp-review-fixes-a70e` | open against `feature/otp-login` | Cursor cloud (Grok 4.7) | Review fixes on the WhatsApp sender and webhook. Body cap 256KB, fake sender refused at startup on staging and prod, phone and code checks. Pytest 259 passed on Python 3.12 and 3.11. |
+| `cursor/otp-whatsapp-review-fixes-a70e` | [#70](https://github.com/Iamvive/MandiSamiti/pull/70) | Cursor cloud (Grok 4.7) | Review fixes on the WhatsApp sender and webhook. Base is `feature/otp-login`. Body cap 256KB, fake sender refused at startup on staging and prod, phone and code checks. Pytest 259 passed on Python 3.12 and 3.11. |
 | `cursor/otp-whatsapp-sender-a70e` | [#66](https://github.com/Iamvive/MandiSamiti/pull/66) | Cursor cloud (Grok 4.7) | Squash-merged into `feature/otp-login` (`ea3decc`). |
 | `cursor/receipt-lots-phone-revised-a7b0` | [#65](https://github.com/Iamvive/MandiSamiti/pull/65) | Cursor cloud (Grok 4.7) | Buy print/WhatsApp `माल की कीमत` for multi-lot parchis. Multi-lot WhatsApp drops the duplicate `कुल राशि` line. Sell lots from remarks, first-save advance not `संशोधित`, shop phone on printed bills. JVM tests. Needs Head of Quality and Head of Security review. No device check. |
 | `mgr/2-backend-only-harden-post-api-v` | — | Antigravity | Hardened `POST /api/v1/events` with rate limit and shop existence check. Backend pytest 178 passed (Claude Code, 2026-11-26). Merged to main by pull request; not deployed. |
@@ -145,7 +145,7 @@ Done: 2026-11-30, follow-up on `feature/otp-login` after #66 (`ea3decc`). The we
 
 Verify: `cd backend && PYTHONPATH=. pytest`. 259 passed on Python 3.12 and 3.11.
 
-Next: leave the PR open against `feature/otp-login`. S4 still waits on Goat CTO.
+Next: leave [#70](https://github.com/Iamvive/MandiSamiti/pull/70) open against `feature/otp-login`. S4 still waits on Goat CTO.
 
 ### Cursor cloud (Grok 4.7) — OTP slice S3
 
