@@ -20,6 +20,14 @@ Stop and ask Vivek for this task, one request at a time. Vivek logs in. Nothing 
 
 If Vivek is not available, continue with Tasks 8 to 10 and say that the fill cannot be checked on the device.
 
+**Capture status, 2026-11-30:** steps 2 to 7 done for `login.html`, `six_r_blank.html`, `six_r_crop.html`. `issued.html` is parked by Vivek, so `issued` stays empty. Task 9 must handle these:
+- `feePercent` and `cessPercent` are `#id` selectors (`#mandi_fees`, `#development_fees`) because those inputs have no name. `read()` needs `getElementById` for a name starting with `#`.
+- The portal has no element for `minRate`, `maxRate` or `directLicense`. They arrive in the crop fee response; the range is shown as text in `#rateofcrop`. A low rate raises a JS alert and clears the field.
+- The issuer radios and other controls are covered by a styled `<i>`, so click the element from script.
+- `.swal-button--cancel` (हाँ, submits) is also the class of the result popup's Ok button. Use it only while the confirm popup is open.
+- Script on the result popup treats `status` 0 as a warning and above 0 as success. No real response has been seen.
+- The login page has an OTP dialog. Handle it by showing the portal.
+
 ---
 
 ### Task 8: PortalPage and the fill state machine

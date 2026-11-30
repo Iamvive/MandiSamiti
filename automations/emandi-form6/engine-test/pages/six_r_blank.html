@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html><head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Home</title>
+
+</head>
+<body oncontextmenu="return false;">
+
+    <div id="loader" style="display: none" align="center">
+        <div id="progressBackgroundFilter">
+        </div>
+        <div id="processMessage">
+            <span>Please Wait...</span>
+            <img alt="Loading">
+        </div>
+    </div>
+    <div id="ui" class="ui">
+        <input type="hidden" value="FAKE" id="username">
+        <input type="hidden" id="SessionForProcessDiv">
+
+<script>
+    function PrintMerchantLicense() {
+
+        ///////Added on 22-08-2023
+        window.open("/Reports/LicenseData?LicenseNumber=" + $('#MerchantLicense').val());
+
+    //// end
+    }
+
+          ///start Added on 11/11/2024
+    function downloadPDF() {
+        var link = document.createElement('a');
+        link.href = '/Documents/eMandiSOP.pdf';
+        link.download = 'eMandiSOP.pdf';
+        link.click();
+    }
+</script>
+
+        <div id="content" class="ui-content ui-content-aside-overlay">
+            <div class="ui-container">
+
+<div class="page-head-wrap">
+    <h4 class="margin0">
+        कृषि उत्पादन मंडी समिति
+    </h4>
+    <div class="breadcrumb-right">
+        <ol class="breadcrumb">
+            <li>    <a href="/Traders/generated_6R" style="margin-top:-10px;"><button class="btn btn-primary" disabled="">जारी हो चुके प्रपत्र-6</button></a></li>
+
+        </ol>
+    </div>
+</div>
+
+<div class="ui-content-body">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="panel">
+
+                <div class="panel-body border-purple">
+                    <form id="form1" method="post" enctype="multipart/form-data" autocomplete="off" data-ajax="true" data-ajax-method="post" data-ajax-begin="onBegin" data-ajax-complete="onComplete" data-ajax-success="onSuccess" data-ajax-failed="onFailed" action="/Traders/add_six_r" novalidate="novalidate">
+                        <fieldset>
+                            <legend style="text-align:center;">     (प्रपत्र-6)<span class="errorMessage pull-right" style="font-size:13px">(*) अनिवार्य</span><br>[नियम 68(2) तथा 76(14) देखिये]<br> विक्रेता के लिए वाउचर <br>(केवल पहली पहुँच के विक्रय के लिए)</legend>
+
+                            <p style="color:red;"><b>नोट:-<span>दिनाँक 12/09/2024 को निर्यात नीति समाप्त हो गयी है अतः 13/09/2024 के बाद जारी सभी 6R पर मण्डी शुल्क व विकास सेस देय होगा |</span></b></p>
+
+                            <div class="row">
+                                <div class="col-md-4">
+
+                                    <div class="form-group">
+                                        <label>पुस्तक संख्या</label>
+                                        <input type="text" class="form-control fixed-input" id="seq_number" readonly="" data-val="true" data-val-regex="Not Allowed" data-val-regex-pattern="^[0-9]+$" data-val-required="पुस्तक संख्या रिक्त नहीं हो सकता।" name="book_number" value="FAKE">
+                                        <span class="errorMessage field-validation-valid" data-valmsg-for="book_number" data-valmsg-replace="true"></span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+
+                                    <div class="form-group">
+                                        <label>क्रम संख्या</label>
+                                        <input type="text" class="form-control fixed-input" id="transaction_number" readonly="" data-val="true" data-val-length="MaxLength 50 character." data-val-length-max="50" data-val-length-min="1" data-val-required="क्रम संख्या रिक्त नहीं हो सकता।" maxlength="50" name="serial_number" value="FAKE">
+                                        <span class="errorMessage field-validation-valid" data-valmsg-for="serial_number" data-valmsg-replace="true"></span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+
+                                    <div class="form-group">
+                                        <label>मंडी</label>
+                                        <input type="text" class="form-control" id="mandi_name" readonly="" data-val="true" data-val-length="MaxLength 50 character." data-val-length-max="50" data-val-required="मंडी का नाम रिक्त नहीं हो सकता।" maxlength="50" name="mandi_name" value="FAKE">
+                                        <input type="hidden" id="mandi_code" name="mandi_code" value="FAKE">
+                                        <span class="errorMessage field-validation-valid" data-valmsg-for="mandi_name" data-valmsg-replace="true"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label>आढ़तिया / व्यापारी के फर्म का नाम</label>
+                                        <input type="text" class="form-control fixed-input" id="trader_name" readonly="" autocomplete="off" data-val="true" data-val-length="MaxLength 500 character." data-val-length-max="500" data-val-required="आढ़तिया / व्यापारी के फर्म का नाम रिक्त नहीं हो सकता।" maxlength="500" name="trader_name" value="FAKE">
+                                        <span class="errorMessage field-validation-valid" data-valmsg-for="book_number" data-valmsg-replace="true"></span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label>लाइसेंस संख्या</label>
+                                        <input type="text" readonly="" class="form-control fixed-input" id="license_number" autocomplete="off" data-val="true" data-val-length="MaxLength 50 character." data-val-length-max="50" data-val-length-min="1" data-val-required="लाइसेंस संख्या दर्ज करें" maxlength="50" name="trader_license_number" value="FAKE">
+                                        <span class="errorMessage field-validation-valid" data-valmsg-for="trader_license_number" data-valmsg-replace="true"></span>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label>मंडी क्षेत्र में प्रधान स्थल/उप मंडी स्थल/विक्रय स्थल का नाम<span class="errorMessage">*</span></label>
+                                        <input type="text" class="form-control unicode" id="trade_mandi" placeholder=" प्रधान स्थल/उप मंडी स्थल/विक्रय स्थल का नाम" autocomplete="off" data-val="true" data-val-length="MaxLength 50 character." data-val-length-max="50" data-val-required="प्रधान स्थल/उप मंडी स्थल/विक्रय स्थल दर्ज करें |" maxlength="50" name="trade_mandi" value="Mathura Mandi">
+                                        <span class="errorMessage field-validation-valid" data-valmsg-for="trade_mandi" data-valmsg-replace="true"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4">
+
+                                    <div class="form-group">
+                                        <label>क्रय/ नीलाम का दिनांक<span class="errorMessage">*</span></label>
+                                        <input type="text" class="form-control hasDatepicker" id="datepicker" readonly="" placeholder="जारी करने की तिथि" autocomplete="off" data-val="true" data-val-length="MaxLength 10 character." data-val-length-max="10" data-val-regex="सही तिथि दर्ज करें" data-val-regex-pattern="(((0|1)[0-9]|2[0-9]|3[0-1])\/(0[1-9]|1[0-2])\/((19|20)\d\d))$" data-val-required="मंडी मे आगमन की तिथि दर्ज करें" maxlength="10" name="dateofissue" value="">
+                                        <span class="errorMessage field-validation-valid" data-valmsg-for="dateofissue" data-valmsg-replace="true"></span>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+
+                                    <div class="form-group">
+                                        <label>विक्रेता फर्म / किसान का नाम व जिला<span class="errorMessage">*</span></label>
+                                        <input type="text" class="form-control unicode" id="vikreta_details" placeholder="विक्रेता का नाम और पूरा पता" autocomplete="off" data-val="true" data-val-length="MaxLength 150 character." data-val-length-max="150" data-val-length-min="1" data-val-required="विक्रेता विवरण भरें |" maxlength="150" name="vikreta_details" value="">
+                                        <span class="errorMessage field-validation-valid" data-valmsg-for="vikreta_details" data-valmsg-replace="true"></span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+
+                                    <div class="form-group">
+                                        <label>मोबाइल नंबर <span class="errorMessage">*</span></label>
+
+                                        <input type="text" maxlength="10" class="form-control" id="vikreta_mobile" placeholder="विक्रेता का मोबाइल नंबर" autocomplete="off" data-val="true" data-val-length="MaxLength 10 character." data-val-length-max="10" data-val-length-min="10" data-val-regex="मोबाइल नंबर जीरो से नहीं शुरू  होना चाहिए" data-val-regex-pattern="([1-9][0-9]*)" data-val-required="नंबर भरें|" name="vikreta_mobile" value="">
+                                        <span class="errorMessage field-validation-valid" data-valmsg-for="vikreta_mobile" data-valmsg-replace="true"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4">
+
+                                    <div class="form-group">
+                                        <label>
+                                            प्रपत्र 6 जारीकर्ता<span class="errorMessage">*</span>
+                                        </label>
+                                        <br>
+<label class="radio-inline i-checks"><input type="radio" value="t" id="ForSelf" onchange="tradertype()" data-val="true" data-val-required="प्रपत्र 6 जारीकर्ता का चयन करें" name="trader_type"> <i></i> व्यापारी </label>&nbsp; &nbsp; &nbsp;
+                                        <label class="radio-inline i-checks"><input type="radio" value="d" onchange="tradertype()" id="trader_type" name="trader_type"><i></i> आढ़ती  </label>
+                                        <br>
+                                        <span class="errorMessage field-validation-valid" data-valmsg-for="trader_type" data-valmsg-replace="true"></span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+
+                                    <div class="form-group">
+                                        <label>क्रेता फर्म का लाइसेंस संख्या<span class="errorMessage">*</span></label>
+                                        <input type="text" class="form-control" id="kreta_license_number" autocomplete="off" onchange="license_detail()" data-val="true" data-val-length="MaxLength 50 character." data-val-length-max="50" data-val-length-min="1" data-val-required="लाइसेंस संख्या दर्ज करें" maxlength="50" name="kreta_license_number" value="">
+                                        <span class="errorMessage field-validation-valid" data-valmsg-for="kreta_license_number" data-valmsg-replace="true"></span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+
+                                    <div class="form-group">
+                                        <label>क्रेता फर्म का नाम व जिला <span class="errorMessage">*</span></label>
+                                        <input type="text" class="form-control unicode" id="kreta_details" placeholder="क्रेता का नाम और पूरा पता" autocomplete="off" data-val="true" data-val-length="MaxLength 500 character." data-val-length-max="500" data-val-length-min="1" data-val-required="क्रेता विवरण भरें |" maxlength="500" name="kreta_details" value="">
+                                        <span class="errorMessage field-validation-valid" data-valmsg-for="kreta_details" data-valmsg-replace="true"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row clearfix">
+                                <div class="col-md-12 table-responsive">
+                                    <table class="table table-bordered table-sortable" id="tab_logic" style="border: 0px solid #ddd;border-top: 1px solid #ddd;">
+                                        <thead>
+                                            <tr>
+                                                <th class="text-center" rowspan="3">
+                                                    <p>कृषि उत्पादन का नाम<span class="errorMessage">*</span></p>
+                                                </th>
+                                                <th class="text-center" rowspan="3">
+                                                    <p>किस्म<span class="errorMessage">*</span></p>
+                                                </th>
+
+                                                <th class="text-center" rowspan="3">
+                                                    <p>ग्रेड <span class="errorMessage">*</span></p>
+                                                </th>
+
+                                                <th class="text-center" rowspan="3">
+                                                    <p>तौल / मात्रा / माप<span class="errorMessage">*</span></p><span style="color: black;font-size: 13px;font-weight:bold;">(कुंतल में)</span>
+                                                </th>
+                                                <th class="text-center" rowspan="3">
+                                                    <p>दर<span class="errorMessage">*</span></p><span style="color: black;font-size: 13px;font-weight:bold;">(प्रति कुंतल)</span>
+                                                </th>
+                                                <th class="text-center" rowspan="3" style="width: 20%;">
+                                                    <p>विक्रेता को भुगतान की गयी शुद्ध धनराशि<span class="errorMessage">*</span></p>
+                                                    <span style="color: black;font-size: 13px;font-weight:bold;"><i class="fa fa-rupee"></i></span>
+                                                </th>
+                                                <th colspan="6" class="text-center" style="width: 40%;">
+                                                    <p>
+                                                        आढ़तिया/व्यापारी द्वारा मंडी समिति को भुगतान की गयी धनराशि का विवरण
+                                                    </p>
+                                                </th>
+                                            </tr>
+                                            <tr>
+                                                <th class="text-center">
+                                                    <p style="color: black;font-size: 13px;font-weight:bold;">देय मंडी शुल्क</p><p style="color: black;font-size: 13px;font-weight:bold;"><i class="fa fa-rupee"></i></p>
+                                                </th>
+                                                <th class="text-center">
+                                                    <p style="color: black;font-size: 13px;font-weight:bold;">देय विकास सेस</p><p style="color: black;font-size: 13px;font-weight:bold;"><i class="fa fa-rupee"></i></p>
+                                                </th>
+                                                <th class="text-center">
+                                                    <p style="color: black;font-size: 13px;font-weight:bold;">कुल धनराशि</p><p style="color: black;font-size: 13px;font-weight:bold;"><i class="fa fa-rupee"></i></p>
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="ui-sortable">
+                                            <tr class="ui-sortable-handle">
+                                                <td>
+                                                    <select class="form-control" id="crop_code" onchange="get_crop_fees();BindCropType()" data-val="true" data-val-required="उत्पाद का चयन करें" name="crop_code">
+                                                    <option value="">---उत्पाद चुने---</option>
+<option value="25">अण्डी</option>
+<option value="62">अदरक(हरी)</option>
+<option value="14">अरहर</option>
+<option value="125">अरहर दाल</option>
+<option value="24">अलसी</option>
+<option value="58">आलू</option>
+<option value="174">इमारती लकड़ी </option>
+<option value="10">उर्द</option>
+<option value="126">उरद दाल</option>
+<option value="115">कत्था</option>
+<option value="43">खटाई,आमचूर</option>
+<option value="47">खाण्डसारी(सामान्य)</option>
+<option value="46">गुड़ (सामान्य)</option>
+<option value="28">गुल्लू</option>
+<option value="19">ग्वार</option>
+<option value="6">गेहूँ</option>
+<option value="112">गोंद</option>
+<option value="111">घी</option>
+<option value="12">चना</option>
+<option value="123">चना दाल</option>
+<option value="2">चावल</option>
+<option value="185">चावल(खण्डा</option>
+<option value="57">चिकोरी</option>
+<option value="9">जई</option>
+<option value="52">जगरी(सामान्य)</option>
+<option value="32">जूट</option>
+<option value="177">जलावनी लकड़ी </option>
+<option value="3">ज्वार</option>
+<option value="44">जीरा</option>
+<option value="7">जौ</option>
+<option value="64">टमाटर</option>
+<option value="35">ढैंचा</option>
+<option value="18">ढैंचा(बीज)</option>
+<option value="114">तेंदू की पत्ती</option>
+<option value="38">तम्बाकू</option>
+<option value="22">तिल</option>
+<option value="173">दाल मिक्स</option>
+<option value="39">धनिया</option>
+<option value="1">धान</option>
+<option value="86">नींबू</option>
+<option value="40">पकी मिर्च</option>
+<option value="34">पटसन</option>
+<option value="59">प्याज</option>
+<option value="178">प्रसंस्कृत लकड़ी</option>
+<option value="175">पॉपुलर लकड़ी </option>
+<option value="48">पोस्ता</option>
+<option value="8">बेझर</option>
+<option value="29">बर्र अथवा कुसुम(बीज)</option>
+<option value="4">बाजरा</option>
+<option value="5">मक्का</option>
+<option value="53">मखाना</option>
+<option value="11">मूंग</option>
+<option value="124">मूंग दाल</option>
+<option value="21">मूँगफली</option>
+<option value="121">मूंगफली दाना</option>
+<option value="13">मटर</option>
+<option value="122">मटर की दाल</option>
+<option value="127">मंडवा</option>
+<option value="117">मत्स्य</option>
+<option value="55">मेंथा प्रजाति की हर्ब और मिन्ट *4</option>
+<option value="41">मेथी(बीज)</option>
+<option value="37">मेसूटा</option>
+<option value="15">मसूर</option>
+<option value="172">मसूर दाल</option>
+<option value="49">महुआ का फूल( सूखा )</option>
+<option value="27">महुआ की गुठली</option>
+<option value="63">मिर्च(हरी)</option>
+<option value="176">यूकेलिप्टस लकड़ी </option>
+<option value="31">रुई (ओटी हुयी और बिना ओटी)</option>
+<option value="50">राब(सामान्य)</option>
+<option value="36">रामबांस</option>
+<option value="113">लकड़ी</option>
+<option value="182">लकड़ी डंडा</option>
+<option value="183">लकड़ी विनियर</option>
+<option value="60">लहसुन</option>
+<option value="116">लाख</option>
+<option value="23">लाही तथा सरसो *2</option>
+<option value="16">लोबिया(बीज)</option>
+<option value="51">शक्कर(सामान्य)</option>
+<option value="120">शिमला मिर्च</option>
+<option value="33">सनई का रेशा</option>
+<option value="20">सनई(बीज)</option>
+<option value="56">सुपारी</option>
+<option value="181">सुपारी</option>
+<option value="30">सूरजमुखी(बीज)</option>
+<option value="26">सेंहुआ(बीज)</option>
+<option value="17">सोयाबीन</option>
+<option value="45">सौंफ</option>
+<option value="42">हल्दी</option>
+</select>
+                                                    <span class="errorMessage field-validation-valid" data-valmsg-for="crop_code" data-valmsg-replace="true"></span>
+                                                    <input type="hidden" id="crop_name_eng" name="crop_name_eng">
+
+                                                </td>
+                                                <td>
+                                                    <select class="form-control" id="crop_type_code" onchange="BindVarietyCode();" data-val="true" data-val-required="चयन करें|" name="crop_type_code">
+                                                    </select>
+                                                    <span class="errorMessage field-validation-valid" data-valmsg-for="crop_type_code" data-valmsg-replace="true"></span>
+                                                    <input type="hidden" id="crop_type" name="crop_type" value="">
+                                                </td>
+
+                                                <td>
+                                                    <select class="form-control" id="grade" data-val="true" data-val-range="चयन करें" data-val-range-max="0000" data-val-range-min="1" name="grade">
+                                                    <option selected="selected" value="0">---ग्रेड चुने---</option>
+<option value="4">FAQ</option>
+<option value="9">Non-FAQ</option>
+<option value="10">Grade A</option>
+</select>
+                                                    <span class="errorMessage field-validation-valid" data-valmsg-for="grade" data-valmsg-replace="true"></span>
+                                                    <input type="hidden" id="gradename" name="gradename" value="">
+                                                </td>
+
+                                                <td>
+                                                    <input type="number" min="0" id="crop_weight" class="small form-control weight" autocomplete="off" max="400" onchange="crop_weight_change();this.value=parseFloat(this.value).toFixed(3);" data-val="true" data-val-length="MaxLength 15 character." data-val-length-max="15" data-val-range="कृपया सही नंबर भरें|" data-val-range-max="3.0000E+38" data-val-range-min="0" data-val-required="मात्रा भरें|" name="crop_qty" value="">
+                                                    <span class="errorMessage field-validation-valid" data-valmsg-for="crop_qty" data-valmsg-replace="true"></span>
+                                                </td>
+                                                <td>
+
+                                                    <input type="number" min="0" step="0.01" id="crop_rate" class="small form-control" autocomplete="off" onchange="get_crop_rate();this.value=parseFloat(this.value).toFixed(2);" data-min="" data-val="true" data-val-length="MaxLength 15 character." data-val-length-max="15" data-val-range="कृपया सही नंबर भरें|" data-val-range-max="3.0000E+38" data-val-range-min="0.1" data-val-required="भरें|" name="crop_rate" value="">
+                                                    <span class="errorMessage field-validation-valid" data-valmsg-for="crop_rate" data-valmsg-replace="true"></span>
+
+                                                </td>
+                                                <td>
+                                                    <input readonly="" type="number" min="0" id="crop_amount" class="small form-control fixed-input" autocomplete="off" data-val="true" data-val-length="MaxLength 15 character." data-val-length-max="15" data-val-range="कृपया सही नंबर भरें|" data-val-range-max="3.0000E+38" data-val-range-min="0.1" data-val-required="भरें|" name="crop_amount" value="">
+                                                    <span class="errorMessage field-validation-valid" data-valmsg-for="crop_amount" data-valmsg-replace="true"></span>
+                                                </td>
+                                                <td>
+                                                    <input readonly="" id="mandi_fees" class="small form-control fixed-input">
+
+                                                    <input readonly="" type="text" min="0" id="mandi_fee" class="small form-control fixed-input" autocomplete="off" data-val="true" data-val-range="मंडी शुल्क शून्य नहीं हो सकता|" data-val-range-max="3.0000E+38" data-val-range-min="0.1" name="mandi_fees" value="">
+                                                    <span class="errorMessage field-validation-valid" data-valmsg-for="mandi_fees" data-valmsg-replace="true"></span>
+                                                </td>
+                                                <td>
+                                                    <input readonly="" id="development_fees" class="small form-control fixed-input">
+
+                                                    <input readonly="" type="text" min="0" id="dev_fee" class="small form-control fixed-input" autocomplete="off" name="development_cess" value="">
+                                                    <span class="errorMessage field-validation-valid" data-valmsg-for="development_cess" data-valmsg-replace="true"></span>
+                                                </td>
+                                                <td>
+                                                    <input readonly="" min="0" id="total_amount" class="small form-control fixed-input" autocomplete="off" type="text" name="total_amount" value="">
+                                                    <span class="errorMessage field-validation-valid" data-valmsg-for="total_amount" data-valmsg-replace="true"></span>
+                                                </td>
+                                            </tr>
+                                            <tr style="border:none;">
+                                                <td colspan="4" style="border: 0px solid #ddd;">
+                                                    <p style="text-align:right;">  <span id="rateofcrop" class="errorMessage" style="font-size:12px;"></span></p>
+
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+
+                                    <p style="text-align: center;">यह प्रति कंप्यूटर रचित होने के कारण हस्ताक्षर की आवश्यकता नही है |</p>
+                                </div>
+                            </div>
+                            <div class="row">
+
+                                <div class="col-lg-12">
+
+                                    <div class="col-md-4">
+                                        <br>
+                                        <div class="form-group">
+                                            <label>प्रवेश पर्ची संख्या </label>
+                                            <input type="text" class="form-control" name="EntrySlipNumber" id="EntrySlipNumber" autocomplete="off" maxlength="200" data-val="true" data-val-length="MaxLength 200 character." data-val-length-max="200" value="">
+                                            <span class="errorMessage field-validation-valid" data-valmsg-for="EntrySlipNumber" data-valmsg-replace="true"></span>
+
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <br>
+                                        <div class="form-group">
+                                            <label>
+                                                निर्यात विवरण(
+                                                वैकल्पिक)
+                                            </label>
+                                            <select class="form-control" id="ExportType" name="ExportType">
+                                                <option value="0" selected="">For Non Export</option>
+
+                                            </select>
+
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+<label for="user" class="col-lg-4">कैप्चा भरें<span class="errorMessage">*</span></label>
+<div class="form-group">
+    <div style="margin-bottom:20px;" class="">
+        <div class="dntCaptcha" id="dntCaptcha641323c90850be11a0f9f3178ad67575d0923f0d65795221"><img alt="captcha" id="dntCaptchaImg" name="dntCaptchaImg" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" style="margin-bottom: 4px;"><a class="fa fa-refresh btn-sm" data-ajax="true" data-ajax-begin="onRefreshButtonDataAjaxBegin" data-ajax-method="POST" data-ajax-mode="replace-with" data-ajax-update="#dntCaptcha641323c90850be11a0f9f3178ad67575d0923f0d65795221" data-ajax-url="/DNTCaptchaImage/Refresh?data=HWJC5nF5U1L91wFNxKvtBSraaEz0om2JnXfFzc2pfpp10EG0BzD8_82oAA4f7ddg8M2fxuqQKJRciIKpy808jw" href="#refresh" id="dntCaptchaRefreshButton" name="dntCaptchaRefreshButton"></a><input id="DNTCaptchaText" name="DNTCaptchaText" type="hidden" value="FAKE"><span class="input-group-prepend"><span class="form-group-text"></span></span><input autocomplete="off" class="form-control captcha" data-required-msg="Please enter the Captcha code." data-val="true" data-val-required="Please enter the Captcha code." dir="ltr" id="DNTCaptchaInputText" name="DNTCaptchaInputText" placeholder="Enter Captcha code" required="required" type="text" value=""><span class="errorMessage field-validation-error" data-valmsg-for="DNTCaptchaInputText" data-valmsg-replace="true"></span><input id="DNTCaptchaToken" name="DNTCaptchaToken" type="hidden" value="FAKE"><script type="text/javascript">function onRefreshButtonDataAjaxBegin(xhr, settings) { settings.data = settings.data + '&__RequestVerificationToken=FAKE';  }</script></div>
+    </div>
+
+</div>                                            <input type="hidden" id="isMandiSthal" name="IsUpMandiSthal" value="0" data-val="true" data-val-required="The isupmandisthal field is required.">
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            <br>
+
+                            <div class="row">
+                                <div class="col-lg-12">
+                                    <p><b>ग्रेड के प्रकार:-</b></p>
+                                    1. Grade A – उच्च गुणवत्ता<br>
+                                    2. FAQ (Fair Average Quality) – सामान्य गुणवत्ता<br>
+                                    3. Non FAQ – सामान्य से न्यून गुणवत्ता
+                                </div>
+                            </div>
+
+                            <div class="row text-center">
+                                <input name="Submit" id="submit" type="button" value="संरक्षित करें" class="btn btn-success" onclick="preview_data()" disabled="">
+                                <button type="reset" class="btn btn-info">Reset</button>
+
+                            </div>
+                        </fieldset>
+
+<div class="modal fade" id="ModalCenter" tabindex="-1" role="dialog" aria-labelledby="ModalCenterTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-custom" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+
+                    प्रपत्र-6
+                    <br>
+                    विक्रेता के लिए वाउचर   <br>(केवल पहली पहुँच के विक्रय के लिए)
+
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">×</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-4">
+
+                        <div class="form-group">
+                            <p>पुस्तक संख्या</p>
+
+                            <label id="book_no"></label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <p for="exampleInputPassword1">क्रम संख्या</p>
+                            <label id="serial_no"></label>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <p for="exampleInputFile">1. दिनांक</p>
+                            <label id="curr_date"></label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+
+                        <div class="form-group">
+                            <p>2. मंडी</p>
+                            <label id="mandi"></label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+
+                            <p for="exampleInputPassword1">3. मंडी क्षेत्र में प्रधान स्थल/उप मंडी स्थल/विक्रय स्थल का नाम</p>
+                            <label id="mandi_trade"></label>
+
+                        </div>
+                    </div>
+
+                </div>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+
+                            <p for="exampleInputFile">4. विक्रय/ नीलाम का दिनांक</p>
+                            <label id="trade_date"></label>
+
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+
+                        <div class="form-group">
+
+                            <p>5. आढ़तिया / व्यापारी का नाम</p>
+                            <label id="t_name"></label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+
+                            <p for="exampleInputFile">6. लाइसेंस संख्या</p>
+                            <label id="license_no"></label>
+
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <p for="exampleInputPassword1">7. विक्रेता फर्म का नाम व जिला</p>
+
+                            <label id="s_name"></label>
+
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <p for="exampleInputFile">8. विक्रेता का मोबाइल नंबर</p>
+
+                            <label id="s_mob"></label>
+
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+
+                        <div class="form-group">
+                            <p>9. व्यापारी प्रकार</p>
+                            <label id="tradertype"></label>
+
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4">
+
+                        <div class="form-group">
+                            <p>10. क्रेता का लाइसेंस संख्या</p>
+                            <label id="b_license_no"></label>
+
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <p for="exampleInputPassword1">11. क्रेता का फर्म का नाम व जिला</p>
+                            <label id="b_name"></label>
+
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <p for="exampleInputPassword1">12. प्रपत्र-6 प्रवेश पर्ची संख्या</p>
+                            <label id="entryslip"></label>
+
+                        </div>
+                    </div>
+
+                </div>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <p for="exampleInputPassword1">13. निर्यात हेतु</p>
+                            <label id="etype"></label>
+
+                        </div>
+                    </div>
+
+                </div>
+                <div class="row">
+                    <div class="col-md-12">
+                        <table class="table table-bordered table-sortable " id="tab_logic">
+                            <thead class="bg-dark">
+                                <tr>
+                                    <th class="text-center" rowspan="3">
+                                        <p style="color: black;font-size: 13px;">कृषि उत्पादन का नाम</p>
+                                    </th>
+                                    <th class="text-center" rowspan="3">
+                                        <p style="color: black;font-size: 13px;">किस्म</p>
+                                    </th>
+
+                                    <th class="text-center" rowspan="3">
+                                        <p style="color: black;font-size: 13px;">ग्रेड</p>
+                                    </th>
+
+                                    <th class="text-center" rowspan="3">
+                                        <p style="color: black;font-size: 13px;">तौल / मात्रा / माप</p>
+                                    </th>
+                                    <th class="text-center" rowspan="3">
+                                        <p style="color: black;font-size: 13px;">दर<br><i class="fa fa-rupee"></i></p>
+                                    </th>
+                                    <th class="text-center" rowspan="3">
+                                        <p style="color: black;font-size: 13px;">विक्रेता को भुगतान की गयी शुद्ध धनराशि</p>
+                                    </th>
+                                    <th colspan="10" style="text-align: center;color: black">
+                                        आढ़तिया/व्यापारी द्वारा मंडी समिति को भुगतान की गयी धनराशि का विवरण
+                                    </th>
+                                </tr>
+                                <tr>
+                                    <th class="text-center">
+                                        <p style="color: black;font-size: 13px;">देय मंडी शुल्क</p>
+                                    </th>
+                                    <th class="text-center">
+                                        <p style="color: black;font-size: 13px;">देय विकास सेस</p>
+                                    </th>
+                                    <th class="text-center">
+                                        <p style="color: black;font-size: 13px;">कुल धनराशि</p>
+                                    </th>
+                                </tr>
+                                <tr>
+                                    <th class="text-center">
+                                        <p style="color: black;font-size: 13px;"><i class="fa fa-rupee"></i></p>
+                                    </th>
+                                    <th class="text-center">
+                                        <p style="color: black;font-size: 13px;"><i class="fa fa-rupee"></i></p>
+                                    </th>
+                                    <th class="text-center">
+                                        <p style="color: black;font-size: 13px;"><i class="fa fa-rupee"></i></p>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody class="ui-sortable" style="">
+                                <tr class="ui-sortable-handle" style="">
+                                    <td style="text-align: center;" id="crop_name"></td>
+                                    <td id="type_crop"></td>
+
+                                    <td id="grade_type"></td>
+
+                                    <td id="weight_crop"></td>
+                                    <td id="rate_crop"></td>
+                                    <td id="amount_crop"></td>
+                                    <td id="fees_mandi"></td>
+                                    <td id="fee_dev"></td>
+                                    <td id="final_amt"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer text-center">
+                <input type="button" class="btn btn-danger" data-dismiss="modal" value="कैंसिल करें">
+                <a class="btn btn-primary" id="submitbtn" onclick="submitDetailsForm();">
+                    जारी करें
+                </a>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+                    <input name="__RequestVerificationToken" type="hidden" value="FAKE"></form>
+
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+<div class="modal" id="model1">
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <div class="modal-body">
+                <h1 style="padding:5px; font:200px !important;">
+                    प्रसंस्करण नीति के अनुसार प्रसंस्करण हेतु 6R के लिए इस लिंक का प्रयोग करें:
+                </h1>
+
+            </div>
+
+            <div class="modal-footer" style="text-align:center">
+                <button type="button" class="btn btn-danger" data-dismiss="modal">बंद करें </button>
+                <a href="/traders/ProcessingSixR" class="btn btn-danger" target="_blank">प्रसंस्करण हेतु 6R</a>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+            </div>
+        </div>
+
+<div id="footer" class="ui-footer">
+    2026 © EMandi.
+</div>
+
+    </div>
+
+    <script type="text/javascript">
+
+        $(document).ready(function () {
+                var UserName ="FAKE";
+
+          //  $('#spuserName').text(UserName);
+            $('#spuserName').text($("#username").val());
+
+            $("#logOut").click(function () {
+                Signout();
+            });
+            $('.unicode').keypress(function (e) {
+                var regex = new RegExp("^[a-zA-Z0-9 ]+$");
+                var strigChar = String.fromCharCode(!e.charCode ? e.which : e.charCode);
+                if (regex.test(strigChar)) {
+                    return true;
+                }
+                return false
+            });
+
+        });
+
+        function Signout() {
+                window.location.href = "/Account/LogOut";
+        }
+        $(".weight").change(function () {
+
+            var weight = parseFloat($(".weight").val()).toFixed(3);
+            $(".weight").val(weight);
+        })
+
+        $(document).keydown(function (event) {
+            if (event.keyCode == 123) { // Prevent F12
+                return false;
+            } else if (event.ctrlKey && event.shiftKey && event.keyCode == 73) { // Prevent Ctrl+Shift+I
+                return false;
+            }
+        });
+    </script>
+    <script type="text/javascript" language="javascript">
+        function DisableBackButton() {
+            window.history.forward()
+        }
+        DisableBackButton();
+        window.onload = DisableBackButton;
+        window.onpageshow = function (evt) { if (evt.persisted) DisableBackButton() }
+        window.onunload = function () { void (0) }
+    </script>
+
+    <script>
+        $(document).ready(function () {
+
+            //$('#datepicker').datepicker({
+            //    dateFormat: 'dd/mm/yy',
+            //    changeMonth: true,
+            //    changeYear: true,
+            //    maxDate: '0',
+            //    minDate: -2
+
+            //});
+
+            $('#datepicker').datepicker({
+                dateFormat: 'dd/mm/yy',
+                maxDate: new Date(),
+                minDate: new Date(),
+
+            });
+
+            $('#datepicker').datepicker('setDate', new Date());
+          //  $('#model1').modal('toggle');
+        });
+
+    </script>
+    <script type="text/javascript">
+        google.load("elements", "1", {
+            packages: "transliteration"
+        });
+        function onLoad() {
+            var options = {
+                sourceLanguage:
+                    google.elements.transliteration.LanguageCode.ENGLISH,
+                destinationLanguage:
+                    [google.elements.transliteration.LanguageCode.HINDI],
+                shortcutKey: 'ctrl+g',
+                transliterationEnabled: true
+            };
+
+            var control =
+                new google.elements.transliteration.TransliterationControl(options);
+
+            control.makeTransliteratable(['crop_type']);
+            control.makeTransliteratable(['vikreta_details']);
+            control.makeTransliteratable(['kreta_details']);
+            control.makeTransliteratable(['trade_mandi']);
+        }
+        google.setOnLoadCallback(onLoad);
+    </script>
+    <script>
+
+        function tradertype() {
+            if ($("#ForSelf").is(':checked')) {
+                $('#kreta_license_number').val($('#license_number').val());
+                license_detail();
+                $('#kreta_license_number').attr("readonly", "true");
+                $('#kreta_details').attr("readonly", "true");
+
+            } else {
+                $('#kreta_license_number').removeAttr('readonly');
+                $('#kreta_details').removeAttr('readonly');
+                $('#kreta_license_number').val("");
+                $('#kreta_details').val("");
+                //$('#kreta_details').removeAttr('readonly');
+            }
+
+        }
+    function preview_data() {
+        //$('#form1').validate({
+        //    debug: true
+        //});
+        $('#form1').validate();
+
+        if ($('#form1').valid()) {
+            $('#book_no').text($('#seq_number').val());
+            $('#serial_no').text($('#transaction_number').val());
+            $('#curr_date').text('30/11/2026');
+            $('#mandi').text($('#mandi_name').val());
+            $('#trade_date').text($('#datepicker').val());
+            $('#mandi_trade').text($('#trade_mandi').val());
+            $('#t_name').text($('#trader_name').val());
+            $('#license_no').text($('#license_number').val());
+            $('#s_name').text($('#vikreta_details').val());
+            $('#b_name').text($('#kreta_details').val());
+            $('#type_crop').text($('#crop_type').val());
+            $('#weight_crop').text($('#crop_weight').val());
+            $('#rate_crop').text($('#crop_rate').val());
+            $('#amount_crop').text($('#crop_amount').val());
+            $('#fees_mandi').text($('#mandi_fee').val());
+            $('#fee_dev').text($('#dev_fee').val());
+            $('#final_amt').text($('#total_amount').val());
+            $('#crop_name').text($("#crop_code option:selected").text());
+            $('#s_mob').text($('#vikreta_mobile').val());
+            $('#b_license_no').text($('#kreta_license_number').val());
+            $('#entryslip').text($("#EntrySlipNumber").val());
+            $('#etype').text($("#ExportType option:selected").text());
+            $("#crop_name_eng").val($("#crop_code option:selected").text());
+
+            var gradename = $('#grade :selected').text();
+            $('#gradename').val(gradename);
+
+            $('#grade_type').text(gradename);
+
+            if ($("#ForSelf").is(':checked')) {
+                $('#tradertype').text('व्यापारी');
+            } else {
+                $('#tradertype').text('आढ़ती');
+            }
+
+            $('#ModalCenter').modal('show');
+        }
+    }
+
+    function get_crop_fees() {
+        $('#crop_weight').val('');
+        $('#crop_rate').val('');
+        $('#crop_amount').val('');
+        $('#mandi_fees').val('');
+        $('#development_fees').val('');
+        $('#crop_type').val('');
+        $('#dev_fee').val('');
+        $('#mandi_fee').val('');
+        $('#total_amount').val('');
+        $('#loader').css("display", "block");
+        var crop_code = $('#crop_code').val();
+        //var _token = $('input[name="_token"]').val();
+        var request = { crop_code: crop_code }; //, _token: _token
+        $.ajax({
+            type: "post",
+            url: "/Traders/get_crop_fees",
+            data: request,
+            success: function (obj) {
+
+                if (obj.Length == 0) {
+                    var mandi_fees = 0;
+                    var development_cess = 0;
+                    var rate = 0;
+                    document.getElementById('development_fees').value = '0';
+                    document.getElementById('mandi_fees').value = '0';
+                    $('#crop_rate').data('min', rate);
+                }
+                else {
+                    var mandi_fees = obj[0].mandi_fees;
+                    var development_cess = obj[0].development_cess;
+
+                    var rate = obj[0].min_rate;
+                    var maxrate = obj[0].max_rate;
+
+                    //document.getElementById('development_fees').value = development_cess;
+                    //document.getElementById('mandi_fees').value = mandi_fees;
+
+                    if (obj[0].isDirectlicense == "1") {
+                    document.getElementById('development_fees').value = 0;
+                    document.getElementById('mandi_fees').value = mandi_fees;
+                }
+                else {
+
+                    document.getElementById('development_fees').value = development_cess;
+                    document.getElementById('mandi_fees').value = mandi_fees;
+                }
+
+                    $('#crop_rate').data('min', rate);
+                    $('#crop_rate').data('max', maxrate);
+                 //   $("#rateofcrop").text("( न्यूनतम  दर :" + rate +")");
+
+                    $("#rateofcrop").text("( न्यूनतम  दर :" + rate + " अधिकतम दर :" + maxrate + " )");
+
+                    //////////For Mandi stahl
+
+                    $('#isMandiSthal').val(obj[0].isupmandisthal);
+
+                }
+                $('#loader').css("display", "none");
+            },
+            error: function () {
+                var mandi_fees = 0;
+                var development_cess = 0;
+                var rate = 0;
+                var maxrate = 0;
+                document.getElementById('development_fees').value = '0';
+                document.getElementById('mandi_fees').value = '0';
+                $('#crop_rate').data('min', rate);
+                $('#crop_rate').data('max', maxrate);
+                $("#crop_code").val("");
+                $('#loader').css("display", "none");
+            }
+        });
+    }
+    function crop_weight_change() {
+        $('#crop_rate').val('');
+        $('#dev_fee').val('');
+        $('#mandi_fee').val('');
+        $('#crop_amount').val('');
+        $('#total_amount').val('');
+    }
+    function get_crop_rate() {
+        let min_rate = parseFloat($('#crop_rate').data('min'));
+        let max_rate = parseFloat($('#crop_rate').data('max'));
+        let c_rate = parseFloat($('#crop_rate').val());
+
+        //if (parseFloat(c_rate) >= parseFloat(min_rate)) {
+
+        //}
+        //else {
+
+        //    alert("दर सचिव द्वारा सेट किये गए न्यूनतम  दर के  बराबर  या अधिक  होना चाहिए ");
+        //        $('#crop_rate').val('');
+        //        $('#crop_rate').focus();
+        //        $('#loader').css("display", "none");
+        //        return false;
+        //}
+
+        if (parseFloat(min_rate) === 0 && parseFloat(max_rate) === 0) {
+
+        }
+        else {
+
+            if (parseFloat(c_rate) >= parseFloat(min_rate) && parseFloat(c_rate) <= parseFloat(max_rate)) {
+
+            }
+            else {
+
+                alert("दर सचिव द्वारा सेट किये गए न्यूनतम तथा अधिकतम दर के मध्य होना चाहिए ");
+                $('#crop_rate').val('');
+                $('#crop_rate').focus();
+                $('#loader').css("display", "none");
+                return false;
+            }
+
+        }
+
+        var crop_rate = document.getElementById('crop_rate').value;
+        var crop_weight = document.getElementById("crop_weight").value;
+        var development_cess = document.getElementById('development_fees').value;
+        var mandi_fees = document.getElementById("mandi_fees").value;
+        var crop_amount = crop_rate * crop_weight;
+        var total_amount = ((crop_amount + (crop_amount * (mandi_fees / 100)) +
+            (crop_amount * (development_cess / 100))).valueOf()).toFixed(2);
+        var development_cess = (crop_amount * (development_cess / 100)).toFixed(2);
+        var mandi_fees = (crop_amount * (mandi_fees / 100)).toFixed(2);
+
+        //////////////////Mandi Sthal
+        var isMandiSthal = $('#isMandiSthal').val();
+
+        if (parseInt(isMandiSthal) == 1) {
+
+            mandi_fees = mandi_fees - (mandi_fees * 25) / 100;
+            development_cess = 0
+
+        }
+
+        document.getElementById('dev_fee').value = development_cess;
+        document.getElementById('mandi_fee').value = Number(mandi_fees).toFixed(2);
+        document.getElementById("crop_amount").value = crop_amount.toFixed(2);
+        document.getElementById("total_amount").value = (parseFloat(mandi_fees) + parseFloat(development_cess)).toFixed(2);
+    }
+    function license_detail() {
+        var lice_no = $('#kreta_license_number').val();
+        var trader_type = $("input[name='trader_type']:checked").val();
+        var request = { lice_no: lice_no, tradertype: trader_type };
+        $.ajax({
+            type: "get",
+            url: "/Traders/get_license_detail",
+            data: request,
+            success: function (obj) {
+                if (obj.length != 0) {
+
+                    $('#kreta_details').val(obj[0].kretadetail);
+                    if (obj[0].kretadetail === "") {
+                        $('#kreta_license_number').focus();
+                    }
+                }
+                else {
+                    alert("खरीदार लाइसेंस संख्या लॉग इन व्यापारी लाइसेंस संख्या के समान नहीं हो सकता  | ");
+                    $('#kreta_details').val('');
+                    $('#kreta_license_number').val('');
+                    $('#kreta_license_number').focus();
+                }
+            }
+        });
+    }
+        function submitDetailsForm() {
+            $("#submitbtn").hide();
+        swal({
+            title: "क्या आप प्रपत्र-6 जारी करना चाहते है?",
+            text: "आपने यह प्रपत्र-6 पूर्णतः जाँच लिया है तथा जारी होने क पश्चात किसी भी प्रकार का संशोधन संभव नहीं है!",
+            icon: "warning",
+            buttons: {
+                cancel: "हाँ",
+                ok: {
+                    text: "नहीं",
+                    className: 'sweet-warning'
+                },
+            },
+            closeOnEsc: false,
+            closeOnClickOutside: false,
+        })
+            .then((cncl_form) => {
+                if (cncl_form) {
+                    $("#submitbtn").show();
+                    return false;
+                } else {
+                    //swal("आपके द्वारा भरा गया प्रपत्र-6 जारी हो गया है!", {
+                    //    icon: "success",
+                    //});
+                    $("#form1").submit();
+                }
+            });
+    }
+
+    var onBegin = function () {
+
+        $('#loader').css("display", "block");
+        // submitDetailsForm();
+
+    };
+    var onComplete = function (data) {
+
+        $('#loader').css("display", "none");
+    };
+    var onSuccess = function (data) {
+        $('#loader').css("display", "none");
+        var iconclass = data[0].status == 0 ? "warning" : "success";
+        swal({
+            title: data[0].msg,
+            text: "",
+            icon: iconclass,
+            buttons: {
+                cancel: "Ok"
+                //ok: {
+                //    //text: "नहीं",
+                //    className: 'sweet-warning'
+                //},
+            },
+            closeOnEsc: false,
+            closeOnClickOutside: false,
+        })
+            .then((cncl_form) => {
+                if (cncl_form) {
+                    return false;
+                } else {
+
+                    if (data[0].status > 0) {
+                        location.href = "/Traders/generated_6R";
+                    }
+                    if (data[0].status == 0) {
+                        $("#submitbtn").show();
+                        $('#ModalCenter').modal('toggle');
+                        $("#dntCaptchaRefreshButton").trigger("click");
+                    }
+                }
+            });
+
+    };
+
+        /////////////////////Bind crop variety according to crop (Added on 26-03-2025)
+
+function BindCropType() {
+
+    $('#loader').css("display", "block");
+    var crop_code = $('#crop_code').val();
+    var request = { crop_code: crop_code };
+    $.ajax({
+        type: "get",
+        url: "/Traders/BindCropTypeDropDown",
+        data: request,
+        success: function (obj) {
+            $('#loader').css("display", "none");
+            $('#crop_type_code').empty();
+            var html = '';
+            if (obj != null) {
+                html += '<option value="">चयन करें</option>'
+                for (var i = 0; i < obj.length; i++) {
+                    html = html + '<option value="' + obj[i].VarietyCode + '">' + obj[i].VarietyNameEng + '</option>'
+                }
+                $('#crop_type_code').append(html);
+
+            }
+
+        }
+    });
+}
+
+///////////////Grade change event (added on 26-03-2025)
+//function BindGradeName() {
+//    var gradename = $('#grade :selected').text();
+//    $('#gradename').val(gradename);
+//}
+
+///////////////Grade change event (added on 26-03-2025)
+function BindVarietyCode() {
+    var crop_type = $('#crop_type_code :selected').text();
+    $('#crop_type').val(crop_type);
+}
+
+    </script>
+
+<div id="ui-datepicker-div" class="ui-datepicker ui-widget ui-widget-content ui-helper-clearfix ui-corner-all"><div class="ui-datepicker-header ui-widget-header ui-helper-clearfix ui-corner-all"><a class="ui-datepicker-prev ui-corner-all ui-state-disabled" title="Prev"><span class="ui-icon ui-icon-circle-triangle-w">Prev</span></a><a class="ui-datepicker-next ui-corner-all ui-state-disabled" title="Next"><span class="ui-icon ui-icon-circle-triangle-e">Next</span></a><div class="ui-datepicker-title"><span class="ui-datepicker-month">November</span>&nbsp;<span class="ui-datepicker-year">2026</span></div></div><table class="ui-datepicker-calendar"><thead><tr><th scope="col" class="ui-datepicker-week-end"><span title="Sunday">Su</span></th><th scope="col"><span title="Monday">Mo</span></th><th scope="col"><span title="Tuesday">Tu</span></th><th scope="col"><span title="Wednesday">We</span></th><th scope="col"><span title="Thursday">Th</span></th><th scope="col"><span title="Friday">Fr</span></th><th scope="col" class="ui-datepicker-week-end"><span title="Saturday">Sa</span></th></tr></thead><tbody><tr><td class=" ui-datepicker-week-end ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">1</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">2</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">3</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">4</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">5</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">6</span></td><td class=" ui-datepicker-week-end ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">7</span></td></tr><tr><td class=" ui-datepicker-week-end ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">8</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">9</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">10</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">11</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">12</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">13</span></td><td class=" ui-datepicker-week-end ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">14</span></td></tr><tr><td class=" ui-datepicker-week-end ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">15</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">16</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">17</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">18</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">19</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">20</span></td><td class=" ui-datepicker-week-end ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">21</span></td></tr><tr><td class=" ui-datepicker-week-end ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">22</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">23</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">24</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">25</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">26</span></td><td class=" ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">27</span></td><td class=" ui-datepicker-week-end ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">28</span></td></tr><tr><td class=" ui-datepicker-week-end ui-datepicker-unselectable ui-state-disabled "><span class="ui-state-default">29</span></td><td class=" ui-datepicker-days-cell-over  ui-datepicker-current-day ui-datepicker-today" data-handler="selectDay" data-event="click" data-month="10" data-year="2026"><a class="ui-state-default ui-state-highlight ui-state-active ui-state-hover" href="#">30</a></td><td class=" ui-datepicker-other-month ui-datepicker-unselectable ui-state-disabled">&nbsp;</td><td class=" ui-datepicker-other-month ui-datepicker-unselectable ui-state-disabled">&nbsp;</td><td class=" ui-datepicker-other-month ui-datepicker-unselectable ui-state-disabled">&nbsp;</td><td class=" ui-datepicker-other-month ui-datepicker-unselectable ui-state-disabled">&nbsp;</td><td class=" ui-datepicker-week-end ui-datepicker-other-month ui-datepicker-unselectable ui-state-disabled">&nbsp;</td></tr></tbody></table></div><div class="inputapi-popupeditor inputapi-popupeditor-vertical" role="menu" aria-haspopup="true" tabindex="-1" style="user-select: none; display: none;"><table style="user-select: none;"><tbody style="user-select: none;"><tr style="user-select: none;"><td style="user-select: none;"><table style="width: 100%; user-select: none;"><tbody style="user-select: none;"><tr style="user-select: none;"><td style="width: 100%; user-select: none;"><div class="inputapi-popupeditor-input" style=""><span class="inputapi-popupeditor-cursor" style=""></span></div></td><td width="63px" style="user-select: none;"><div class="inputapi-popupeditor-logo" style="user-select: none;"></div></td></tr></tbody></table><table style="width: 100%; user-select: none;"><tbody style="user-select: none;"><tr style="user-select: none;"><td style="width: 100%; user-select: none;"><div class="inputapi-popupeditor-content" style="user-select: none;"></div></td><td width="54px" style="user-select: none;"><div class="inputapi-popupeditor-nav inputapi-popupeditor-nav-horizontal" tabindex="-1" style="user-select: none; display: none;"><div class="inputapi-inline-block inputapi-custom-button inputapi-custom-button-disabled" title="" role="button" aria-disabled="true" id=":0" style="user-select: none;"><div class="inputapi-inline-block inputapi-custom-button-outer-box" style="user-select: none;"><div class="inputapi-inline-block inputapi-custom-button-inner-box" style="user-select: none;"><div class="inputapi-popupeditor-pageup inputapi-popupeditor-navbutton" style="user-select: none;"></div></div></div></div><div class="inputapi-inline-block inputapi-custom-button" title="" role="button" id=":1" style="user-select: none;"><div class="inputapi-inline-block inputapi-custom-button-outer-box" style="user-select: none;"><div class="inputapi-inline-block inputapi-custom-button-inner-box" style="user-select: none;"><div class="inputapi-popupeditor-pagedown inputapi-popupeditor-navbutton" style="user-select: none;"></div></div></div></div></div></td></tr></tbody></table></td></tr></tbody></table></div><div class="inputapi-multisegmentpopupeditor inputapi-multisegmentpopupeditor-vertical" role="menu" aria-haspopup="true" tabindex="-1" style="user-select: none; display: none;"><table style="user-select: none;"><tbody style="user-select: none;"><tr style="user-select: none;"><td style="user-select: none;"><div class="inputapi-multisegmentpopupeditor-input" contenteditable="true" tabindex="-1" style=""></div><div class="inputapi-multisegmentpopupeditor-content" style="user-select: none;"></div><div class="inputapi-multisegmentpopupeditor-footer" style="user-select: none;"><div class="inputapi-multisegmentpopupeditor-logo" style="user-select: none;"></div><div class="inputapi-multisegmentpopupeditor-indicator" style="user-select: none;"></div><div class="inputapi-multisegmentpopupeditor-footer-end" style="user-select: none;"></div></div></td></tr></tbody></table></div><div class="inputapi-multisegmentpopupeditor inputapi-multisegmentpopupeditor-vertical" role="menu" aria-haspopup="true" tabindex="-1" style="user-select: none; display: none;"><table style="user-select: none;"><tbody style="user-select: none;"><tr style="user-select: none;"><td style="user-select: none;"><div class="inputapi-multisegmentpopupeditor-input" contenteditable="true" tabindex="-1" style=""></div><div class="inputapi-multisegmentpopupeditor-content" style="user-select: none;"></div><div class="inputapi-multisegmentpopupeditor-footer" style="user-select: none;"><div class="inputapi-multisegmentpopupeditor-logo" style="user-select: none;"></div><div class="inputapi-multisegmentpopupeditor-indicator" style="user-select: none;"></div><div class="inputapi-multisegmentpopupeditor-footer-end" style="user-select: none;"></div></div></td></tr></tbody></table></div><div class="inputapi-multisegmentpopupeditor inputapi-multisegmentpopupeditor-vertical" role="menu" aria-haspopup="true" tabindex="-1" style="user-select: none; display: none;"><table style="user-select: none;"><tbody style="user-select: none;"><tr style="user-select: none;"><td style="user-select: none;"><div class="inputapi-multisegmentpopupeditor-input" contenteditable="true" tabindex="-1" style=""></div><div class="inputapi-multisegmentpopupeditor-content" style="user-select: none;"></div><div class="inputapi-multisegmentpopupeditor-footer" style="user-select: none;"><div class="inputapi-multisegmentpopupeditor-logo" style="user-select: none;"></div><div class="inputapi-multisegmentpopupeditor-indicator" style="user-select: none;"></div><div class="inputapi-multisegmentpopupeditor-footer-end" style="user-select: none;"></div></div></td></tr></tbody></table></div><div class="inputapi-multisegmentpopupeditor inputapi-multisegmentpopupeditor-vertical" role="menu" aria-haspopup="true" tabindex="-1" style="user-select: none; display: none;"><table style="user-select: none;"><tbody style="user-select: none;"><tr style="user-select: none;"><td style="user-select: none;"><div class="inputapi-multisegmentpopupeditor-input" contenteditable="true" tabindex="-1" style=""></div><div class="inputapi-multisegmentpopupeditor-content" style="user-select: none;"></div><div class="inputapi-multisegmentpopupeditor-footer" style="user-select: none;"><div class="inputapi-multisegmentpopupeditor-logo" style="user-select: none;"></div><div class="inputapi-multisegmentpopupeditor-indicator" style="user-select: none;"></div><div class="inputapi-multisegmentpopupeditor-footer-end" style="user-select: none;"></div></div></td></tr></tbody></table></div></body></html>

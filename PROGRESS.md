@@ -1810,3 +1810,10 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: stock source Form 6 shows `PayType` (Unpaid default). A dummy buyer licence called `GET /traders/get_license_detail_for9R`, raised the invalid licence alert and cleared the licence and `kreta_details`.
 - Observation: crop was blank at the end of the first pass; a rejected licence did not clear it on retest, so the cause is unknown.
 - Unverified: valid licence lookup, vehicle fields, step 1 submit, step 2, any app screen. 9R has no design or plan yet.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): Task 7 portal capture (all but the issued list)
+
+- Changed: field map version `2026-11-30.2` in `backend/app/emandi_fieldmap.json` and `BundledFieldMap.kt` (grade, fee selectors, login, captcha image, confirm, 89 crop options). Added scrubbed pages in `automations/emandi-form6/engine-test/pages/`.
+- Evidence: no `MISSING` field names in `six_r_blank.html`; leak grep for 10-digit numbers and licence prefix found 0 lines; new selectors each match one element in the saved pages. `./gradlew :core-domain:jvmTest` passed; backend pytest 178 passed.
+- Unverified: confirm selectors against a live popup (read from page script only), login, OTP, `issued` (parked by Vivek), any app screen.
+- Next: Tasks 8 to 10, with the notes added under Task 7 in the phase 2 plan.
