@@ -18,6 +18,7 @@ import com.appwork.mandisamiti.domain.model.TradeSettings
 import com.appwork.mandisamiti.domain.parchi.CashDay
 import com.appwork.mandisamiti.domain.parchi.ParchiDate
 import com.appwork.mandisamiti.domain.validation.MandiValidators
+import com.appwork.mandisamiti.ui.slip.ReceiptLotParser
 import com.appwork.mandisamiti.domain.validation.ValidationResult
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
@@ -279,6 +280,7 @@ class SellEntryFormState(
     }
 
     fun addLot(defaultCrop: String = "गेहूं") {
+        if (lots.size >= ReceiptLotParser.MAX_LOTS) return
         lots.add(SellLotItemState(initialCropName = defaultCrop, initialWeightPerBagKg = "50"))
     }
 
@@ -566,18 +568,9 @@ class SellEntryFormState(
         }
 
         lots.clear()
-        val savedLots = try {
-            val jsonStr = if (rem != null && rem.contains("DATA: ")) {
-                rem.substringAfter("DATA: ").trim()
-            } else {
-                rem
-            }
-            jsonStr?.let { Json.decodeFromString<List<SellCropLot>>(it) }
-        } catch (_: Exception) {
-            null
-        }
+        val savedLots = ReceiptLotParser.readSell(rem, entry.grossPaisa, entry.totalWeightGrams).lots
 
-        if (!savedLots.isNullOrEmpty()) {
+        if (savedLots.isNotEmpty()) {
             savedLots.forEach { lot ->
                 lots.add(
                     SellLotItemState(

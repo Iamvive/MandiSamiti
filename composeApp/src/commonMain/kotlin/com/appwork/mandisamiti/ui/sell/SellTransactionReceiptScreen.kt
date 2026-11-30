@@ -31,6 +31,7 @@ import com.appwork.mandisamiti.platform.WhatsAppApp
 import com.appwork.mandisamiti.ui.components.ReceiptScaffold
 import com.appwork.mandisamiti.ui.parchi.TraderSlipCashSettlementSheet
 import com.appwork.mandisamiti.ui.slip.ReceiptHtmlRenderer
+import com.appwork.mandisamiti.ui.slip.LOT_DETAIL_UNAVAILABLE
 import com.appwork.mandisamiti.ui.slip.ReceiptLotParser
 import com.appwork.mandisamiti.ui.slip.SlipSendBar
 import com.appwork.mandisamiti.ui.slip.slipRecipientPhone
@@ -255,7 +256,8 @@ fun buildSellBillText(
     shopLicenceNo: String? = null,
     buyerPhone: String? = null
 ): String {
-    val lots = extractSellLots(entry.remarks, entry.grossPaisa)
+    val readLots = ReceiptLotParser.readSell(entry.remarks, entry.grossPaisa)
+    val lots = readLots.lots
     val isBos = entry.billMode == BillMode.BILL_OF_SUPPLY
     val title = if (isBos) "सप्लाई बिल (Bill of Supply)" else "बिक्री पर्चा (Mandi Sale Bill)"
 
@@ -274,7 +276,11 @@ fun buildSellBillText(
             "${prefix}${slipEquation(lot.bags, lot.weightPerBagGrams, lot.totalWeightGrams, lot.ratePaisaPerQuintal)}\nरकम: ₹${MandiMathEngine.paisaToRupeesString(lot.grossPaisa)}"
         }.joinToString("\n")
     } else {
-        "${slipEquation(entry.bagsCount, entry.weightPerBagGrams, entry.totalWeightGrams, entry.ratePaisaPerQuintal)}\nरकम: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}"
+        buildString {
+            append(slipEquation(entry.bagsCount, entry.weightPerBagGrams, entry.totalWeightGrams, entry.ratePaisaPerQuintal))
+            append("\nरकम: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
+            if (readLots.dropped) append("\n$LOT_DETAIL_UNAVAILABLE")
+        }
     }
 
     val amounts = sellSlipAmounts(entry)

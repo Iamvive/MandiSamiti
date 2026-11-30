@@ -6,6 +6,7 @@ import com.appwork.mandisamiti.domain.model.BuyEntry
 import com.appwork.mandisamiti.domain.model.ShopProfile
 import com.appwork.mandisamiti.domain.model.receiptDateShort
 import com.appwork.mandisamiti.domain.model.receiptDateTime
+import com.appwork.mandisamiti.ui.slip.LOT_DETAIL_UNAVAILABLE
 import com.appwork.mandisamiti.ui.slip.ReceiptHtmlRenderer
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -280,6 +281,8 @@ class BuyTransactionReceiptTest {
         assertTrue(parsedHtml.contains("माल की कीमत"))
         assertTrue(parsedHtml.contains("₹1,12,861"))
         assertTrue(parsedHtml.contains("₹1,11,560"))
+        assertFalse(parsedText.contains(LOT_DETAIL_UNAVAILABLE))
+        assertFalse(parsedHtml.contains(LOT_DETAIL_UNAVAILABLE))
     }
 
     @Test
@@ -309,10 +312,13 @@ class BuyTransactionReceiptTest {
         assertFalse(text.contains("माल की कीमत"))
         assertTrue(text.contains("कुल राशि:"))
         assertFalse(text.contains("₹54,096"))
+        assertTrue(text.lineSequence().any { it == LOT_DETAIL_UNAVAILABLE })
         val html = ReceiptHtmlRenderer.renderBuyReceiptHtml(entry, printShop(), "राम लाल", listOf(lot1, lot2))
         assertFalse(html.contains("माल की कीमत"))
         assertFalse(html.contains("₹54,096"))
         assertTrue(html.contains("₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}"))
+        assertTrue(html.contains("<td>$LOT_DETAIL_UNAVAILABLE</td>"))
+        assertFalse(html.substringAfter(LOT_DETAIL_UNAVAILABLE).substringBefore("</tr>").contains("₹"))
     }
 
     @Test

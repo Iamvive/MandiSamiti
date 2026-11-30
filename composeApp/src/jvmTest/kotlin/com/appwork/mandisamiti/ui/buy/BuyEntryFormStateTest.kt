@@ -1,5 +1,6 @@
 package com.appwork.mandisamiti.ui.buy
 
+import com.appwork.mandisamiti.ui.slip.ReceiptLotParser
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -141,6 +142,36 @@ class BuyEntryFormStateTest {
         assertEquals("1000", restoredForm.advancePaid)
         assertEquals("खेड़ा", restoredForm.village)
         assertEquals("खेड़ा", extractVillage(entry.remarks))
+    }
+
+    @Test
+    fun tamperedRemarksDoNotChangeGrossNetOrBagsOnSave() {
+        val form = BuyEntryFormState().apply {
+            farmerName = "राधे श्याम"
+            phone = "9876543210"
+            village = "खेड़ा"
+            bags = "10"
+            weightPerBagKg = "50"
+            ratePerQuintal = "2500"
+            commissionPercent = "0"
+            labourPerBag = "0"
+        }
+        val entry = form.toBuyEntry(shopId = "shop-123")
+        val tampered = entry.copy(remarks = "गाँव: खेड़ा | DATA: [{}]")
+        val restored = BuyEntryFormState().apply { populateFrom(tampered) }
+        assertEquals(1, restored.lots.size)
+        assertEquals("10", restored.bags)
+        val saved = restored.toBuyEntry(shopId = "shop-123", existingId = entry.id, existingEntry = entry)
+        assertEquals(entry.grossPaisa, saved.grossPaisa)
+        assertEquals(entry.netPayablePaisa, saved.netPayablePaisa)
+        assertEquals(entry.bagsCount, saved.bagsCount)
+    }
+
+    @Test
+    fun addLotStopsAtTheParserCap() {
+        val form = BuyEntryFormState()
+        repeat(80) { form.addLot() }
+        assertEquals(ReceiptLotParser.MAX_LOTS, form.lots.size)
     }
 
     @Test

@@ -17,6 +17,7 @@ import com.appwork.mandisamiti.domain.model.TradeSettings
 import com.appwork.mandisamiti.domain.parchi.CashDay
 import com.appwork.mandisamiti.domain.parchi.ParchiDate
 import com.appwork.mandisamiti.domain.validation.MandiValidators
+import com.appwork.mandisamiti.ui.slip.ReceiptLotParser
 import com.appwork.mandisamiti.domain.validation.ValidationResult
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
@@ -352,6 +353,7 @@ class BuyEntryFormState(
     }
 
     fun addLot(cropName: String = "गेहूं") {
+        if (lots.size >= ReceiptLotParser.MAX_LOTS) return
         lots.add(BuyLotItemState(initialCropName = cropName, initialWeightPerBagKg = "50"))
     }
 
@@ -550,37 +552,30 @@ class BuyEntryFormState(
         labourPerBag = if (entry.labourPerBagPaisa > 0) MandiMathEngine.paisaToRupeesString(entry.labourPerBagPaisa) else "0"
         advancePaid = if (entry.advancePaidPaisa > 0) MandiMathEngine.paisaToInputString(entry.advancePaidPaisa) else ""
 
-        // Try extracting village and lots from remarks
-        entry.remarks?.let { rem ->
-            extractVillage(rem)?.let { village = it }
-            if (rem.contains("DATA: ")) {
-                val jsonPart = rem.substringAfter("DATA: ").trim()
-                try {
-                    val parsedLots = Json.decodeFromString<List<BuyCropLot>>(jsonPart)
-                    if (parsedLots.isNotEmpty()) {
-                        lots.clear()
-                        parsedLots.forEach { lot ->
-                            lots.add(
-                                BuyLotItemState(
-                                    id = lot.id,
-                                    initialCropName = lot.cropName,
-                                    initialBags = if (lot.bags > 0) lot.bags.toString() else "",
-                                    initialWeightPerBagKg = if (lot.weightPerBagGrams > 0) MandiMathEngine.paisaToInputString(lot.weightPerBagGrams / 10) else "50",
-                                    initialExtraWeightKg = if (lot.extraWeightGrams > 0) (lot.extraWeightGrams / 1000.0).toString() else "",
-                                    initialRatePerQuintal = if (lot.ratePaisaPerQuintal > 0) MandiMathEngine.paisaToInputString(lot.ratePaisaPerQuintal) else ""
-                                ).also {
-                                    if (lot.labValueGrams > 0L && lot.baseValueGrams > 0L) {
-                                        it.labMode = true
-                                        it.labValueQuintals = MandiMathEngine.gramsToQuintalsInputString(lot.labValueGrams)
-                                        it.baseValueQuintals = MandiMathEngine.gramsToQuintalsInputString(lot.baseValueGrams)
-                                    }
-                                }
-                            )
+        // Village stays. Lots are used only when they match the ledger gross and weight.
+        entry.remarks?.let { rem -> extractVillage(rem)?.let { village = it } }
+        val parsedLots = ReceiptLotParser.readBuy(entry.remarks, entry.grossPaisa, entry.totalWeightGrams).lots
+        if (parsedLots.isNotEmpty()) {
+            lots.clear()
+            parsedLots.forEach { lot ->
+                lots.add(
+                    BuyLotItemState(
+                        id = lot.id,
+                        initialCropName = lot.cropName,
+                        initialBags = if (lot.bags > 0) lot.bags.toString() else "",
+                        initialWeightPerBagKg = if (lot.weightPerBagGrams > 0) MandiMathEngine.paisaToInputString(lot.weightPerBagGrams / 10) else "50",
+                        initialExtraWeightKg = if (lot.extraWeightGrams > 0) (lot.extraWeightGrams / 1000.0).toString() else "",
+                        initialRatePerQuintal = if (lot.ratePaisaPerQuintal > 0) MandiMathEngine.paisaToInputString(lot.ratePaisaPerQuintal) else ""
+                    ).also {
+                        if (lot.labValueGrams > 0L && lot.baseValueGrams > 0L) {
+                            it.labMode = true
+                            it.labValueQuintals = MandiMathEngine.gramsToQuintalsInputString(lot.labValueGrams)
+                            it.baseValueQuintals = MandiMathEngine.gramsToQuintalsInputString(lot.baseValueGrams)
                         }
-                        return
                     }
-                } catch (_: Exception) {}
+                )
             }
+            return
         }
 
         // Fallback to single lot

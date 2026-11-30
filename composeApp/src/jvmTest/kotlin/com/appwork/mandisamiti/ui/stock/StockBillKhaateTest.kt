@@ -96,6 +96,16 @@ class StockBillKhaateTest {
     }
 
     @Test
+    fun emptyLotObjectDoesNotShowZeroGrams() {
+        val buy = sampleBuy("b-empty", "गेहूं", 250_000L).copy(remarks = "गाँव: राया | DATA: [{}]")
+        val sell = sampleSell("s-empty", "गेहूं", 150_000L).copy(remarks = "DATA: [{}]")
+        val bills = buildBills(listOf(buy), listOf(sell), emptyMap())["गेहूं"].orEmpty()
+        assertEquals(250_000L, bills.first { it.id == "b-empty" }.grams)
+        assertEquals(150_000L, bills.first { it.id == "s-empty" }.grams)
+        assertTrue(bills.none { it.grams == 0L })
+    }
+
+    @Test
     fun stockLine_khaateRowVisibilityCondition() {
         val lineWithoutKhaate = StockLine(
             commodityId = "गेहूं",

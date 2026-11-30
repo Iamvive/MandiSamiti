@@ -1762,3 +1762,12 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Shop phone `मो.:` was already omitted for a blank phone. A test now covers empty and whitespace on buy and sell print. The multi-lot HTML fixture gross is the lot sum (₹33,200), and कुल असल राशि equals माल की कीमत. The single-lot share assertion uses a one-lot entry.
 - Evidence: `./gradlew jvmTest` with one process per test class: 855 tests, 0 failures (composeApp 500, core-domain 132, core-data 210, core-database 13). The plain shared-process command deadlocks in the existing `DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason` (not this change); that class passes in its own process (8 tests). No Redmi `d93c743` check. No `FEATURES.json` change.
 - Not in this change: माल की कीमत on the on-screen saved bill, stock-register lot parsing, and the buy/sell edit forms, which still decode lots with the domain defaults.
+
+## 2026-11-30, Grok 4.7 (Cursor cloud): reuse the lot parser on forms and stock
+
+- Follow-up to merged PR #68 (`fedc81f`). A lot is rejected when bags, per-bag weight, rate, or gross is not positive, or when the stored weight or gross does not match bags × weight + extra. Buy gross must be the whole-rupee cut. The remarks suffix length is checked from the last `DATA: ` before the suffix is copied.
+- Buy and sell edit forms load lots only through that parser, and also require the lot weight to sum to the entry weight. A tampered suffix prefills one lot from the ledger fields. Saving that form keeps gross, net, and bags. `addLot` stops at 50.
+- Stock bills use the same parser. An invalid suffix, including `[{}]`, uses the entry weight and crop instead of 0 g.
+- When print or share drops lot lines, the slip shows `विवरण उपलब्ध नहीं` and no amount on that line.
+- composeApp `jvmTest` sets `forkEvery = 1`, so `DayClosingSheetTest` and `DrawerLayoutTest` do not share a JVM with the suite.
+- Evidence: `./gradlew jvmTest` exit 0. 861 tests, 0 failures (composeApp 506, core-domain 132, core-data 210, core-database 13). No Redmi `d93c743` check. No `FEATURES.json` change.

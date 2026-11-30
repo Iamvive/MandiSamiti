@@ -6,7 +6,8 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
-| 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/receipt-lot-validation-74ae`: receipt lots from remarks are accepted only when the JSON is bounded, the fields are real, and the lot gross matches the ledger. Blank shop phone omits `मो.:`. JVM tests green except a pre-existing close-day UI deadlock when the whole suite shares one process. No Redmi check. |
+| 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/receipt-lot-parser-reuse-74ae`: the same lot checks now cover edit forms and stock bills. A rejected lot line prints `विवरण उपलब्ध नहीं` with no amount. composeApp jvmTest forks every class. `./gradlew jvmTest`: 861 tests, 0 failures. No Redmi check. |
+| 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/receipt-lot-validation-74ae` merged as PR #68 (`fedc81f`). |
 | 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/receipt-lots-phone-revised-a7b0` merged as PR #65 (`bc497b7`). |
 | 2026-11-28 21:30 IST | Claude Code (Haiku 5.5) | Branch `feat/parchi-date` (local, not pushed): parchi date built per plan. jvmTest exit 0 (837 test cases, 0 failures). `parchi-date` set to failing until the Redmi `d93c743` staging check passes. |
 | 2026-11-28 IST | Claude Code (Sonnet 5.5) | Branch `feat/parchi-date`: parchi date spec approved. Plan not written yet, see [handoff](superpowers/plans/2026-11-28-parchi-date-handoff.md). No code changed, no tests run. |
@@ -33,7 +34,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
-| `cursor/receipt-lot-validation-74ae` | [#68](https://github.com/Iamvive/MandiSamiti/pull/68) | Cursor cloud (Grok 4.7) | Validated receipt-lot parser for buy and sell print and share. Blank shop phone test. No device check. |
+| `cursor/receipt-lot-parser-reuse-74ae` | this PR | Cursor cloud (Grok 4.7) | Lot checks on edit forms and stock. Unavailable-detail note. composeApp test fork. No device check. |
 | `mgr/2-backend-only-harden-post-api-v` | — | Antigravity | Hardened `POST /api/v1/events` with rate limit and shop existence check. Backend pytest 178 passed (Claude Code, 2026-11-26). Merged to main by pull request; not deployed. |
 | `fix/sentry-flavor-env` | — | Antigravity | Ready for review. `android-crash-reporting` passing on Redmi `d93c743`. |
 | `fix/deploy-local-files` | this PR | Claude Code | Open for review. `deploy-excludes-local-venv` passing; on staging. |
@@ -139,11 +140,11 @@ Each agent owns only their block.
 
 ### Cursor cloud (Grok 4.7)
 
-Done on `cursor/receipt-lot-validation-74ae`: printed and shared lot lines come from `ReceiptLotParser`. A remarks suffix is used only when the JSON is within the size cap, every priced field is present, and the lot gross sums to the entry gross. Otherwise the slip stays one line from the ledger. `माल की कीमत` is the entry gross. WhatsApp hides `कुल राशि` only for a validated multi-lot slip. A blank shop phone does not print `मो.:`.
+Done on `cursor/receipt-lot-parser-reuse-74ae`: buy and sell edit forms and the stock register use `ReceiptLotParser`. A lot with a non-positive bag, weight, rate, or gross, or a weight or gross that does not recompute, is dropped. Forms then prefill one lot from the ledger, so a tampered save does not change gross, net, or bags. Stock falls back to the entry weight and crop, so `[{}]` does not show 0 g. Print and share add `विवरण उपलब्ध नहीं` with no amount when lot lines are dropped. `addLot` stops at 50. composeApp `jvmTest` uses `forkEvery = 1`.
 
-Verify: `./gradlew jvmTest`. In this environment the shared test process deadlocks in the existing `DayClosingSheetTest` (not this change). The same suite with one process per test class is 855 tests, 0 failures (composeApp 500, core-domain 132, core-data 210, core-database 13). No Redmi `d93c743` check.
+Verify: `./gradlew jvmTest`. 861 tests, 0 failures (composeApp 506, core-domain 132, core-data 210, core-database 13). No Redmi `d93c743` check.
 
-PR #65 is on `main` (`bc497b7`).
+PR #68 is on `main` (`fedc81f`).
 
 Still open from earlier (not this branch): Parchi-to-Khata back navigation, committed `backend/mandi_backend.db`, compose secrets, static OTP, and pull-request CI.
 

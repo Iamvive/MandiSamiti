@@ -3,6 +3,7 @@ package com.appwork.mandisamiti.ui.sell
 import com.appwork.mandisamiti.domain.model.BillMode
 import com.appwork.mandisamiti.domain.model.SellPartyKind
 import com.appwork.mandisamiti.domain.model.TradeSettings
+import com.appwork.mandisamiti.ui.slip.ReceiptLotParser
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -11,6 +12,33 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SellEntryFormStateTest {
+
+    @Test
+    fun tamperedRemarksDoNotChangeGrossNetOrBagsOnSave() {
+        val form = SellEntryFormState().apply {
+            buyerName = "सुरेश"
+            phone = "9876543210"
+            lots[0].bags = "10"
+            lots[0].weightPerBagKg = "50"
+            lots[0].ratePerQuintal = "2000"
+        }
+        val entry = form.toSellEntry(shopId = "shop-1")
+        val tampered = entry.copy(remarks = "DATA: [{}]")
+        val restored = SellEntryFormState().apply { populateFrom(tampered) }
+        assertEquals(1, restored.lots.size)
+        assertEquals("10", restored.lots[0].bags)
+        val saved = restored.toSellEntry(shopId = "shop-1", existingId = entry.id)
+        assertEquals(entry.grossPaisa, saved.grossPaisa)
+        assertEquals(entry.totalReceivablePaisa, saved.totalReceivablePaisa)
+        assertEquals(entry.bagsCount, saved.bagsCount)
+    }
+
+    @Test
+    fun addLotStopsAtTheParserCap() {
+        val form = SellEntryFormState()
+        repeat(80) { form.addLot() }
+        assertEquals(ReceiptLotParser.MAX_LOTS, form.lots.size)
+    }
 
     @Test
     fun customerCannotSelectBillOfSupply() {
