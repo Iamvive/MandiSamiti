@@ -1848,3 +1848,15 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
   - `./gradlew :composeApp:assembleStagingDebug` BUILD SUCCESSFUL; `unzip -l .../composeApp-staging-debug.apk | grep emandi/engine.js` verified asset presence.
 - Unverified: Live device fill and captcha check on Redmi `d93c743` (requires Vivek's live login session); real portal submit forbidden by limits; review findings 1 and 2 to be addressed before Task 11.
 
+
+## 2026-11-30, Claude Code (Sonnet 5.5): eMandi 6R Phase 3, Tasks 11 and 12
+
+- Changed: local branch `feat/emandi-6r-phase3` from `addf401`, not pushed. Claude Code built these in place of Antigravity on Vivek's instruction.
+- Task 11 (`1443a1f`): `SubmitOutcome`, `FillStateMachine.submit` (dry run on by default, confirm used once, SENT written before the click), confirm dialog, done and not-issued screens, back blocked while submitting.
+- Task 12 (`1cadb40`): read-only issued-list search, result check screen, pending list, Home card, dry-run switch, no 6R for void or khaate slips.
+- Differences from the plan: the pending list reuses `DrawerDatePickerSheet`; login retry now continues a result check for a SENT row; the sheet keeps the row's choices after "Not issued"; `SixRPending` is tracked as `BUY_LIST`.
+- Evidence: `./gradlew jvmTest :composeApp:assembleStagingDebug` BUILD SUCCESSFUL after each task. Before any change, `init.sh` had 1 of 491 tests failing (`DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason`); that class then passed 3 of 3 runs.
+- Not done: no new tests (Task 13 waits for Vivek), no device or emulator run, nothing sent to the portal.
+- Missed gate: review findings 1 (duplicate serial) and 2 (lot id dropped on edit of an old entry) were to be fixed before Task 11. Both are still open.
+- Also open: `FillStateMachine.login` can report success while the page is still loading (code read only). A serial typed by hand is not checked against used serials. Issued list selectors are not captured, so check result asks for a typed serial.
+- Next: Vivek decides on the findings and whether the flow is final.
