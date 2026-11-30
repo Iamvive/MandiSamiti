@@ -1884,3 +1884,21 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: app launched and stayed running, 0 crash or SQLite error lines in logcat; device database `user_version` 18, `sixREntity.other_serials` present, integrity check ok, dry-run setting unset (on by default).
 - Unverified: every 6R screen, the dry-run walk, light and dark. `sixREntity` was empty, so the upgrade ran without 6R rows.
 - Next: dry run with Vivek's portal login in a fresh session. Nothing is to be filed.
+
+## 2026-11-30 23:02 IST, Claude Code (Sonnet 5.5): 6R dry run on Redmi d93c743, part 1 (light theme)
+- Build: installed staging debug (installed 22:56:34, branch `feat/emandi-6r-phase3`, HEAD `5d13797`). Shop "QA Telemetry Dummy", farmer receipt #4.
+- Seen working: Home "बाकी 6R: 0" card; "6R जारी करें" on the purchase receipt; sheet prefills mandi, seller, mobile, weight 21.63 and rate 1234; crop list opens and गेहूँ (6) is selectable. No `FATAL EXCEPTION` or `SQLiteException` in logcat.
+- Found: `SixRScreen` has no `navigationBarsPadding()`, so the bottom of the sheet, including most of "पोर्टल में भरें", sits behind the navigation bar even when scrolled to the end.
+- Found: with no saved variety list the variety row shows "पोर्टल से चुनेंगे" twice and no "किस्म" label (`FieldWrapper` caption and content).
+- Seen once: the first crop selection did not show in the field; the second did. Not reproduced.
+- Not done: district, portal login and captcha, fill, review, confirm dialog, pending list, settings switch, dark theme. Nothing filed; no fix made yet.
+
+## 2026-11-30 23:25 IST, Antigravity: Focus fix, navigation bar padding, and login OTP discovery
+- Changed:
+  - `SixRViewModel.kt`: cancelled in-flight `editJob` before launching `showSheet()` to prevent coroutine race conditions during typing.
+  - `SixRScreen.kt`: added local remembered text state for `tradeMandi`, `sellerDetails`, `sellerMobile`, `district` with immediate sync to eliminate IME cursor jumping.
+  - `SixRScreen.kt`: added `.navigationBarsPadding()` to the scroll container and bottom spacers (`16.dp` in Card, `48.dp` in Column) so "पोर्टल में भरें" is fully scrollable above the system navigation bar.
+- Evidence: `./gradlew jvmTest` exit 0; installed on Redmi `d93c743` via `:composeApp:installStagingDebug` (exit 0); UI dump confirmed `Mathura` typed into district field without crashes.
+- Discovered root cause of "लॉगिन नहीं हुआ": eMandi portal requires a 2-factor SMS OTP modal (`/Account/CheckOTP`). Native login form submits username, password, captcha and times out waiting for password field to disappear while portal is awaiting OTP.
+- Next: Vivek opens "पोर्टल" to complete portal login + SMS OTP; then resume dry run (fill to review, fee comparison, confirm dialog, draft row check, light + dark mode).
+

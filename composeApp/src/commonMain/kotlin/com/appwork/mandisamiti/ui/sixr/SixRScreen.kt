@@ -124,6 +124,7 @@ fun SixRScreen(
                         .background(MandiBackground)
                         .verticalScroll(rememberScrollState())
                         .imePadding()
+                        .navigationBarsPadding()
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
@@ -225,6 +226,7 @@ fun SixRScreen(
                             )
                         }
                     }
+                    Spacer(modifier = Modifier.height(48.dp))
                 }
             }
         }
@@ -247,6 +249,16 @@ private fun SheetContent(
     }
     fun issueMsg(field: SixRField): String? = issuesByField[field]?.let { if (isEnglish) it.en else it.hi }
 
+    var tradeMandi by remember(state.result.draft.lotId) { mutableStateOf(draft.tradeMandi) }
+    var sellerDetails by remember(state.result.draft.lotId) { mutableStateOf(draft.sellerDetails) }
+    var sellerMobile by remember(state.result.draft.lotId) { mutableStateOf(draft.sellerMobile) }
+    var district by remember(state.result.draft.lotId) { mutableStateOf(draft.district) }
+
+    LaunchedEffect(draft.tradeMandi) { if (tradeMandi.isEmpty() && draft.tradeMandi.isNotEmpty()) tradeMandi = draft.tradeMandi }
+    LaunchedEffect(draft.sellerDetails) { if (sellerDetails.isEmpty() && draft.sellerDetails.isNotEmpty()) sellerDetails = draft.sellerDetails }
+    LaunchedEffect(draft.sellerMobile) { if (sellerMobile.isEmpty() && draft.sellerMobile.isNotEmpty()) sellerMobile = draft.sellerMobile }
+    LaunchedEffect(draft.district) { if (district.isEmpty() && draft.district.isNotEmpty()) district = draft.district }
+
     MandiCard(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
@@ -263,8 +275,11 @@ private fun SheetContent(
                 issue = issueMsg(SixRField.TRADE_MANDI),
                 content = {
                     MandiFlatTextField(
-                        value = draft.tradeMandi,
-                        onValueChange = { value -> onEdit { it.copy(tradeMandi = value) } },
+                        value = tradeMandi,
+                        onValueChange = { value ->
+                            tradeMandi = value
+                            onEdit { it.copy(tradeMandi = value) }
+                        },
                         label = if (isEnglish) "Sale site" else "विक्रय स्थल",
                         isError = issuesByField[SixRField.TRADE_MANDI] != null,
                     )
@@ -278,8 +293,11 @@ private fun SheetContent(
                 issue = issueMsg(SixRField.SELLER),
                 content = {
                     MandiFlatTextField(
-                        value = draft.sellerDetails,
-                        onValueChange = { value -> onEdit { it.copy(sellerDetails = value) } },
+                        value = sellerDetails,
+                        onValueChange = { value ->
+                            sellerDetails = value
+                            onEdit { it.copy(sellerDetails = value) }
+                        },
                         label = if (isEnglish) "Seller details" else "विक्रेता विवरण",
                         isError = issuesByField[SixRField.SELLER] != null,
                     )
@@ -293,8 +311,11 @@ private fun SheetContent(
                 issue = issueMsg(SixRField.MOBILE),
                 content = {
                     MandiFlatTextField(
-                        value = draft.sellerMobile,
-                        onValueChange = { value -> onEdit { it.copy(sellerMobile = value) } },
+                        value = sellerMobile,
+                        onValueChange = { value ->
+                            sellerMobile = value
+                            onEdit { it.copy(sellerMobile = value) }
+                        },
                         label = if (isEnglish) "Mobile" else "मोबाइल",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         isError = issuesByField[SixRField.MOBILE] != null,
@@ -309,8 +330,11 @@ private fun SheetContent(
                 issue = issueMsg(SixRField.DISTRICT),
                 content = {
                     MandiFlatTextField(
-                        value = draft.district,
-                        onValueChange = { value -> onEdit { it.copy(district = value) } },
+                        value = district,
+                        onValueChange = { value ->
+                            district = value
+                            onEdit { it.copy(district = value) }
+                        },
                         label = if (isEnglish) "District" else "जिला",
                         isError = issuesByField[SixRField.DISTRICT] != null,
                     )
@@ -481,6 +505,7 @@ private fun SheetContent(
                 enabled = canFill,
                 fullWidth = true
             )
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }

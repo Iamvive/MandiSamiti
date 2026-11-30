@@ -93,9 +93,12 @@ class SixRViewModel(
         }
     }
 
+    private var editJob: Job? = null
+
     fun edit(change: (SheetChoices) -> SheetChoices) {
         choices = change(choices)
-        scope.launch { showSheet() }
+        editJob?.cancel()
+        editJob = scope.launch { showSheet() }
     }
 
     private suspend fun showSheet() {
