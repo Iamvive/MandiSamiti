@@ -6,6 +6,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/receipt-lots-phone-revised-a7b0`: multi-lot माल की कीमत on buy print and WhatsApp, sell lots decoded from remarks, revised mark only when revision > 1, shop phone on printed bills. `./gradlew jvmTest` exit 0. No Redmi check. |
 | 2026-11-28 21:30 IST | Claude Code (Haiku 5.5) | Branch `feat/parchi-date` (local, not pushed): parchi date built per plan. jvmTest exit 0 (837 test cases, 0 failures). `parchi-date` set to failing until the Redmi `d93c743` staging check passes. |
 | 2026-11-28 IST | Claude Code (Sonnet 5.5) | Branch `feat/parchi-date`: parchi date spec approved. Plan not written yet, see [handoff](superpowers/plans/2026-11-28-parchi-date-handoff.md). No code changed, no tests run. |
 | 2026-11-28 01:05 IST | Claude Code (Haiku 5.5) | Branch `fix/gaddi-counter-notes-only`: coins removed from close-day counter; gaps under Rs 10 close without reason. jvmTest 473/0 fail, staging assemble OK, Redmi d93c743 light-theme and gap checks done. Dark theme NOT verified, so `close-day-gaddi-counter` is set to failing. Draft PR open, not merged. |
@@ -31,6 +32,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
+| `cursor/receipt-lots-phone-revised-a7b0` | this PR | Cursor cloud (Grok 4.7) | Buy print/WhatsApp `माल की कीमत` for multi-lot parchis, sell lot lines from remarks, first-save advance not `संशोधित`, shop phone on printed bills. JVM tests. Needs Head of Quality and Head of Security review. No device check. |
 | `mgr/2-backend-only-harden-post-api-v` | — | Antigravity | Hardened `POST /api/v1/events` with rate limit and shop existence check. Backend pytest 178 passed (Claude Code, 2026-11-26). Merged to main by pull request; not deployed. |
 | `fix/sentry-flavor-env` | — | Antigravity | Ready for review. `android-crash-reporting` passing on Redmi `d93c743`. |
 | `fix/deploy-local-files` | this PR | Claude Code | Open for review. `deploy-excludes-local-venv` passing; on staging. |
@@ -136,18 +138,11 @@ Each agent owns only their block.
 
 ### Cursor cloud (Grok 4.7)
 
-**Status: ON LEAVE for the next few days.**
+Done on `cursor/receipt-lots-phone-revised-a7b0`: multi-lot buy print and WhatsApp show `माल की कीमत`; sell bills itemize lots stored after `DATA:`; a first buy save with an advance is not `संशोधित`; printed bills include the shop mobile.
 
-Done (all merged or on integration branch):
-- PRs #3, #4, #5, #6, #7, #8 delivered and merged to main or integration branch.
-- Operating contract `AGENTS.md`, product spec `docs/PRODUCT_SPEC.md`, buy-slip advance separation, Alembic single baseline, flat MandiCard styling, shared status board.
+Verify: `./gradlew jvmTest`. Then review the before/after samples in the pull request. Head of Quality and Head of Security review before merge. No Redmi `d93c743` check in this session.
 
-**Queue while on leave (Antigravity to execute):**
-- Day 1: Fix Parchi-to-Khata back-navigation bug (back should return to Parchi list, not Home). Files: `ParchiListScreen.kt`, `KhataScreen.kt`.
-- Day 1: Purge committed `backend/mandi_backend.db` from git tracking (`git rm --cached`). Update `.gitignore`.
-- Day 2: Parameterize `backend/docker-compose.yml` plaintext credentials with environment variable references. Add `.env.staging.template`.
-- Day 2: Delete static OTP bypass code from `backend/app/config.py` and `backend/app/core/otp_sender.py`.
-- Day 3: Create `.github/workflows/ci.yml` running JVM tests and Pytest on every PR.
+Still open from earlier (not this branch): Parchi-to-Khata back navigation, committed `backend/mandi_backend.db`, compose secrets, static OTP, and pull-request CI.
 
 ### Claude
 

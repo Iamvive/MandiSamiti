@@ -14,6 +14,7 @@ import com.appwork.mandisamiti.domain.model.ShopProfile
 import com.appwork.mandisamiti.domain.model.receiptDateShort
 import com.appwork.mandisamiti.domain.util.MandiTimeFormatter
 import com.appwork.mandisamiti.ui.buy.BuyPaymentCalculations
+import com.appwork.mandisamiti.ui.buy.buySlipIsRevised
 import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -200,7 +201,7 @@ object ReceiptHtmlRenderer {
         payments: List<CashTransaction> = emptyList(),
         partyPhone: String? = null
     ): String {
-        val isRevised = entry.revision > 1 || entry.paidPaisa > 0
+        val isRevised = buySlipIsRevised(entry)
         val title = if (isRevised) "किसान खरीद पर्चा (संशोधित)" else "किसान खरीद पर्चा"
 
         val shopName = shop?.shopName ?: ""
@@ -301,6 +302,14 @@ object ReceiptHtmlRenderer {
                     appendLine("<td class=\"text-center\">${idx + 1}</td>")
                     appendLine("<td>${escapeHtml(eq)}</td>")
                     appendLine("<td class=\"text-right nowrap\">₹${MandiMathEngine.paisaToRupeesString(lot.grossPaisa)}</td>")
+                    appendLine("</tr>")
+                }
+                if (lots.size > 1) {
+                    val goodsPaisa = lots.sumOf { it.grossPaisa }
+                    appendLine("<tr>")
+                    appendLine("<td class=\"text-center\"></td>")
+                    appendLine("<td>माल की कीमत</td>")
+                    appendLine("<td class=\"text-right nowrap\">₹${MandiMathEngine.paisaToRupeesString(goodsPaisa)}</td>")
                     appendLine("</tr>")
                 }
             } else {

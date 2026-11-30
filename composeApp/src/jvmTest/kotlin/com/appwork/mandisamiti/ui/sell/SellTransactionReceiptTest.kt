@@ -1,9 +1,15 @@
 package com.appwork.mandisamiti.ui.sell
 
 import com.appwork.mandisamiti.domain.model.BillMode
+import com.appwork.mandisamiti.domain.model.SellCropLot
 import com.appwork.mandisamiti.domain.model.SellEntry
 import com.appwork.mandisamiti.domain.model.SellPartyKind
+import com.appwork.mandisamiti.ui.slip.ReceiptHtmlRenderer
+import com.appwork.mandisamiti.ui.slip.slipEquation
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -86,4 +92,104 @@ class SellTransactionReceiptTest {
         assertTrue(billText.contains("विक्रेता GSTIN: 09ABCDE1234F1Z5"))
         assertTrue(billText.contains("विक्रेता लाइसेंस: LIC-999"))
     }
+
+    @Test
+    fun multiLotRemarksAreItemizedOnShareAndPrint() {
+        val lot1 = SellCropLot.create(
+            cropName = "गेहूं",
+            bags = 10,
+            weightPerBagGrams = 50_000L,
+            extraWeightGrams = 0L,
+            ratePaisaPerQuintal = 200_000L,
+            id = "lot-1",
+        )
+        val lot2 = SellCropLot.create(
+            cropName = "धान",
+            bags = 8,
+            weightPerBagGrams = 40_000L,
+            extraWeightGrams = 2_000L,
+            ratePaisaPerQuintal = 300_000L,
+            id = "lot-2",
+        )
+        val remarks = "गाँव: राया | DATA: ${Json.encodeToString(listOf(lot1, lot2))}"
+        val entry = aggregatedSell(remarks)
+        val eq1 = slipEquation(lot1.bags, lot1.weightPerBagGrams, lot1.totalWeightGrams, lot1.ratePaisaPerQuintal)
+        val eq2 = slipEquation(lot2.bags, lot2.weightPerBagGrams, lot2.totalWeightGrams, lot2.ratePaisaPerQuintal)
+        val collapsed = slipEquation(entry.bagsCount, entry.weightPerBagGrams, entry.totalWeightGrams, entry.ratePaisaPerQuintal)
+
+        assertEquals(listOf(lot1, lot2), extractSellLots(remarks))
+
+        val text = buildSellBillText(entry, "सुरेश ट्रेडर्स")
+        assertTrue(text.contains("1. $eq1"), text)
+        assertTrue(text.contains("2. $eq2"), text)
+        assertFalse(text.contains(collapsed), "Must not collapse the lots into one line")
+        assertFalse(text.contains("गेहूं"))
+        assertFalse(text.contains("धान"))
+        assertFalse(text.contains("DATA:"))
+
+        val html = sellReceiptPrintHtml(
+            entry = entry,
+            buyerName = "सुरेश ट्रेडर्स",
+            shopName = "कृष्णा ट्रेडर्स",
+            mandiName = "मथुरा",
+            shopAddress = null,
+            shopGstin = null,
+            shopLicenceNo = null,
+            shopPhone = "9876500011",
+            partyPhone = "9988776655",
+        )
+        assertTrue(html.contains(eq1), html)
+        assertTrue(html.contains(eq2), html)
+        assertFalse(html.contains(collapsed))
+        assertFalse(html.contains("गेहूं"))
+        assertTrue(html.contains("मो.: 9876500011"), "Printed sell bill must include the shop mobile")
+        assertTrue(html.contains("9988776655"))
+    }
+
+    @Test
+    fun legacyRemarksWithoutLotDataStayOneLine() {
+        val entry = aggregatedSell("पुराना नोट, बिना लॉट")
+        val text = buildSellBillText(entry, "सुरेश ट्रेडर्स")
+        val line = slipEquation(entry.bagsCount, entry.weightPerBagGrams, entry.totalWeightGrams, entry.ratePaisaPerQuintal)
+        assertTrue(text.contains(line))
+        assertFalse(text.contains("1. "))
+        assertEquals(emptyList(), extractSellLots(entry.remarks))
+
+        val broken = aggregatedSell("गाँव: राया | DATA: [not-json")
+        val brokenText = buildSellBillText(broken, "सुरेश ट्रेडर्स")
+        assertTrue(brokenText.contains(slipEquation(broken.bagsCount, broken.weightPerBagGrams, broken.totalWeightGrams, broken.ratePaisaPerQuintal)))
+        assertFalse(brokenText.contains("1. "))
+
+        val raw = Json.encodeToString(listOf(
+            SellCropLot.create("गेहूं", 4, 50_000L, 0L, 100_000L, id = "raw"),
+        ))
+        val fromRaw = extractSellLots(raw)
+        assertEquals(1, fromRaw.size)
+        assertEquals(4L, fromRaw.first().bags)
+    }
+
+    private fun aggregatedSell(remarks: String) = SellEntry(
+        id = "sell-lots",
+        shopId = "shop-1",
+        buyerId = "buyer-1",
+        commodityId = "विविध जिंस",
+        entryDate = 1731672000000L,
+        billMode = BillMode.NORMAL,
+        partyKind = SellPartyKind.MERCHANT,
+        bagsCount = 99,
+        weightPerBagGrams = 10_000L,
+        totalWeightGrams = 990_000L,
+        ratePaisaPerQuintal = 100_000L,
+        aratBps = 0L,
+        tulakPaisa = 0L,
+        grossPaisa = 990_000L,
+        aratPaisa = 0L,
+        mandiShulkPaisa = 0L,
+        totalReceivablePaisa = 990_000L,
+        receivedPaisa = 0L,
+        balanceDuePaisa = 990_000L,
+        remarks = remarks,
+        createdAt = 1731672000000L,
+        updatedAt = 1731672000000L,
+    )
 }

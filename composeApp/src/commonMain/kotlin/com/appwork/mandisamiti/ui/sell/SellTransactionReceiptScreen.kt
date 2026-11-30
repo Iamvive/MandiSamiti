@@ -49,6 +49,7 @@ fun SellTransactionReceiptScreen(
     shopAddress: String? = null,
     shopGstin: String? = null,
     shopLicenceNo: String? = null,
+    shopPhone: String? = null,
     partyVillage: String? = null,
     partyPhone: String? = null,
     whatsAppApps: () -> List<WhatsAppApp> = { emptyList() },
@@ -62,27 +63,20 @@ fun SellTransactionReceiptScreen(
     var showSettlementSheet by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     val name = buyerName.takeIf { it.isNotBlank() && it != "खरीदार" } ?: entry?.buyerId?.ifBlank { "खरीदार" } ?: "खरीदार"
-    val lots = try {
-        entry?.remarks?.let { Json.decodeFromString<List<SellCropLot>>(it) }
-    } catch (_: Exception) {
-        null
-    }
+    val lots = extractSellLots(entry?.remarks)
     val billText = entry?.let { buildSellBillText(it, buyerName, shopName, mandiName, shopAddress, shopGstin, shopLicenceNo, partyPhone) } ?: ""
     val billHtml = entry?.let {
-        val tempShop = ShopProfile(
-            id = "",
+        sellReceiptPrintHtml(
+            entry = it,
+            buyerName = name,
             shopName = shopName,
-            ownerName = "",
             mandiName = mandiName,
-            phoneNumber = "",
-            pinHash = "",
-            createdAt = 0L,
-            updatedAt = 0L,
-            address = shopAddress,
-            gstin = shopGstin,
-            licenceNo = shopLicenceNo
+            shopAddress = shopAddress,
+            shopGstin = shopGstin,
+            shopLicenceNo = shopLicenceNo,
+            shopPhone = shopPhone,
+            partyPhone = partyPhone,
         )
-        ReceiptHtmlRenderer.renderSellReceiptHtml(it, tempShop, name, lots ?: emptyList(), partyPhone = partyPhone)
     } ?: ""
     val isBos = entry?.billMode == BillMode.BILL_OF_SUPPLY
     ReceiptScaffold(
@@ -141,7 +135,7 @@ fun SellTransactionReceiptScreen(
             if (!entry.gstin.isNullOrBlank()) ReceiptAmountRow("GSTIN", entry.gstin!!)
             if (!partyPhone.isNullOrBlank()) ReceiptAmountRow(if (isEnglish) "Mobile" else "मोबाइल", partyPhone)
 
-            if (!lots.isNullOrEmpty()) {
+            if (lots.isNotEmpty()) {
                 lots.forEachIndexed { i, lot ->
                     ReceiptLotRow(
                         ReceiptLot(
@@ -214,6 +208,47 @@ fun SellTransactionReceiptScreen(
     }
 }
 
+/** Lots saved as `DATA: [...]` after the village note. A raw JSON array is the older shape. Anything else is one line. */
+internal fun extractSellLots(remarks: String?): List<SellCropLot> {
+    if (remarks.isNullOrBlank()) return emptyList()
+    val jsonStr = if (remarks.contains("DATA: ")) remarks.substringAfter("DATA: ").trim() else remarks.trim()
+    if (!jsonStr.startsWith("[")) return emptyList()
+    return runCatching { Json.decodeFromString<List<SellCropLot>>(jsonStr) }.getOrNull().orEmpty()
+}
+
+internal fun sellReceiptPrintHtml(
+    entry: SellEntry,
+    buyerName: String,
+    shopName: String,
+    mandiName: String,
+    shopAddress: String?,
+    shopGstin: String?,
+    shopLicenceNo: String?,
+    shopPhone: String?,
+    partyPhone: String?,
+): String {
+    val shop = ShopProfile(
+        id = "",
+        shopName = shopName,
+        ownerName = "",
+        mandiName = mandiName,
+        phoneNumber = shopPhone.orEmpty(),
+        pinHash = "",
+        createdAt = 0L,
+        updatedAt = 0L,
+        address = shopAddress,
+        gstin = shopGstin,
+        licenceNo = shopLicenceNo,
+    )
+    return ReceiptHtmlRenderer.renderSellReceiptHtml(
+        entry,
+        shop,
+        buyerName,
+        extractSellLots(entry.remarks),
+        partyPhone = partyPhone,
+    )
+}
+
 fun buildSellBillText(
     entry: SellEntry,
     buyerName: String,
@@ -224,11 +259,7 @@ fun buildSellBillText(
     shopLicenceNo: String? = null,
     buyerPhone: String? = null
 ): String {
-    val lots = try {
-        entry.remarks?.let { Json.decodeFromString<List<SellCropLot>>(it) }
-    } catch (_: Exception) {
-        null
-    }
+    val lots = extractSellLots(entry.remarks)
     val isBos = entry.billMode == BillMode.BILL_OF_SUPPLY
     val title = if (isBos) "सप्लाई बिल (Bill of Supply)" else "बिक्री पर्चा (Mandi Sale Bill)"
 
@@ -241,7 +272,7 @@ fun buildSellBillText(
     val shopGstinLine = if (!shopGstin.isNullOrBlank()) "विक्रेता GSTIN: $shopGstin\n" else ""
     val shopLicLine = if (!shopLicenceNo.isNullOrBlank()) "विक्रेता लाइसेंस: $shopLicenceNo\n" else ""
 
-    val lotsText = if (!lots.isNullOrEmpty()) {
+    val lotsText = if (lots.isNotEmpty()) {
         lots.mapIndexed { i, lot ->
             val prefix = if (lots.size > 1) "${i + 1}. " else ""
             "${prefix}${slipEquation(lot.bags, lot.weightPerBagGrams, lot.totalWeightGrams, lot.ratePaisaPerQuintal)}\nरकम: ₹${MandiMathEngine.paisaToRupeesString(lot.grossPaisa)}"

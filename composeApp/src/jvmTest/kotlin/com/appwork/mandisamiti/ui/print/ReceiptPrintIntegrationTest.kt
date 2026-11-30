@@ -77,6 +77,8 @@ class ReceiptPrintIntegrationTest {
         assertTrue(printedHtml.contains("श्याम लाल"))
         assertTrue(printedHtml.contains("#2"))
         assertTrue(printedHtml.contains("10 × 50 + 21 = 5.21 क्विंटल × ₹2,000"))
+        assertTrue(printedHtml.contains("मो.: 9876543210"), "Printed buy bill must include the shop mobile")
+        assertFalse(printedHtml.contains("माल की कीमत"), "A single lot print must not add माल की कीमत")
     }
 
     @Test
@@ -122,6 +124,7 @@ class ReceiptPrintIntegrationTest {
         assertTrue(printedHtml.contains("अग्रवाल ऑइल मिल"))
         assertFalse(printedHtml.contains("सरसों"), "Must NOT contain crop column/name in bill")
         assertTrue(printedHtml.contains("बिक्री पर्चा (Mandi Sale Bill)"))
+        assertTrue(printedHtml.contains("मो.: 9876543210"), "Printed sell bill must include the shop mobile")
     }
 
     @Test
