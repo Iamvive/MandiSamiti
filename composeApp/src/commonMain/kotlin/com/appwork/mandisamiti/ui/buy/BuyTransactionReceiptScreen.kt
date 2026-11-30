@@ -44,13 +44,13 @@ import com.appwork.mandisamiti.ui.components.MandiScreenHeader
 import com.appwork.mandisamiti.ui.components.MandiSecondaryButton
 import com.appwork.mandisamiti.ui.parchi.FarmerSlipCashSettlementSheet
 import com.appwork.mandisamiti.ui.slip.ReceiptHtmlRenderer
+import com.appwork.mandisamiti.ui.slip.ReceiptLotParser
 import com.appwork.mandisamiti.ui.slip.SlipSendBar
 import com.appwork.mandisamiti.ui.slip.slipRecipientPhone
 import com.appwork.mandisamiti.ui.theme.MandiBackground
 import com.appwork.mandisamiti.ui.theme.MandiRedText
 import com.appwork.mandisamiti.ui.theme.MandiTextPrimary
 import com.appwork.mandisamiti.ui.theme.MandiTextSecondary
-import kotlinx.serialization.json.Json
 
 /**
  * Direction B final Purchase Slip (खरीद पर्ची).
@@ -468,16 +468,8 @@ fun BuyTransactionReceiptScreen(
     }
 }
 
-private fun extractLots(entry: BuyEntry): List<BuyCropLot> {
-    val remarks = entry.remarks ?: return emptyList()
-    if (!remarks.contains("DATA: ")) return emptyList()
-    return try {
-        val jsonStr = remarks.substringAfter("DATA: ").trim()
-        Json.decodeFromString<List<BuyCropLot>>(jsonStr)
-    } catch (_: Exception) {
-        emptyList()
-    }
-}
+internal fun extractLots(entry: BuyEntry): List<BuyCropLot> =
+    ReceiptLotParser.buyLots(entry.remarks, entry.grossPaisa)
 
 /** Kisan mobile of a buy slip. The entry stores it in vehicleNumber (non-khaate); null when absent. */
 fun buyFarmerPhone(entry: BuyEntry?): String? =
@@ -531,7 +523,9 @@ fun buildFarmerSlipText(
     shopGstin: String? = null,
     shopLicenceNo: String? = null,
     payments: List<CashTransaction> = emptyList()
-): String = buildString {
+): String {
+    val shownLots = ReceiptLotParser.shownBuyLots(lots, entry.grossPaisa)
+    return buildString {
     val isRevised = buySlipIsRevised(entry)
     val headerTitle = if (isRevised) "*किसान खरीद पर्चा (संशोधित)*" else "*किसान खरीद पर्चा*"
     appendLine(headerTitle)
@@ -562,18 +556,17 @@ fun buildFarmerSlipText(
     }
     buyFarmerPhone(entry)?.let { appendLine("मोबाइल: $it") }
     appendLine("--------------------")
-    if (lots.isNotEmpty()) {
-        lots.forEachIndexed { i, lot ->
-            if (lots.size > 1) {
+    if (shownLots.isNotEmpty()) {
+        shownLots.forEachIndexed { i, lot ->
+            if (shownLots.size > 1) {
                 appendLine("${i + 1}.")
             }
             appendLine(slipEquation(lot.bags, lot.weightPerBagGrams, lot.totalWeightGrams, lot.ratePaisaPerQuintal))
             appendLine("रकम: ₹${MandiMathEngine.paisaToRupeesString(lot.grossPaisa)}")
             appendLine()
         }
-        if (lots.size > 1) {
-            val goodsPaisa = lots.sumOf { it.grossPaisa }
-            appendLine("माल की कीमत: ₹${MandiMathEngine.paisaToRupeesString(goodsPaisa)}")
+        if (shownLots.size > 1) {
+            appendLine("माल की कीमत: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
         }
         appendLine("--------------------")
     } else {
@@ -582,7 +575,7 @@ fun buildFarmerSlipText(
         appendLine("--------------------")
     }
     appendLine("कुल वजन: ${formatQuintals2(entry.totalWeightGrams)} क्विंटल")
-    if (lots.size <= 1) {
+    if (shownLots.size <= 1) {
         appendLine("कुल राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
     }
     appendLine("--------------------")
@@ -622,5 +615,6 @@ fun buildFarmerSlipText(
         } else {
             appendLine("*स्थिति: पूर्ण चुकता*")
         }
+    }
     }
 }

@@ -8,6 +8,7 @@ import com.appwork.mandisamiti.domain.model.SellEntry
 import com.appwork.mandisamiti.domain.model.SellPartyKind
 import com.appwork.mandisamiti.domain.model.ShopProfile
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -101,10 +102,10 @@ class ReceiptHtmlRendererTest {
             commissionBps = 150,
             labourPerBagPaisa = 1_000,
             advancePaidPaisa = 0,
-            grossPaisa = 2_000_000,
+            grossPaisa = 3_320_000,
             commissionPaisa = 30_000,
             labourPaisa = 20_000,
-            netPayablePaisa = 1_950_000,
+            netPayablePaisa = 3_270_000,
             createdAt = 1731670000000L,
             updatedAt = 1731670000000L
         )
@@ -145,7 +146,64 @@ class ReceiptHtmlRendererTest {
         val grossAt = html.indexOf("कुल असल राशि")
         assertTrue(goodsAt > secondLotAt, "माल की कीमत must sit immediately after the lot lines")
         assertTrue(goodsAt < grossAt, "माल की कीमत must sit before the gross summary")
-        assertTrue(html.contains("₹33,200"), "माल की कीमत must be the sum of lot grosses, not the entry gross")
+        assertEquals(rowAmount(html, "माल की कीमत"), rowAmount(html, "कुल असल राशि"))
+        assertEquals("33,200", rowAmount(html, "माल की कीमत"))
+    }
+
+    @Test
+    fun shopPhoneLineIsOmittedWhenPhoneIsEmptyOrBlank() {
+        val buy = BuyEntry(
+            id = "buy_nophone",
+            shopId = "shop_1",
+            farmerId = "farmer_1",
+            commodityId = "गेहूं",
+            entryDate = 1731670000000L,
+            bagsCount = 1,
+            weightPerBagGrams = 50_000,
+            extraWeightGrams = 0,
+            totalWeightGrams = 50_000,
+            ratePaisaPerQuintal = 100_000,
+            commissionBps = 0,
+            labourPerBagPaisa = 0,
+            advancePaidPaisa = 0,
+            grossPaisa = 50_000,
+            commissionPaisa = 0,
+            labourPaisa = 0,
+            netPayablePaisa = 50_000,
+            createdAt = 1731670000000L,
+            updatedAt = 1731670000000L,
+        )
+        val sell = SellEntry(
+            id = "sell_nophone",
+            shopId = "shop_1",
+            buyerId = "buyer_1",
+            commodityId = "गेहूं",
+            entryDate = 1731670000000L,
+            billMode = BillMode.NORMAL,
+            partyKind = SellPartyKind.MERCHANT,
+            bagsCount = 1,
+            weightPerBagGrams = 50_000,
+            totalWeightGrams = 50_000,
+            ratePaisaPerQuintal = 100_000,
+            aratBps = 0,
+            tulakPaisa = 0,
+            grossPaisa = 50_000,
+            aratPaisa = 0,
+            mandiShulkPaisa = 0,
+            totalReceivablePaisa = 50_000,
+            receivedPaisa = 0,
+            balanceDuePaisa = 50_000,
+            createdAt = 1731670000000L,
+            updatedAt = 1731670000000L,
+        )
+        for (phone in listOf("", "   ")) {
+            val shop = sampleShop.copy(phoneNumber = phone)
+            val buyHtml = ReceiptHtmlRenderer.renderBuyReceiptHtml(buy, shop, "राम शरण")
+            val sellHtml = ReceiptHtmlRenderer.renderSellReceiptHtml(sell, shop, "गुप्ता ट्रेडर्स")
+            val label = if (phone.isEmpty()) "empty" else "blank"
+            assertFalse(buyHtml.contains("मो.:"), "Buy print must omit मो.: when the shop phone is $label")
+            assertFalse(sellHtml.contains("मो.:"), "Sell print must omit मो.: when the shop phone is $label")
+        }
     }
 
     @Test
@@ -300,4 +358,7 @@ class ReceiptHtmlRendererTest {
         assertTrue(html.contains(">Test</td>"), "Village cell must show only the village name")
         assertFalse(html.contains("DATA:"), "Lots JSON suffix must not leak into the print village field")
     }
+
+    private fun rowAmount(html: String, label: String): String =
+        html.substringAfter(label).substringBefore("</tr>").substringAfter("₹").substringBefore("<").trim()
 }

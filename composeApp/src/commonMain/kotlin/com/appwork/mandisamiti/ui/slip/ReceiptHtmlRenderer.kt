@@ -230,6 +230,7 @@ object ReceiptHtmlRenderer {
             loanCutPaisa
         )
         val leftPaisa = BuyPaymentCalculations.calculateRemainingLeft(postDeduction, cashPaid)
+        val shownLots = ReceiptLotParser.shownBuyLots(lots, entry.grossPaisa)
 
         return buildString {
             appendLine("<!DOCTYPE html>")
@@ -295,8 +296,8 @@ object ReceiptHtmlRenderer {
             appendLine("</thead>")
             appendLine("<tbody>")
 
-            if (lots.isNotEmpty()) {
-                lots.forEachIndexed { idx, lot ->
+            if (shownLots.isNotEmpty()) {
+                shownLots.forEachIndexed { idx, lot ->
                     val eq = slipEquation(lot.bags, lot.weightPerBagGrams, lot.totalWeightGrams, lot.ratePaisaPerQuintal)
                     appendLine("<tr>")
                     appendLine("<td class=\"text-center\">${idx + 1}</td>")
@@ -304,12 +305,11 @@ object ReceiptHtmlRenderer {
                     appendLine("<td class=\"text-right nowrap\">₹${MandiMathEngine.paisaToRupeesString(lot.grossPaisa)}</td>")
                     appendLine("</tr>")
                 }
-                if (lots.size > 1) {
-                    val goodsPaisa = lots.sumOf { it.grossPaisa }
+                if (shownLots.size > 1) {
                     appendLine("<tr>")
                     appendLine("<td class=\"text-center\"></td>")
                     appendLine("<td>माल की कीमत</td>")
-                    appendLine("<td class=\"text-right nowrap\">₹${MandiMathEngine.paisaToRupeesString(goodsPaisa)}</td>")
+                    appendLine("<td class=\"text-right nowrap\">₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}</td>")
                     appendLine("</tr>")
                 }
             } else {
@@ -423,6 +423,7 @@ object ReceiptHtmlRenderer {
         val phone = shop?.phoneNumber ?: ""
 
         val amounts = sellSlipAmounts(entry)
+        val shownLots = ReceiptLotParser.shownSellLots(lots, entry.grossPaisa)
 
         return buildString {
             appendLine("<!DOCTYPE html>")
@@ -494,8 +495,8 @@ object ReceiptHtmlRenderer {
             appendLine("</thead>")
             appendLine("<tbody>")
 
-            if (lots.isNotEmpty()) {
-                lots.forEachIndexed { idx, lot ->
+            if (shownLots.isNotEmpty()) {
+                shownLots.forEachIndexed { idx, lot ->
                     val eq = slipEquation(lot.bags, lot.weightPerBagGrams, lot.totalWeightGrams, lot.ratePaisaPerQuintal)
                     appendLine("<tr>")
                     appendLine("<td class=\"text-center\">${idx + 1}</td>")
