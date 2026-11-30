@@ -21,7 +21,7 @@ from app.core.whatsapp_webhook import (
 
 router = APIRouter()
 
-# Same ceiling as Caddy `request_body { max_size 256KB }` (decimal kilobytes).
+# Same ceiling as the Caddy limit on /api/v1/webhooks/* (`max_size 256KB`, decimal kilobytes).
 MAX_WEBHOOK_BYTES = 256_000
 
 _deduper = DeliveryDeduper()

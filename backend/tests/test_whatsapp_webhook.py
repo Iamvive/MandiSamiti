@@ -417,10 +417,15 @@ async def test_body_at_the_cap_is_not_413(webhook_settings):
     assert status == 400
 
 
-def test_caddy_caps_the_request_body():
+def test_caddy_caps_only_the_webhook_path():
     text = Path("deploy/Caddyfile.mandi-api").read_text()
-    assert "request_body" in text
+    assert "@webhooks path /api/v1/webhooks/*" in text
+    assert "request_body @webhooks" in text
     assert "max_size 256KB" in text
+    assert "@not_webhooks not path /api/v1/webhooks/*" in text
+    assert "request_body @not_webhooks" in text
+    assert "max_size 10MB" in text
+    assert "\n    request_body {\n" not in text
 
 
 def test_s1_todo_persists_status_before_side_effects():

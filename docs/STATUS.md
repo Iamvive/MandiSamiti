@@ -6,6 +6,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-11-30 18:14 IST | Cursor cloud (Grok 4.7) | Branch `cursor/otp-whatsapp-review-fixes-a70e`: Caddy 256KB cap scoped to `/api/v1/webhooks/*`. The rest of the site is 10MB. App webhook cap stays 256KB. |
 | 2026-11-30 18:07 IST | Cursor cloud (Grok 4.7) | Branch `cursor/otp-whatsapp-review-fixes-a70e` off `feature/otp-login`: webhook body cap, staging refuses a fake sender at startup, stricter phone and code checks. Backend pytest 259 passed on Python 3.12 and 3.11. |
 | 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/receipt-lots-phone-revised-a7b0`: multi-lot माल की कीमत on buy print and WhatsApp, sell lots decoded from remarks, revised mark only when revision > 1, shop phone on printed bills. `./gradlew jvmTest` exit 0. No Redmi check. |
 | 2026-11-28 21:30 IST | Claude Code (Haiku 5.5) | Branch `feat/parchi-date` (local, not pushed): parchi date built per plan. jvmTest exit 0 (837 test cases, 0 failures). `parchi-date` set to failing until the Redmi `d93c743` staging check passes. |
@@ -33,7 +34,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
-| `cursor/otp-whatsapp-review-fixes-a70e` | [#70](https://github.com/Iamvive/MandiSamiti/pull/70) | Cursor cloud (Grok 4.7) | Review fixes on the WhatsApp sender and webhook. Base is `feature/otp-login`. Body cap 256KB, fake sender refused at startup on staging and prod, phone and code checks. Pytest 259 passed on Python 3.12 and 3.11. |
+| `cursor/otp-whatsapp-review-fixes-a70e` | [#70](https://github.com/Iamvive/MandiSamiti/pull/70) | Cursor cloud (Grok 4.7) | Review fixes on the WhatsApp sender and webhook. Base is `feature/otp-login`. Caddy 256KB is only `/api/v1/webhooks/*`; the rest of the site is 10MB. App webhook cap stays 256KB. Fake sender refused at startup on staging and prod. |
 | `cursor/otp-whatsapp-sender-a70e` | [#66](https://github.com/Iamvive/MandiSamiti/pull/66) | Cursor cloud (Grok 4.7) | Squash-merged into `feature/otp-login` (`ea3decc`). |
 | `cursor/receipt-lots-phone-revised-a7b0` | [#65](https://github.com/Iamvive/MandiSamiti/pull/65) | Cursor cloud (Grok 4.7) | Buy print/WhatsApp `माल की कीमत` for multi-lot parchis. Multi-lot WhatsApp drops the duplicate `कुल राशि` line. Sell lots from remarks, first-save advance not `संशोधित`, shop phone on printed bills. JVM tests. Needs Head of Quality and Head of Security review. No device check. |
 | `mgr/2-backend-only-harden-post-api-v` | — | Antigravity | Hardened `POST /api/v1/events` with rate limit and shop existence check. Backend pytest 178 passed (Claude Code, 2026-11-26). Merged to main by pull request; not deployed. |
@@ -56,6 +57,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Item | Owner | Link | Note |
 | --- | --- | --- | --- |
+| WhatsApp secrets before this deploy | Vivek | [#70](https://github.com/Iamvive/MandiSamiti/pull/70) | Staging and prod refuse to boot until `WHATSAPP_APP_SECRET` and `WHATSAPP_VERIFY_TOKEN` hold real values. Set them in the env file before deploying this branch. Do not reload `Caddyfile.mandi-api` on the live host until #70 is merged and that deploy is done. |
 | Staging deploy script | Vivek | `backend/scripts/deploy_staging.sh` | Fails at migration: exclude `venv/` and add `backend/.dockerignore`. |
 | Backend observability go-live | Vivek | [owner actions](product/observability-owner-actions.md) | Telegram ops bot, Sentry backend DSN (`appworkx/mandisamiti-backend`), UptimeRobot monitor on `/health/ready`, digest cron, prod deploy. Code is on `main`, off until set. |
 | Merge integration branch to main | Vivek | `integration/open-prs-november` | Merge this branch to main. Contains PRs #4, #5, #9, #10, #11. All conflicts resolved. 42 passing / 5 failing. |
@@ -141,7 +143,7 @@ Each agent owns only their block.
 
 ### Cursor cloud (Grok 4.7) — OTP S3 review fixes
 
-Done: 2026-11-30, follow-up on `feature/otp-login` after #66 (`ea3decc`). The webhook rejects a missing or oversized body (256KB) before buffering, and Caddy has the same cap. Staging sets `APP_ENV=staging` and an empty `WHATSAPP_SENDER`. A fake or console sender refuses to boot on staging or prod. Deployed envs also refuse placeholder webhook secrets, and a `whatsapp` sender needs a real token, phone number id, and template. Recipients must be `91[6-9]` plus 9 digits. Codes must be 6 digits. A malformed signature is 401. Callers must not auto-retry after a timeout.
+Done: 2026-11-30, follow-up on `feature/otp-login` after #66 (`ea3decc`). The webhook rejects a missing or oversized body (256KB) before buffering. Caddy applies 256KB only to `/api/v1/webhooks/*` and 10MB to the rest of the site, so a sync push is not cut off. Staging and prod refuse to boot until `WHATSAPP_APP_SECRET` and `WHATSAPP_VERIFY_TOKEN` are real. Set those in the env file before deploying this branch. Do not reload `Caddyfile.mandi-api` on the live host until #70 is merged and that deploy is done. Staging sets `APP_ENV=staging` and an empty `WHATSAPP_SENDER`. A fake or console sender refuses to boot on staging or prod. Deployed envs also refuse placeholder webhook secrets, and a `whatsapp` sender needs a real token, phone number id, and template. Recipients must be `91[6-9]` plus 9 digits. Codes must be 6 digits. A malformed signature is 401. Callers must not auto-retry after a timeout.
 
 Verify: `cd backend && PYTHONPATH=. pytest`. 259 passed on Python 3.12 and 3.11.
 
