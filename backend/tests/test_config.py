@@ -1,7 +1,26 @@
 import logging
 import secrets
+from pathlib import Path
+
 import pytest
 from app.config import Settings, DEFAULT_SECRET_KEY
+
+_APP_SECRET = "app-secret-for-tests"
+_VERIFY_TOKEN = "verify-token-for-tests"
+
+
+def _deployed(**overrides):
+    fields = dict(
+        APP_ENV="prod",
+        SECRET_KEY=secrets.token_hex(32),
+        OTP_STATIC_ENABLED=False,
+        WHATSAPP_SENDER="",
+        WHATSAPP_APP_SECRET=_APP_SECRET,
+        WHATSAPP_VERIFY_TOKEN=_VERIFY_TOKEN,
+        _env_file=None,
+    )
+    fields.update(overrides)
+    return Settings(**fields)
 
 
 @pytest.mark.parametrize("key", [DEFAULT_SECRET_KEY, "change-me-64-hex-character-secret-key-for-jwt", "short-but-random-1234"])
@@ -11,7 +30,7 @@ def test_prod_refuses_default_placeholder_or_short_secret(key):
 
 
 def test_prod_accepts_strong_secret():
-    s = Settings(APP_ENV="prod", SECRET_KEY=secrets.token_hex(32), OTP_STATIC_ENABLED=False, _env_file=None)
+    s = _deployed()
     assert s.APP_ENV == "prod"
 
 
@@ -21,8 +40,77 @@ def test_dev_allows_default_secret():
 
 def test_prod_static_otp_logs_loud_warning(caplog):
     with caplog.at_level(logging.WARNING):
-        Settings(APP_ENV="prod", SECRET_KEY=secrets.token_hex(32), OTP_STATIC_ENABLED=True, _env_file=None)
+        _deployed(OTP_STATIC_ENABLED=True)
     assert any("OTP_STATIC_ENABLED" in r.message and r.levelno == logging.WARNING for r in caplog.records)
+
+
+def test_settings_strip_whatsapp_secret_and_verify_token():
+    fresh = Settings(
+        _env_file=None,
+        WHATSAPP_APP_SECRET=f"  {_APP_SECRET}\n",
+        WHATSAPP_VERIFY_TOKEN=f"\n{_VERIFY_TOKEN}  ",
+    )
+    assert fresh.WHATSAPP_APP_SECRET == _APP_SECRET
+    assert fresh.WHATSAPP_VERIFY_TOKEN == _VERIFY_TOKEN
+
+
+@pytest.mark.parametrize("env", ["staging", "prod", "production", "stage"])
+@pytest.mark.parametrize("sender", ["fake", "console", "FAKE"])
+def test_deployed_refuses_fake_sender_at_startup(env, sender):
+    with pytest.raises(ValueError, match="WHATSAPP_SENDER"):
+        _deployed(APP_ENV=env, WHATSAPP_SENDER=sender)
+
+
+def test_staging_boots_with_empty_sender_and_real_webhook_secrets():
+    fresh = _deployed(APP_ENV="staging", WHATSAPP_SENDER="  ")
+    assert fresh.APP_ENV == "staging"
+    assert fresh.WHATSAPP_SENDER == ""
+
+
+@pytest.mark.parametrize("secret", ["", "   ", "replace-me", "change-me-token", "Placeholder"])
+def test_deployed_rejects_placeholder_webhook_secrets(secret):
+    with pytest.raises(ValueError, match="WHATSAPP_APP_SECRET"):
+        _deployed(WHATSAPP_APP_SECRET=secret)
+    with pytest.raises(ValueError, match="WHATSAPP_VERIFY_TOKEN"):
+        _deployed(WHATSAPP_VERIFY_TOKEN=secret)
+
+
+def test_deployed_whatsapp_sender_requires_real_template_credentials():
+    with pytest.raises(ValueError, match="WHATSAPP_TOKEN") as exc:
+        _deployed(WHATSAPP_SENDER="whatsapp")
+    text = str(exc.value)
+    for name in (
+        "WHATSAPP_TOKEN",
+        "WHATSAPP_PHONE_NUMBER_ID",
+        "WHATSAPP_TEMPLATE_NAME",
+        "WHATSAPP_TEMPLATE_LANG",
+    ):
+        assert name in text
+    assert _APP_SECRET not in text
+
+
+def test_deployed_whatsapp_sender_boots_when_credentials_are_real():
+    fresh = _deployed(
+        WHATSAPP_SENDER="whatsapp",
+        WHATSAPP_TOKEN="cloud-token-for-tests",
+        WHATSAPP_PHONE_NUMBER_ID="100000000000001",
+        WHATSAPP_TEMPLATE_NAME="mandi_login_code",
+        WHATSAPP_TEMPLATE_LANG="en_US",
+    )
+    assert fresh.WHATSAPP_SENDER == "whatsapp"
+
+
+def test_dev_allows_empty_whatsapp_sender():
+    assert Settings(_env_file=None).WHATSAPP_SENDER == ""
+
+
+def test_staging_files_set_app_env_and_do_not_default_sender_to_fake():
+    staging_env = Path(".env.staging.example").read_text()
+    compose = Path("docker-compose.staging.yml").read_text()
+    assert "APP_ENV=staging" in staging_env
+    assert "APP_ENV=staging" in compose
+    assert "WHATSAPP_SENDER=${WHATSAPP_SENDER:-}" in compose
+    assert ":-fake" not in compose
 
 
 @pytest.mark.parametrize("env", [" PROD ", "production", "Prod", "prod "])

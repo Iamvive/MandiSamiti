@@ -1,4 +1,13 @@
 mandi-api.appworx.co.in {
+    # Sync pushes carry remarks and snapshot JSON, so the tight cap is only the webhook.
+    @webhooks path /api/v1/webhooks/*
+    @not_webhooks not path /api/v1/webhooks/*
+    request_body @webhooks {
+        max_size 256KB
+    }
+    request_body @not_webhooks {
+        max_size 10MB
+    }
     encode gzip zstd
     header {
         X-Content-Type-Options nosniff
