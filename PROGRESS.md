@@ -1753,3 +1753,11 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 
 - Product owner tweak on the same branch: when buy WhatsApp shows `माल की कीमत` (more than one lot), the later `कुल राशि` line is omitted so the total appears once. `कुल वजन` stays. A single lot still shows `कुल राशि`. Print is unchanged.
 - Evidence: `./gradlew jvmTest` exit 0. No Redmi check.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): eMandi 6R implementation plan
+
+- Wrote `docs/superpowers/plans/2026-11-30-emandi-6r.md` and its three phase files from the approved spec, on branch `docs/emandi-6r-spec`.
+- Added `emandi-6r-autofill` to `FEATURES.json` as failing. Updated `docs/STATUS.md`.
+- Evidence: documents only. The code in the plan has not been compiled. No tests run, no device check, nothing sent to the portal.
+- Vivek approved the plan and its six choices on 2026-11-30.
+- Next: Antigravity builds Task 1 onwards.
