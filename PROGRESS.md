@@ -1877,3 +1877,10 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: `backend/tests/test_sync_six_r_serials.py` (4 cases) failed before the fix and passes after; new `SixRRepositoryTest` passes; backend pytest 182 passed; `./gradlew jvmTest :composeApp:assembleStagingDebug` exit 0. One earlier run failed on two `DayClosingSheetTest` cases (flaky) and passed on rerun.
 - Unverified: warning on a device or in either theme, schema upgrade on a device, sync against staging. The Done screen right after filing does not show the warning.
 - Next: Vivek decides whether the flow is final (Task 13 tests), then the Task 14 device check.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): Redmi install of the finding 1 build
+
+- Changed: no code. `adb install -r` of the staging debug build on Redmi `d93c743`.
+- Evidence: app launched and stayed running, 0 crash or SQLite error lines in logcat; device database `user_version` 18, `sixREntity.other_serials` present, integrity check ok, dry-run setting unset (on by default).
+- Unverified: every 6R screen, the dry-run walk, light and dark. `sixREntity` was empty, so the upgrade ran without 6R rows.
+- Next: dry run with Vivek's portal login in a fresh session. Nothing is to be filed.
