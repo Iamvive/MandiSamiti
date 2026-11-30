@@ -1,11 +1,11 @@
 # eMandi 6R / 9R auto-fill: design (DRAFT)
 
-Status 2026-11-30: all 4 design sections approved by Vivek; written spec awaiting review. No code written. Nothing sent to the portal.
+Status 2026-11-30: spec approved by Vivek; implementation plan next. No code written. Nothing sent to the portal.
 
 ## Resume here
 1. Run `/brainstorming` from this file. Do not re-ask decided questions.
-2. Vivek reviews this spec.
-3. Then `/writing-plans`. Show Vivek the plan before any code.
+2. Spec approved 2026-11-30.
+3. Next: `/writing-plans`. Show Vivek the plan before any code.
 4. Work on a branch (repo is on `main`; never push `main`). Add a `FEATURES.json` entry at the end when planning.
 
 Sources: spec doc https://claude.ai/artifact/WXqcTSTum9vfcyWA9qW3RN (Claude Docs; read only partly via search), portal notes and commodity codes in `automations/emandi-form6/SKILL.md`, requirements below.
