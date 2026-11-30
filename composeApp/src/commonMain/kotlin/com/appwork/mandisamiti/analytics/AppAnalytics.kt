@@ -38,6 +38,7 @@ fun Screen.toAnalyticsScreen(homeTab: NavigationTab? = null): AnalyticsScreen = 
     is Screen.ExpenseList -> AnalyticsScreen.EXPENSE_LIST
     is Screen.StockSheet -> AnalyticsScreen.STOCK_SHEET
     is Screen.SixR -> AnalyticsScreen.BUY_RECEIPT
+    is Screen.SixRPending -> AnalyticsScreen.BUY_LIST
     is Screen.AllKhata -> AnalyticsScreen.ALL_KHATA
     is Screen.SubscriptionContact -> AnalyticsScreen.SUBSCRIPTION_CONTACT
 }

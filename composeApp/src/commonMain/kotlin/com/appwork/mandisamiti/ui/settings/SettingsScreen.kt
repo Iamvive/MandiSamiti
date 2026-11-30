@@ -83,8 +83,23 @@ fun SettingsScreen(
     onSaveShopProfile: (ShopProfile) -> Unit = {},
     onSyncClick: (() -> Unit)? = null,
     isSyncing: Boolean = false,
+    sixRDryRun: Boolean = true,
+    onSixRDryRunChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var askDryRunOff by remember { mutableStateOf(false) }
+    if (askDryRunOff) {
+        com.appwork.mandisamiti.ui.sixr.ConfirmDialog(
+            title = if (isEnglish) "Turn off 6R dry run?" else "6R ड्राई रन बंद करें?",
+            lines = listOf(
+                if (isEnglish) "With this off, a real voucher will be filed" else "बंद करने पर असली वाउचर बनेगा"
+            ),
+            yes = if (isEnglish) "Turn off" else "बंद करें",
+            no = if (isEnglish) "Keep on" else "रहने दें",
+            onYes = { askDryRunOff = false; onSixRDryRunChange(false) },
+            onNo = { askDryRunOff = false },
+        )
+    }
     var showSignOutConfirmDialog by remember { mutableStateOf(false) }
     var showEditTradeSettingsDialog by remember { mutableStateOf(false) }
     var editFarmerCommInput by remember { mutableStateOf("") }
@@ -649,6 +664,39 @@ fun SettingsScreen(
                     Switch(
                         checked = uiState.isSoundEnabled,
                         onCheckedChange = { onToggleSound() },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = MandiGreenReceivable
+                        )
+                    )
+                }
+            }
+        }
+
+        item {
+            SettingsGroupCard(title = "eMandi 6R") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (isEnglish) "6R dry run" else "6R ड्राई रन",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MandiTextPrimary
+                        )
+                        Text(
+                            text = if (isEnglish) "On: nothing is submitted, this phone only"
+                            else "चालू: कुछ जमा नहीं होता, सिर्फ़ इस फ़ोन पर",
+                            fontSize = 12.sp,
+                            color = MandiTextSecondary
+                        )
+                    }
+                    Switch(
+                        checked = sixRDryRun,
+                        onCheckedChange = { on -> if (on) onSixRDryRunChange(true) else askDryRunOff = true },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.White,
                             checkedTrackColor = MandiGreenReceivable

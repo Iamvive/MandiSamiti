@@ -106,6 +106,7 @@ sealed interface Screen {
     data object ExpenseList : Screen
     data class StockSheet(val returnScreen: Screen = Screen.Home) : Screen
     data class SixR(val entryId: String, val lotId: String, val returnScreen: Screen) : Screen
+    data object SixRPending : Screen
     data object AllKhata : Screen
     data object SubscriptionContact : Screen
 }
@@ -134,6 +135,7 @@ fun Screen.backTarget(): Screen = when (this) {
     is Screen.ExpenseList -> Screen.ExpenseEntry()
     is Screen.StockSheet -> returnScreen
     is Screen.SixR -> returnScreen
+    is Screen.SixRPending -> Screen.Home
     is Screen.AllKhata -> Screen.Home
     is Screen.SubscriptionContact -> Screen.Home
     is Screen.DealEntry -> Screen.Home
@@ -359,7 +361,28 @@ fun App(
                 val stockBuys by buyRepo.getBuyEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
                 val stockSells by sellRepo.getSellEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
                 val stockParties by partyRepo.getPartiesStream(shopId ?: "").collectAsState(initial = emptyList())
+                val homeBuys by remember(shopId) { buyRepo.getBuyEntriesStream(shopId!!) }.collectAsState(initial = emptyList())
+                val homeSixR by remember(shopId) { sixRRepo.stream(shopId!!) }.collectAsState(initial = emptyList())
+                val pendingSixR = com.appwork.mandisamiti.domain.sixr.PendingSixR.compute(
+                    homeBuys,
+                    homeSixR,
+                    com.appwork.mandisamiti.domain.parchi.ParchiDate.today(
+                        kotlinx.datetime.Clock.System.now(),
+                        com.appwork.mandisamiti.domain.sixr.SIXR_TIME_ZONE,
+                    ),
+                ).size
+                var sixRDryRun by remember { mutableStateOf(true) }
+                LaunchedEffect(shopId) { sixRDryRun = sixRRepo.isDryRun() }
                 HomeScreen(
+                    pendingSixRCount = pendingSixR,
+                    onOpenPendingSixR = { currentScreen = Screen.SixRPending },
+                    sixRDryRun = sixRDryRun,
+                    onSixRDryRunChange = { on ->
+                        coroutineScope.launch {
+                            sixRRepo.setDryRun(on)
+                            sixRDryRun = on
+                        }
+                    },
                     stockBuys = stockBuys,
                     stockSells = stockSells,
                     stockPartyNames = stockParties.associate { it.id to it.name },
@@ -1376,6 +1399,18 @@ fun App(
                     quota = quota,
                     shopName = shopProfile?.shopName,
                     isEnglish = tradeSettings?.isEnglish ?: false,
+                    onBack = { currentScreen = Screen.Home }
+                )
+            }
+            is Screen.SixRPending -> {
+                com.appwork.mandisamiti.platform.MandiBackHandler { currentScreen = Screen.Home }
+                com.appwork.mandisamiti.ui.sixr.PendingSixRScreen(
+                    shopId = shopId.orEmpty(),
+                    buyRepository = buyRepo,
+                    partyRepository = partyRepo,
+                    sixRRepository = sixRRepo,
+                    isEnglish = tradeSettings?.isEnglish ?: false,
+                    onOpen = { entryId, lotId -> currentScreen = Screen.SixR(entryId, lotId, Screen.SixRPending) },
                     onBack = { currentScreen = Screen.Home }
                 )
             }

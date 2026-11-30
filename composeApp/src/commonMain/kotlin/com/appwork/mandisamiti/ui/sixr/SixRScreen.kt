@@ -160,7 +160,7 @@ fun SixRScreen(
                                 isEnglish = isEnglish,
                                 onLogin = viewModel::login,
                                 onShowPortal = { showPortal = true },
-                                onRetryFill = viewModel::fill,
+                                onRetryFill = viewModel::retry,
                             )
                         }
 
@@ -197,7 +197,19 @@ fun SixRScreen(
                             ExistingContent(
                                 record = state.record,
                                 isEnglish = isEnglish,
+                                onCheckResult = viewModel::checkResult,
                                 onBack = onBack,
+                            )
+                        }
+
+                        is SixRUiState.CheckResult -> {
+                            CheckResultContent(
+                                state = state,
+                                isEnglish = isEnglish,
+                                onIssued = viewModel::markIssuedByUser,
+                                onCheckAgain = viewModel::checkResult,
+                                onNotIssued = viewModel::markNotIssuedByUser,
+                                onShowPortal = { showPortal = true },
                             )
                         }
 
@@ -790,7 +802,7 @@ private fun StoppedContent(
                 color = MandiRedText
             )
 
-            val desc = when (outcome.reason) {
+            val desc = outcome.message ?: when (outcome.reason) {
                 StopReason.FORM_CHANGED, StopReason.NOT_MAPPED ->
                     if (isEnglish) "eMandi form changed, please fill manually" else "ई-मंडी फ़ॉर्म बदल गया है, हाथ से भरें"
                 StopReason.TIMEOUT ->
@@ -798,7 +810,7 @@ private fun StoppedContent(
                 StopReason.READ_BACK ->
                     if (isEnglish) "Portal values differ" else "पोर्टल में अलग मान"
                 StopReason.PORTAL_ALERT ->
-                    outcome.message ?: if (isEnglish) "Portal alert" else "पोर्टल सूचना"
+                    if (isEnglish) "Portal alert" else "पोर्टल सूचना"
                 StopReason.LOAD_FAILED ->
                     if (isEnglish) "Page did not load" else "पेज नहीं खुला"
             }
@@ -813,22 +825,25 @@ private fun StoppedContent(
                 )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-            MandiPrimaryButton(
-                text = if (isEnglish) "Retry" else "फिर भरें",
-                onClick = onRetry,
-                fullWidth = true
-            )
-            MandiOutlinedButton(
-                text = if (isEnglish) "Edit sheet" else "शीट बदलें",
-                onClick = onEditSheet,
-                fullWidth = true
-            )
-            MandiOutlinedButton(
-                text = if (isEnglish) "Show portal" else "पोर्टल देखें",
-                onClick = onShowPortal,
-                fullWidth = true
-            )
+            // A void or khaate slip has nothing to retry.
+            if (outcome.reason != StopReason.NOT_MAPPED || outcome.message == null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                MandiPrimaryButton(
+                    text = if (isEnglish) "Retry" else "फिर भरें",
+                    onClick = onRetry,
+                    fullWidth = true
+                )
+                MandiOutlinedButton(
+                    text = if (isEnglish) "Edit sheet" else "शीट बदलें",
+                    onClick = onEditSheet,
+                    fullWidth = true
+                )
+                MandiOutlinedButton(
+                    text = if (isEnglish) "Show portal" else "पोर्टल देखें",
+                    onClick = onShowPortal,
+                    fullWidth = true
+                )
+            }
         }
     }
 }
@@ -837,6 +852,7 @@ private fun StoppedContent(
 private fun ExistingContent(
     record: SixRRecord,
     isEnglish: Boolean,
+    onCheckResult: () -> Unit,
     onBack: () -> Unit,
 ) {
     MandiCard(modifier = Modifier.fillMaxWidth()) {
@@ -862,6 +878,11 @@ private fun ExistingContent(
                         text = if (isEnglish) "Result not checked" else "नतीजा जांचना बाकी",
                         color = MandiAmberDark,
                         fontSize = 14.sp
+                    )
+                    MandiPrimaryButton(
+                        text = if (isEnglish) "Check result" else "नतीजा जांचें",
+                        onClick = onCheckResult,
+                        fullWidth = true
                     )
                 }
                 else -> {}
@@ -939,6 +960,124 @@ private fun NotSubmittedContent(message: String?, isEnglish: Boolean, onRetry: (
             MandiPrimaryButton(
                 text = if (isEnglish) "Fill again" else "फिर भरें",
                 onClick = onRetry,
+                fullWidth = true
+            )
+        }
+    }
+}
+
+@Composable
+private fun CheckResultContent(
+    state: SixRUiState.CheckResult,
+    isEnglish: Boolean,
+    onIssued: (String) -> Unit,
+    onCheckAgain: () -> Unit,
+    onNotIssued: () -> Unit,
+    onShowPortal: () -> Unit,
+) {
+    var picked by remember(state) { mutableStateOf<String?>(null) }
+    var typed by remember(state) { mutableStateOf("") }
+    var askNotIssued by remember(state) { mutableStateOf(false) }
+    val yes = if (isEnglish) "Yes" else "हाँ"
+    val no = if (isEnglish) "No" else "नहीं"
+    val thisIsIt = if (isEnglish) "This is it" else "यही है"
+
+    picked?.let { serial ->
+        ConfirmDialog(
+            title = if (isEnglish) "Is this the voucher?" else "क्या यही वाउचर है?",
+            lines = listOf("6R: $serial"),
+            yes = yes,
+            no = no,
+            onYes = { picked = null; onIssued(serial) },
+            onNo = { picked = null },
+        )
+    }
+    if (askNotIssued) {
+        ConfirmDialog(
+            title = if (isEnglish) "Not issued?" else "जारी नहीं हुआ?",
+            lines = listOf(
+                if (isEnglish) "Checked on the portal that no voucher exists?"
+                else "पोर्टल में देख लिया कि वाउचर नहीं बना?"
+            ),
+            yes = yes,
+            no = no,
+            onYes = { askNotIssued = false; onNotIssued() },
+            onNo = { askNotIssued = false },
+        )
+    }
+
+    MandiCard(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = if (isEnglish) "Result check" else "नतीजा जांच",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = MandiTextPrimary
+            )
+            Text(
+                "${state.record.cropName}, ${formatScaled(state.record.weightGrams, 5)} Qtl, " +
+                    "₹${formatScaled(state.record.ratePaisaPerQuintal, 2)}",
+                color = MandiTextSecondary
+            )
+            when (val result = state.result) {
+                is IssuedResult.Found -> {
+                    if (result.slips.isEmpty()) {
+                        Text(if (isEnglish) "No voucher found" else "कोई वाउचर नहीं मिला", color = MandiTextPrimary)
+                    }
+                    result.slips.forEach { slip ->
+                        MandiCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(slip.serial, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MandiTextPrimary)
+                                Text("${slip.crop}, ${slip.weight}, ${slip.rate}", color = MandiTextSecondary)
+                                if (slip.matches) {
+                                    Text(
+                                        if (isEnglish) "Matches" else "मेल खाता",
+                                        color = MandiGreenText,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                MandiOutlinedButton(text = thisIsIt, onClick = { picked = slip.serial }, fullWidth = true)
+                            }
+                        }
+                    }
+                }
+                IssuedResult.NotMapped -> {
+                    Text(
+                        if (isEnglish) "The list cannot be read yet, check it on the portal"
+                        else "सूची अपने आप नहीं पढ़ी जा सकती, पोर्टल में देखें",
+                        color = MandiTextPrimary
+                    )
+                    MandiFlatTextField(
+                        value = typed,
+                        onValueChange = { typed = it },
+                        label = if (isEnglish) "6R serial number" else "6R क्रमांक",
+                    )
+                    MandiOutlinedButton(
+                        text = thisIsIt,
+                        onClick = { picked = typed.trim() },
+                        enabled = typed.isNotBlank(),
+                        fullWidth = true
+                    )
+                }
+                IssuedResult.Failed -> Text(
+                    if (isEnglish) "The list did not load" else "सूची नहीं खुली",
+                    color = MandiRedText
+                )
+                IssuedResult.NeedLogin -> {} // shown as the login screen instead
+            }
+            MandiPrimaryButton(
+                text = if (isEnglish) "Check again" else "फिर जांचें",
+                onClick = onCheckAgain,
+                fullWidth = true
+            )
+            MandiOutlinedButton(
+                text = if (isEnglish) "Not issued" else "जारी नहीं हुआ",
+                onClick = { askNotIssued = true },
+                fullWidth = true
+            )
+            MandiOutlinedButton(
+                text = if (isEnglish) "Show portal" else "पोर्टल देखें",
+                onClick = onShowPortal,
                 fullWidth = true
             )
         }

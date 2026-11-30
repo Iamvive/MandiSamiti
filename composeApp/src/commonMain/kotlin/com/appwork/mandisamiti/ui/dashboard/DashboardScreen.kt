@@ -107,6 +107,8 @@ fun DashboardScreen(
     onPhoneNeeded: (onAdd: () -> Unit) -> Unit = {},
     needsLogin: Boolean = false,
     isEnglish: Boolean = false,
+    pendingSixRCount: Int = 0,
+    onOpenPendingSixR: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     if (uiState.isLoading) {
@@ -427,6 +429,22 @@ fun DashboardScreen(
                             color = MandiTextSecondary
                         )
                     }
+                }
+            }
+
+            item {
+                MandiCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onOpenPendingSixR,
+                    padding = 14.dp,
+                    spacing = 4.dp,
+                ) {
+                    Text(
+                        text = if (isEnglish) "Pending 6R: $pendingSixRCount" else "बाकी 6R: $pendingSixRCount",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MandiTextPrimary
+                    )
                 }
             }
 

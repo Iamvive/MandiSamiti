@@ -17,7 +17,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toLocalDateTime
 
 sealed interface SixRUiState {
     data object Loading : SixRUiState
@@ -36,6 +38,7 @@ sealed interface SixRUiState {
     data class Existing(val record: SixRRecord) : SixRUiState
     data class Done(val serial: String?, val dryRun: Boolean) : SixRUiState
     data class NotSubmitted(val message: String?) : SixRUiState
+    data class CheckResult(val record: SixRRecord, val result: IssuedResult) : SixRUiState
 }
 
 class SixRViewModel(
@@ -76,15 +79,15 @@ class SixRViewModel(
             shop = shopRepository.getShopProfileStream().first()
             records = sixR.stream(shopId).first()
             val existing = sixR.byId(sixRId(entryId, lotId))
+            existing?.let {
+                choices = SheetChoices(
+                    it.tradeMandi, it.sellerDetails, it.sellerMobile, it.district,
+                    it.cropCode, it.varietyCode, it.varietyName, it.gradeCode,
+                )
+            }
             if (existing != null && existing.status != SixRStatus.DRAFT) {
                 _state.value = SixRUiState.Existing(existing)
             } else {
-                existing?.let {
-                    choices = SheetChoices(
-                        it.tradeMandi, it.sellerDetails, it.sellerMobile, it.district,
-                        it.cropCode, it.varietyCode, it.varietyName, it.gradeCode,
-                    )
-                }
                 showSheet()
             }
         }
@@ -97,6 +100,16 @@ class SixRViewModel(
 
     private suspend fun showSheet() {
         val e = entry ?: return
+        if (e.isVoid || e.isKhaate) {
+            draft = null
+            _state.value = SixRUiState.Stopped(
+                FillOutcome.Stopped(
+                    StopReason.NOT_MAPPED,
+                    message = "रद्द या खाते पर्ची पर 6R नहीं / No 6R for a void or khaate slip",
+                )
+            )
+            return
+        }
         val lot = SixRLots.of(e).firstOrNull { it.id == lotId } ?: return
         val last = LastChoices.from(records, lot.cropName, e.farmerId)
         val cropCode = choices.cropCode ?: last.cropCode
@@ -147,7 +160,14 @@ class SixRViewModel(
             _state.value = SixRUiState.Working(FillStep.SESSION)
             val ok = machine.login(username, password, captcha)
             job = null
-            if (ok) fill() else _state.value = SixRUiState.Login(machine.loginCaptcha(), failed = true)
+            if (ok) retry() else _state.value = SixRUiState.Login(machine.loginCaptcha(), failed = true)
+        }
+    }
+
+    /** Continues what the login interrupted: the result check for a SENT row, else the fill. */
+    fun retry() {
+        scope.launch {
+            if (sixR.byId(sixRId(entryId, lotId))?.status == SixRStatus.SENT) checkResult() else fill()
         }
     }
 
@@ -201,7 +221,39 @@ class SixRViewModel(
         }
     }
 
-    fun checkResult() {}
+    fun checkResult() {
+        if (job?.isActive == true) return
+        job = scope.launch {
+            val record = sixR.byId(sixRId(entryId, lotId)) ?: return@launch
+            if (record.status != SixRStatus.SENT) return@launch
+            _state.value = SixRUiState.Working(FillStep.SESSION)
+            val day = Instant.fromEpochMilliseconds(record.sentAt ?: record.updatedAt)
+                .toLocalDateTime(SIXR_TIME_ZONE).date
+            val used = sixR.stream(shopId).first().mapNotNull { it.serialNumber }.toSet()
+            _state.value = when (val result = machine.findIssued(record, day, used)) {
+                IssuedResult.NeedLogin -> SixRUiState.Login(machine.loginCaptcha(), failed = false)
+                else -> SixRUiState.CheckResult(record, result)
+            }
+        }
+    }
+
+    fun markIssuedByUser(serial: String) {
+        scope.launch {
+            val id = sixRId(entryId, lotId)
+            if (serial.isBlank() || sixR.byId(id)?.status != SixRStatus.SENT) return@launch
+            sixR.markIssued(id, serial.trim())
+            _state.value = SixRUiState.Done(serial.trim(), dryRun = false)
+        }
+    }
+
+    fun markNotIssuedByUser() {
+        scope.launch {
+            val id = sixRId(entryId, lotId)
+            if (sixR.byId(id)?.status != SixRStatus.SENT) return@launch
+            sixR.returnToDraft(id)
+            showSheet()
+        }
+    }
 
     fun backToSheet() {
         if (_submitting.value) return

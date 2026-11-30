@@ -71,6 +71,15 @@ sealed interface SubmitOutcome {
     data object Unknown : SubmitOutcome
 }
 
+data class IssuedSlip(val serial: String, val crop: String, val weight: String, val rate: String, val matches: Boolean)
+
+sealed interface IssuedResult {
+    data object NeedLogin : IssuedResult
+    data object NotMapped : IssuedResult
+    data object Failed : IssuedResult
+    data class Found(val slips: List<IssuedSlip>) : IssuedResult
+}
+
 private class Stop(val outcome: FillOutcome) : Exception()
 
 class FillStateMachine(
@@ -143,7 +152,7 @@ class FillStateMachine(
     private suspend fun step(key: String, draft: Form6Draft) {
         when (key) {
             "tradeMandi" -> { onProgress(FillStep.SELLER); put(f.tradeMandi, draft.tradeMandi) }
-            "date" -> put(f.date, portalDate(draft))
+            "date" -> put(f.date, portalDate(draft.dateOfIssue))
             "sellerDetails" -> put(f.sellerDetails, draft.sellerDetails)
             "sellerMobile" -> put(f.sellerMobile, draft.sellerMobile)
             "traderType" -> put(f.traderType, TRADER_TYPE_VYAPARI)
@@ -175,7 +184,7 @@ class FillStateMachine(
         }
     }
 
-    private fun portalDate(draft: Form6Draft): String = with(draft.dateOfIssue) {
+    private fun portalDate(date: LocalDate): String = with(date) {
         "${dayOfMonth.toString().padStart(2, '0')}/${monthNumber.toString().padStart(2, '0')}/$year"
     }
 
@@ -200,7 +209,7 @@ class FillStateMachine(
     /** Names of the controls whose page value differs from the draft. */
     suspend fun mismatches(draft: Form6Draft): List<String> {
         val expectedText = mapOf(
-            f.tradeMandi to draft.tradeMandi, f.date to portalDate(draft),
+            f.tradeMandi to draft.tradeMandi, f.date to portalDate(draft.dateOfIssue),
             f.sellerDetails to draft.sellerDetails, f.sellerMobile to draft.sellerMobile,
             f.traderType to TRADER_TYPE_VYAPARI, f.crop to draft.cropCode,
             f.variety to draft.varietyCode, f.grade to draft.gradeCode,
@@ -284,6 +293,48 @@ class FillStateMachine(
             waited += POLL_MS
         }
         return SubmitOutcome.Unknown
+    }
+
+    /** Read only. Lists the vouchers of the sent day that no other row has claimed, matching ones first. */
+    suspend fun findIssued(record: SixRRecord, date: LocalDate, usedSerials: Set<String>): IssuedResult {
+        if (!map.isIssuedMapped) return IssuedResult.NotMapped
+        val m = map.issued
+        return try {
+            page.takeAlert()
+            if (!page.open(map.issuedPath)) return IssuedResult.Failed
+            if (!page.currentPath().equals(map.issuedPath, ignoreCase = true)) return IssuedResult.NeedLogin
+            val day = portalDate(date)
+            put(m.fromDate, day)
+            put(m.toDate, day)
+            if (!page.click(m.search, listOf(map.confirm.save, map.confirm.yes).filter { it.isNotBlank() })) {
+                return IssuedResult.Failed
+            }
+            // The list reloads in place: take it once it has stayed the same for two seconds.
+            var rows = emptyList<List<String>>()
+            var same = 0
+            waitUntil("issued list") {
+                val now = page.rows(m.rows)
+                same = if (now.isNotEmpty() && now == rows) same + 1 else 0
+                rows = now
+                same >= 8
+            }
+            val width = maxOf(m.serialColumn, m.cropColumn, m.weightColumn, m.rateColumn) + 1
+            IssuedResult.Found(
+                rows.filter { it.size >= width }
+                    .map { r ->
+                        IssuedSlip(
+                            serial = r[m.serialColumn], crop = r[m.cropColumn],
+                            weight = r[m.weightColumn], rate = r[m.rateColumn],
+                            matches = parseScaled(r[m.weightColumn], 5) == record.weightGrams &&
+                                parseScaled(r[m.rateColumn], 2) == record.ratePaisaPerQuintal,
+                        )
+                    }
+                    .filter { it.serial.isNotBlank() && it.serial !in usedSerials }
+                    .sortedByDescending { it.matches }
+            )
+        } catch (_: Stop) {
+            IssuedResult.Failed
+        }
     }
 
     /** The captcha image for the native login form. null when login is not mapped or the page lacks it. */
