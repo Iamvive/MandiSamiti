@@ -11,4 +11,6 @@ interface MandiSyncApiClient {
     suspend fun pullSync(afterSeq: Long = 0L, limit: Int = 500): Result<SyncPullResponseDto>
     suspend fun pushEvents(request: AnalyticsEventsPushRequestDto): Result<AnalyticsEventsPushResponseDto> =
         Result.failure(UnsupportedOperationException("pushEvents not implemented"))
+    suspend fun getFieldMap(): Result<String> =
+        Result.failure(UnsupportedOperationException("getFieldMap not implemented"))
 }

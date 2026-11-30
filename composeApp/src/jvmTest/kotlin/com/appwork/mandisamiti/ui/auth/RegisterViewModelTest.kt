@@ -303,6 +303,9 @@ class RegisterViewModelTest {
         }
         f.vm.onPhoneNumberChanged("9123456789")
         assertEquals("9123456789", f.vm.uiState.value.phoneNumber)
+        // an extra keystroke must not eat the 91 of a real mobile number
+        f.vm.onPhoneNumberChanged("91234567890")
+        assertEquals("9123456789", f.vm.uiState.value.phoneNumber)
     }
 
     @Test fun phone_startingWithFive_rejected() = phoneCase("5837123456")

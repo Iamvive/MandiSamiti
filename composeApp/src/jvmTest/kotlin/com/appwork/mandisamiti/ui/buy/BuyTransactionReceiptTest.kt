@@ -7,6 +7,8 @@ import com.appwork.mandisamiti.domain.model.ShopProfile
 import com.appwork.mandisamiti.domain.model.receiptDateShort
 import com.appwork.mandisamiti.domain.model.receiptDateTime
 import com.appwork.mandisamiti.ui.slip.ReceiptHtmlRenderer
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -224,9 +226,12 @@ class BuyTransactionReceiptTest {
         assertFalse(text.contains("कुल खर्चा"), "WhatsApp buy share has no charge lines")
         assertFalse(text.contains("कमीशन कटौती"), "WhatsApp buy share has no charge lines")
 
-        val oneLot = buildFarmerSlipText(entry, "राम लाल", listOf(lot1))
+        val single = singleLotEntry(lot1)
+        val oneLot = buildFarmerSlipText(single, "राम लाल", listOf(lot1))
         assertFalse(oneLot.contains("माल की कीमत"), "One lot must render like today")
-        assertTrue(oneLot.contains("कुल राशि:"))
+        assertTrue(oneLot.contains("कुल राशि: ₹54,096"))
+        assertTrue(oneLot.contains(first))
+        assertFalse(oneLot.contains(second))
 
         val html = ReceiptHtmlRenderer.renderBuyReceiptHtml(entry, printShop(), "राम लाल", lots)
         assertTrue(html.contains(first))
@@ -244,8 +249,70 @@ class BuyTransactionReceiptTest {
             MandiMathEngine.paisaToRupeesString(lot1.grossPaisa + lot2.grossPaisa),
         )
 
-        val oneLotHtml = ReceiptHtmlRenderer.renderBuyReceiptHtml(entry, printShop(), "राम लाल", listOf(lot1))
+        val oneLotHtml = ReceiptHtmlRenderer.renderBuyReceiptHtml(single, printShop(), "राम लाल", listOf(lot1))
         assertFalse(oneLotHtml.contains("माल की कीमत"))
+        assertTrue(oneLotHtml.contains(first))
+        assertFalse(oneLotHtml.contains(second))
+
+        val remarks = "गाँव: DATA: देखो | DATA: ${Json.encodeToString(lots)}"
+        val fromRemarks = entry.copy(remarks = remarks)
+        val parsed = extractLots(fromRemarks)
+        assertEquals(lots, parsed)
+        val parsedText = buildFarmerSlipText(fromRemarks, "राम लाल", parsed)
+        assertTrue(parsedText.contains("रकम: ₹54,096"))
+        assertTrue(parsedText.contains("रकम: ₹58,765"))
+        assertTrue(parsedText.contains(goodsLine))
+        assertFalse(parsedText.contains("कुल राशि"))
+        assertTrue(parsedText.contains("*पर्ची राशि: ₹1,11,560*"))
+        val parsedHtml = buyReceiptPrintHtml(
+            entry = fromRemarks,
+            farmerName = "राम लाल",
+            lots = parsed,
+            payments = emptyList(),
+            shopName = "श्री गणेश ट्रेडिंग",
+            mandiName = "मथुरा",
+            shopAddress = null,
+            shopGstin = null,
+            shopLicenceNo = null,
+            shopPhone = "9876500011",
+            partyPhone = null,
+        )
+        assertTrue(parsedHtml.contains("माल की कीमत"))
+        assertTrue(parsedHtml.contains("₹1,12,861"))
+        assertTrue(parsedHtml.contains("₹1,11,560"))
+    }
+
+    @Test
+    fun lotSumMismatchFallsBackToOneLineOnShareAndPrint() {
+        val lot1 = BuyCropLot.create(
+            cropName = "गेहूं",
+            bags = 21,
+            weightPerBagGrams = 49_000L,
+            extraWeightGrams = 42_000L,
+            ratePaisaPerQuintal = 505_100L,
+            id = "lot-1",
+        )
+        val lot2 = BuyCropLot.create(
+            cropName = "गेहूं",
+            bags = 29,
+            weightPerBagGrams = 49_000L,
+            extraWeightGrams = 5_000L,
+            ratePaisaPerQuintal = 412_100L,
+            id = "lot-2",
+        )
+        val entry = customerMultiLotEntry(lot1, lot2).copy(
+            grossPaisa = lot1.grossPaisa + lot2.grossPaisa + 100L,
+            remarks = "DATA: ${Json.encodeToString(listOf(lot1, lot2))}",
+        )
+        assertEquals(emptyList(), extractLots(entry))
+        val text = buildFarmerSlipText(entry, "राम लाल", listOf(lot1, lot2))
+        assertFalse(text.contains("माल की कीमत"))
+        assertTrue(text.contains("कुल राशि:"))
+        assertFalse(text.contains("₹54,096"))
+        val html = ReceiptHtmlRenderer.renderBuyReceiptHtml(entry, printShop(), "राम लाल", listOf(lot1, lot2))
+        assertFalse(html.contains("माल की कीमत"))
+        assertFalse(html.contains("₹54,096"))
+        assertTrue(html.contains("₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}"))
     }
 
     @Test
@@ -364,6 +431,30 @@ class BuyTransactionReceiptTest {
         commissionPaisa = 79_100L,
         labourPaisa = 51_000L,
         netPayablePaisa = 11_156_000L,
+        paidPaisa = 0L,
+        revision = 1L,
+        createdAt = 1730454600000L,
+        updatedAt = 1730454600000L,
+    )
+
+    private fun singleLotEntry(lot: BuyCropLot) = BuyEntry(
+        id = "buy_customer_one_lot",
+        shopId = "shop_1",
+        farmerId = "farmer_1",
+        commodityId = lot.cropName,
+        entryDate = 1730454600000L,
+        bagsCount = lot.bags,
+        weightPerBagGrams = lot.weightPerBagGrams,
+        extraWeightGrams = lot.extraWeightGrams,
+        totalWeightGrams = lot.totalWeightGrams,
+        ratePaisaPerQuintal = lot.ratePaisaPerQuintal,
+        commissionBps = 0L,
+        labourPerBagPaisa = 0L,
+        advancePaidPaisa = 0L,
+        grossPaisa = lot.grossPaisa,
+        commissionPaisa = 0L,
+        labourPaisa = 0L,
+        netPayablePaisa = lot.grossPaisa,
         paidPaisa = 0L,
         revision = 1L,
         createdAt = 1730454600000L,

@@ -14,7 +14,7 @@ import kotlinx.datetime.Clock
 
 /**
  * Pasted numbers become the 10-digit local form.
- * Devanagari ०-९ and fullwidth ０-９ map to ASCII. A leading 91 is dropped only when more than 10 digits remain.
+ * Devanagari ०-९ and fullwidth ０-９ map to ASCII. A leading 91 is dropped only from a 12-digit number, so a mobile that starts with 91 survives an extra digit.
  */
 internal fun normalizePhoneDigits(raw: String): String {
     val digits = buildString(raw.length) {
@@ -26,7 +26,7 @@ internal fun normalizePhoneDigits(raw: String): String {
             }
         }
     }
-    val local = if (digits.length > 10 && digits.startsWith("91")) digits.drop(2) else digits
+    val local = if (digits.length == 12 && digits.startsWith("91")) digits.drop(2) else digits
     return local.take(10)
 }
 
