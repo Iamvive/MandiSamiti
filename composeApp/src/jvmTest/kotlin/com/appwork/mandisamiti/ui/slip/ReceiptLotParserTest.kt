@@ -62,8 +62,9 @@ class ReceiptLotParserTest {
         )
         val labJson = Json.encodeToString(listOf(lab))
         assertFalse(labJson.contains("\"bags\""))
-        assertEquals(emptyList(), ReceiptLotParser.buyLots("DATA: $labJson", lab.grossPaisa))
-        assertTrue(ReceiptLotParser.readBuy("DATA: $labJson", lab.grossPaisa).dropped)
+        val read = ReceiptLotParser.readBuy("DATA: $labJson", lab.grossPaisa, lab.totalWeightGrams)
+        assertFalse(read.dropped)
+        assertEquals(listOf(lab), read.lots)
     }
 
     @Test

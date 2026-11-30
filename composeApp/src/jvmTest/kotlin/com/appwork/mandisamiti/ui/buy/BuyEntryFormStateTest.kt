@@ -145,26 +145,64 @@ class BuyEntryFormStateTest {
     }
 
     @Test
-    fun tamperedRemarksDoNotChangeGrossNetOrBagsOnSave() {
+    fun tamperedMultiLotSaveIsANoOpUntilLotsAreEdited() {
         val form = BuyEntryFormState().apply {
             farmerName = "राधे श्याम"
             phone = "9876543210"
             village = "खेड़ा"
-            bags = "10"
-            weightPerBagKg = "50"
-            ratePerQuintal = "2500"
             commissionPercent = "0"
             labourPerBag = "0"
+            lots[0].bags = "10"
+            lots[0].weightPerBagKg = "50"
+            lots[0].ratePerQuintal = "2500"
+            addLot("गेहूं")
+            lots[1].bags = "8"
+            lots[1].weightPerBagKg = "40"
+            lots[1].ratePerQuintal = "2000"
         }
         val entry = form.toBuyEntry(shopId = "shop-123")
         val tampered = entry.copy(remarks = "गाँव: खेड़ा | DATA: [{}]")
         val restored = BuyEntryFormState().apply { populateFrom(tampered) }
         assertEquals(1, restored.lots.size)
-        assertEquals("10", restored.bags)
-        val saved = restored.toBuyEntry(shopId = "shop-123", existingId = entry.id, existingEntry = entry)
-        assertEquals(entry.grossPaisa, saved.grossPaisa)
-        assertEquals(entry.netPayablePaisa, saved.netPayablePaisa)
-        assertEquals(entry.bagsCount, saved.bagsCount)
+        assertFalse(restored.hasUnsavedChanges(tampered))
+        val saved = restored.toBuyEntry(shopId = "shop-123", existingId = entry.id, existingEntry = tampered)
+        assertEquals(tampered.grossPaisa, saved.grossPaisa)
+        assertEquals(tampered.netPayablePaisa, saved.netPayablePaisa)
+        assertEquals(tampered.bagsCount, saved.bagsCount)
+        assertEquals(tampered.totalWeightGrams, saved.totalWeightGrams)
+        assertEquals(tampered.remarks, saved.remarks)
+
+        restored.lots[0].bags = "1"
+        assertTrue(restored.hasUnsavedChanges(tampered))
+    }
+
+    @Test
+    fun labSlipRoundTripsWithoutDroppingLabMode() {
+        val form = BuyEntryFormState().apply {
+            farmerName = "राम लाल"
+            phone = "9876543210"
+            village = "राया"
+            commissionPercent = "0"
+            labourPerBag = "0"
+            lots[0].labMode = true
+            lots[0].labValueQuintals = "10"
+            lots[0].baseValueQuintals = "1"
+            lots[0].ratePerQuintal = "2000"
+        }
+        val entry = form.toBuyEntry(shopId = "shop-1")
+        val restored = BuyEntryFormState().apply { populateFrom(entry) }
+        assertTrue(restored.lots.single().labMode)
+        assertEquals("10", restored.lots.single().labValueQuintals)
+        assertEquals("1", restored.lots.single().baseValueQuintals)
+        assertFalse(restored.hasUnsavedChanges(entry))
+        val saved = restored.toBuyEntry(shopId = "shop-1", existingId = entry.id, existingEntry = entry)
+        assertEquals(
+            entry.copy(updatedAt = 0L, revision = 0L),
+            saved.copy(updatedAt = 0L, revision = 0L),
+        )
+        val lots = ReceiptLotParser.readBuy(saved.remarks, saved.grossPaisa, saved.totalWeightGrams).lots
+        assertTrue(lots.single().labValueGrams > 0L && lots.single().baseValueGrams > 0L)
+        assertEquals(0L, saved.bagsCount)
     }
 
     @Test

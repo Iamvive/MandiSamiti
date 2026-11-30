@@ -1771,3 +1771,10 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - When print or share drops lot lines, the slip shows `विवरण उपलब्ध नहीं` and no amount on that line.
 - composeApp `jvmTest` sets `forkEvery = 1`, so `DayClosingSheetTest` and `DrawerLayoutTest` do not share a JVM with the suite.
 - Evidence: `./gradlew jvmTest` exit 0. 861 tests, 0 failures (composeApp 506, core-domain 132, core-data 210, core-database 13). No Redmi `d93c743` check. No `FEATURES.json` change.
+
+## 2026-11-30, Grok 4.7 (Cursor cloud): lab slips and unparsed multi-lot saves
+
+- A lab slip (lab value and base value both above 0) matches `BuyCropLot.create`: weight is the lab weight, bags may be 0, and gross is the whole-rupee amount. Opening and saving it with no edits keeps lab mode and the same entry.
+- When remarks lots fail validation, the form still shows one flat line, but gross, net, bags, weight, and the original remarks stay as loaded until a lot field changes. That untouched state is not an unsaved change. A valid sell `DATA` suffix still splits stock by crop.
+- Not in this change: crop name is still outside the lot consistency check, so stock can mis-group a lot whose crop name was edited in the JSON.
+- Evidence: `./gradlew jvmTest` exit 0. 863 tests, 0 failures (composeApp 508, core-domain 132, core-data 210, core-database 13). No Redmi check. No `FEATURES.json` change.

@@ -260,6 +260,10 @@ class SellEntryFormState(
         SellLotItemState(initialCropName = "गेहूं", initialWeightPerBagKg = "50")
     )
 
+    /** Set when remarks lots failed validation. Cleared once a lot field changes. */
+    private var unparsedLedger: SellEntry? = null
+    private var unparsedLotFingerprint: List<String>? = null
+
     fun setParty(newParty: SellPartyKind) {
         // Move to the new party's default rate, unless the owner typed a custom one.
         if (newParty != partyKind && commissionPercent == defaultCommissionFor(partyKind)) {
@@ -531,6 +535,35 @@ class SellEntryFormState(
             updatedAt = now,
             revision = 1L,
             isKhaate = isKhaate,
+        ).let { built -> if (ledgerLotsUntouched()) keepUnparsedLedger(built) else built }
+    }
+
+    private fun lotFingerprint(): List<String> = lots.map { lot ->
+        listOf(lot.cropName, lot.bags, lot.weightPerBagKg, lot.extraWeightKg, lot.ratePerQuintal).joinToString("\u0000")
+    }
+
+    private fun ledgerLotsUntouched(): Boolean {
+        val fingerprint = unparsedLotFingerprint ?: return false
+        return unparsedLedger != null && fingerprint == lotFingerprint()
+    }
+
+    /** The flat fallback lot is only for display. Saving keeps the ledger line until a lot field changes. */
+    private fun keepUnparsedLedger(built: SellEntry): SellEntry {
+        val ledger = unparsedLedger ?: return built
+        return built.copy(
+            commodityId = ledger.commodityId,
+            bagsCount = ledger.bagsCount,
+            weightPerBagGrams = ledger.weightPerBagGrams,
+            totalWeightGrams = ledger.totalWeightGrams,
+            ratePaisaPerQuintal = ledger.ratePaisaPerQuintal,
+            grossPaisa = ledger.grossPaisa,
+            aratPaisa = ledger.aratPaisa,
+            mandiShulkPaisa = ledger.mandiShulkPaisa,
+            tulakPaisa = ledger.tulakPaisa,
+            totalReceivablePaisa = ledger.totalReceivablePaisa,
+            receivedPaisa = ledger.receivedPaisa,
+            balanceDuePaisa = ledger.balanceDuePaisa,
+            remarks = ledger.remarks,
         )
     }
 
@@ -571,6 +604,8 @@ class SellEntryFormState(
         val savedLots = ReceiptLotParser.readSell(rem, entry.grossPaisa, entry.totalWeightGrams).lots
 
         if (savedLots.isNotEmpty()) {
+            unparsedLedger = null
+            unparsedLotFingerprint = null
             savedLots.forEach { lot ->
                 lots.add(
                     SellLotItemState(
@@ -592,6 +627,8 @@ class SellEntryFormState(
                     initialRatePerQuintal = if (entry.ratePaisaPerQuintal > 0) MandiMathEngine.paisaToInputString(entry.ratePaisaPerQuintal) else "",
                 )
             )
+            unparsedLedger = entry
+            unparsedLotFingerprint = lotFingerprint()
         }
     }
 
@@ -617,9 +654,10 @@ class SellEntryFormState(
                 invoiceDate.isNotBlank() ||
                 lots.any { it.bags.isNotBlank() || it.ratePerQuintal.isNotBlank() || (it.weightPerBagKg.isNotBlank() && it.weightPerBagKg != "50") || it.extraWeightKg.isNotBlank() || it.cropName != "गेहूं" }
         }
-        return buyerName != originalEntry.buyerId ||
-            phone != (originalEntry.vehicleNumber ?: "") ||
-            aggregatePreview().grossPaisa != originalEntry.grossPaisa
+        val headerChanged = buyerName != originalEntry.buyerId ||
+            phone != (originalEntry.vehicleNumber ?: "")
+        if (ledgerLotsUntouched()) return headerChanged
+        return headerChanged || aggregatePreview().grossPaisa != originalEntry.grossPaisa
     }
 }
 

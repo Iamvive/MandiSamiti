@@ -217,15 +217,36 @@ internal object ReceiptLotParser {
     }
 }
 
-internal fun buyFiguresMatch(lot: BuyCropLot): Boolean = lotFiguresMatch(
-    bags = lot.bags,
-    weightPerBagGrams = lot.weightPerBagGrams,
-    extraWeightGrams = lot.extraWeightGrams,
-    totalWeightGrams = lot.totalWeightGrams,
-    ratePaisaPerQuintal = lot.ratePaisaPerQuintal,
-    grossPaisa = lot.grossPaisa,
-    wholeRupeeGross = true,
-)
+internal fun buyFiguresMatch(lot: BuyCropLot): Boolean {
+    if (lot.labValueGrams > 0L && lot.baseValueGrams > 0L) return labFiguresMatch(lot)
+    if (lot.labValueGrams < 0L || lot.baseValueGrams < 0L) return false
+    return lotFiguresMatch(
+        bags = lot.bags,
+        weightPerBagGrams = lot.weightPerBagGrams,
+        extraWeightGrams = lot.extraWeightGrams,
+        totalWeightGrams = lot.totalWeightGrams,
+        ratePaisaPerQuintal = lot.ratePaisaPerQuintal,
+        grossPaisa = lot.grossPaisa,
+        wholeRupeeGross = true,
+    )
+}
+
+/** Lab weight is `(lab / base) * base`, which [BuyCropLot.create] writes as `lab * base / base`. Bags may be 0. */
+private fun labFiguresMatch(lot: BuyCropLot): Boolean {
+    if (lot.bags < 0L || lot.weightPerBagGrams < 0L || lot.extraWeightGrams < 0L) return false
+    if (lot.ratePaisaPerQuintal <= 0L || lot.grossPaisa <= 0L) return false
+    val weight = labWeightGrams(lot.labValueGrams, lot.baseValueGrams) ?: return false
+    if (weight != lot.totalWeightGrams) return false
+    val exact = MandiMathEngine.grossAmountPaisa(weight, lot.ratePaisaPerQuintal)
+    return lot.grossPaisa == (exact / 100L) * 100L
+}
+
+private fun labWeightGrams(labValueGrams: Long, baseValueGrams: Long): Long? {
+    if (labValueGrams <= 0L || baseValueGrams <= 0L) return null
+    if (labValueGrams > Long.MAX_VALUE / baseValueGrams) return null
+    val weight = labValueGrams * baseValueGrams / baseValueGrams
+    return weight.takeIf { it > 0L }
+}
 
 internal fun sellFiguresMatch(lot: SellCropLot): Boolean = lotFiguresMatch(
     bags = lot.bags,

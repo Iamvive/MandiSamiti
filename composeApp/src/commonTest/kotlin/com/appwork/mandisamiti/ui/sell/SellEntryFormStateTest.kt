@@ -14,23 +14,33 @@ import kotlin.test.assertTrue
 class SellEntryFormStateTest {
 
     @Test
-    fun tamperedRemarksDoNotChangeGrossNetOrBagsOnSave() {
+    fun tamperedMultiLotSaveIsANoOpUntilLotsAreEdited() {
         val form = SellEntryFormState().apply {
             buyerName = "सुरेश"
             phone = "9876543210"
+            lots[0].cropName = "गेहूं"
             lots[0].bags = "10"
             lots[0].weightPerBagKg = "50"
             lots[0].ratePerQuintal = "2000"
+            addLot("सरसों")
+            lots[1].bags = "4"
+            lots[1].weightPerBagKg = "40"
+            lots[1].ratePerQuintal = "3000"
         }
         val entry = form.toSellEntry(shopId = "shop-1")
         val tampered = entry.copy(remarks = "DATA: [{}]")
         val restored = SellEntryFormState().apply { populateFrom(tampered) }
         assertEquals(1, restored.lots.size)
-        assertEquals("10", restored.lots[0].bags)
+        assertFalse(restored.hasUnsavedChanges(tampered))
         val saved = restored.toSellEntry(shopId = "shop-1", existingId = entry.id)
-        assertEquals(entry.grossPaisa, saved.grossPaisa)
-        assertEquals(entry.totalReceivablePaisa, saved.totalReceivablePaisa)
-        assertEquals(entry.bagsCount, saved.bagsCount)
+        assertEquals(tampered.grossPaisa, saved.grossPaisa)
+        assertEquals(tampered.totalReceivablePaisa, saved.totalReceivablePaisa)
+        assertEquals(tampered.bagsCount, saved.bagsCount)
+        assertEquals(tampered.totalWeightGrams, saved.totalWeightGrams)
+        assertEquals(tampered.remarks, saved.remarks)
+
+        restored.lots[0].bags = "1"
+        assertTrue(restored.hasUnsavedChanges(tampered))
     }
 
     @Test
