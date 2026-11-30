@@ -6,7 +6,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
-| 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/otp-s1-contract-a5dd` off `feature/otp-login`: OTP login slice S1. Contract `docs/auth-otp-contract.md`, migration `0003_auth_otp`, `OTP_MODE` default `off`. Backend pytest 198 passed. New OTP routes return 501 until S2/S4. No Redmi check. |
+| 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/otp-s1-contract-a5dd`: Goat CTO trust and rate-limit rulings folded into the S1 contract and `0003_auth_otp`. `legacy_reset` revokes every token and clears device trust. Daily OTP cap default 500. |
 | 2026-11-30 18:14 IST | Cursor cloud (Grok 4.7) | Branch `cursor/otp-whatsapp-review-fixes-a70e`: Caddy 256KB cap scoped to `/api/v1/webhooks/*`. The rest of the site is 10MB. App webhook cap stays 256KB. |
 | 2026-11-30 18:07 IST | Cursor cloud (Grok 4.7) | Branch `cursor/otp-whatsapp-review-fixes-a70e` off `feature/otp-login`: webhook body cap, staging refuses a fake sender at startup, stricter phone and code checks. Backend pytest 259 passed on Python 3.12 and 3.11. |
 | 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/receipt-lots-phone-revised-a7b0`: multi-lot माल की कीमत on buy print and WhatsApp, sell lots decoded from remarks, revised mark only when revision > 1, shop phone on printed bills. `./gradlew jvmTest` exit 0. No Redmi check. |
@@ -35,7 +35,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
-| `cursor/otp-s1-contract-a5dd` | [#69](https://github.com/Iamvive/MandiSamiti/pull/69) | Cursor cloud (Grok 4.7) | OTP login S1: frozen contract, migration `0003_auth_otp`, `OTP_MODE=off`. Pytest 198 passed. Base is `feature/otp-login`. Stubs return 501. No device check. |
+| `cursor/otp-s1-contract-a5dd` | [#69](https://github.com/Iamvive/MandiSamiti/pull/69) | Cursor cloud (Grok 4.7) | OTP login S1 plus the trust and rate-limit rulings. Migration `0003_auth_otp` includes `last_login_at` and `mpin_fail_count`. Base is `feature/otp-login` at `267d9f5`. No device check. |
 | `cursor/otp-whatsapp-review-fixes-a70e` | [#70](https://github.com/Iamvive/MandiSamiti/pull/70) | Cursor cloud (Grok 4.7) | Squash-merged into `feature/otp-login` (`267d9f5`). Caddy 256KB is only `/api/v1/webhooks/*`; the rest of the site is 10MB. Fake sender refused at startup on staging and prod. |
 | `cursor/otp-whatsapp-sender-a70e` | [#66](https://github.com/Iamvive/MandiSamiti/pull/66) | Cursor cloud (Grok 4.7) | Squash-merged into `feature/otp-login` (`ea3decc`). |
 | `cursor/receipt-lots-phone-revised-a7b0` | [#65](https://github.com/Iamvive/MandiSamiti/pull/65) | Cursor cloud (Grok 4.7) | Merged to main. Buy print/WhatsApp `माल की कीमत` for multi-lot parchis. Multi-lot WhatsApp drops the duplicate `कुल राशि` line. Sell lots from remarks, first-save advance not `संशोधित`, shop phone on printed bills. |

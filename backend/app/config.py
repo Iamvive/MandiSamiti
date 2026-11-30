@@ -2,7 +2,7 @@ import logging
 import re
 import secrets
 from typing import List, Literal
-from pydantic import field_validator, model_validator
+from pydantic import ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
@@ -35,6 +35,21 @@ def _is_unset_or_placeholder(value: str) -> bool:
     if not text:
         return True
     return any(text.startswith(prefix) for prefix in _PLACEHOLDER_PREFIXES)
+
+# Rate limits and trust windows that must stay on in prod and staging.
+DEPLOYED_NONZERO_SETTINGS = (
+    "OTP_RESEND_COOLDOWN_SECONDS",
+    "OTP_MAX_ATTEMPTS",
+    "OTP_SENDS_PER_PHONE_15MIN",
+    "OTP_SENDS_PER_PHONE_HOUR",
+    "OTP_SENDS_PER_PHONE_DAY",
+    "OTP_SENDS_PER_DEVICE_HOUR",
+    "OTP_SENDS_PER_DEVICE_DAY",
+    "OTP_SENDS_PER_IP_HOUR",
+    "OTP_GLOBAL_DAILY_CAP",
+    "DEVICE_TRUST_DAYS",
+    "DEVICE_MPIN_FAILS_BEFORE_OTP",
+)
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "MandiSamiti Backend API"
@@ -77,8 +92,21 @@ class Settings(BaseSettings):
     TRUSTED_PROXY_IPS: str = "127.0.0.1,::1"
     # auth_events retention. The purge job is a later slice.
     AUTH_EVENT_RETENTION_DAYS: int = 180
-    # 0 means no global daily OTP cap until ops sets one.
-    OTP_GLOBAL_DAILY_CAP: int = 0
+    # Send caps. Defaults are on. Prod and staging reject 0.
+    OTP_RESEND_COOLDOWN_SECONDS: int = 60
+    OTP_MAX_ATTEMPTS: int = 5
+    OTP_SENDS_PER_PHONE_15MIN: int = 3
+    OTP_SENDS_PER_PHONE_HOUR: int = 5
+    OTP_SENDS_PER_PHONE_DAY: int = 10
+    OTP_SENDS_PER_DEVICE_HOUR: int = 5
+    OTP_SENDS_PER_DEVICE_DAY: int = 10
+    OTP_SENDS_PER_IP_HOUR: int = 30
+    # placeholder pending owner decision
+    OTP_GLOBAL_DAILY_CAP: int = 500
+    # Days after last_login_at before a device must do OTP and MPIN again.
+    DEVICE_TRUST_DAYS: int = 180
+    # Wrong MPINs on one device before otp_required_at is set.
+    DEVICE_MPIN_FAILS_BEFORE_OTP: int = 5
 
     # WhatsApp Cloud API. Not wired to login. Values come from the environment.
     # Empty is not a fake sender. Dev opts in with fake or console. Deployed envs refuse those.
@@ -130,11 +158,11 @@ class Settings(BaseSettings):
             raise ValueError("AUTH_EVENT_RETENTION_DAYS must be at least 1")
         return value
 
-    @field_validator("OTP_GLOBAL_DAILY_CAP")
+    @field_validator(*DEPLOYED_NONZERO_SETTINGS)
     @classmethod
-    def _daily_cap(cls, value: int) -> int:
-        if value < 0:
-            raise ValueError("OTP_GLOBAL_DAILY_CAP must be 0 or greater")
+    def _non_negative_limit(cls, value: int, info: ValidationInfo) -> int:
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"{info.field_name} must be 0 or greater")
         return value
 
     def trusted_proxy_ips(self) -> set[str]:
@@ -157,6 +185,12 @@ class Settings(BaseSettings):
                 f"{MIN_PROD_SECRET_LEN} chars; refusing to start with APP_ENV={self.APP_ENV}. "
                 "Set a random key, e.g. `openssl rand -hex 32`."
             )
+        for name in DEPLOYED_NONZERO_SETTINGS:
+            if getattr(self, name) < 1:
+                raise ValueError(
+                    f"{name} must be at least 1 when APP_ENV={self.APP_ENV}. "
+                    "0 is not a deployed setting."
+                )
         if self.OTP_STATIC_ENABLED:
             logger.warning(
                 f"!!! OTP_STATIC_ENABLED=true in APP_ENV={self.APP_ENV}: every phone accepts the static OTP code. "

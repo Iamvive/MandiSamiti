@@ -16,5 +16,6 @@ class RefreshToken(Base):
     # Tokens from one login share a family. Reuse revokes the whole family. Null means a family of one.
     family_id = Column(String, nullable=True, index=True)
     last_used_at = Column(BigInteger, nullable=True)  # ms
-    # rotated, logout, reuse, forgot_mpin, legacy_reset, logout_everywhere
+    # rotated, logout, reuse, forgot_mpin, legacy_reset, logout_everywhere.
+    # forgot_mpin, legacy_reset, and logout_everywhere revoke every token for the user.
     revoked_reason = Column(String(32), nullable=True)

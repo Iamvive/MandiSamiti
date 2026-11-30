@@ -7,10 +7,13 @@ import pytest
 from pydantic import ValidationError
 from sqlalchemy import select
 
-from app.config import settings
+from app.config import Settings, settings
 from app.core.auth_hmac import hmac_sha256_hex
 from app.core.client_ip import client_ip
 from app.core.otp_policy import (
+    DEVICE_MPIN_FAILS_BEFORE_OTP,
+    DEVICE_TRUST_DAYS,
+    OTP_GLOBAL_DAILY_CAP,
     OTP_LENGTH,
     OTP_MAX_ATTEMPTS,
     OTP_RESEND_COOLDOWN_SECONDS,
@@ -26,6 +29,7 @@ from app.models.refresh_token import RefreshToken
 from app.schemas.auth import (
     AUTH_EVENT_NAMES,
     OTP_ERROR_CODES,
+    REVOKE_ALL_REASONS,
     REVOKED_REASONS,
     OtpRequest,
     OtpVerifyRequest,
@@ -52,6 +56,10 @@ def test_contract_doc_lists_error_codes_events_and_reasons():
         assert name in text, name
     for reason in REVOKED_REASONS:
         assert reason in text, reason
+    assert set(REVOKE_ALL_REASONS) <= set(REVOKED_REASONS)
+    assert "legacy_reset" in REVOKE_ALL_REASONS
+    assert "last_login_at" in text and "mpin_fail_count" in text
+    assert "placeholder pending owner decision" in text
 
 
 def test_contract_policy_block_matches_code():
@@ -70,8 +78,15 @@ def test_contract_policy_block_matches_code():
         "OTP_EXPIRE_SECONDS": settings.OTP_EXPIRE_SECONDS,
         "AUTH_PASS_EXPIRE_MINUTES": settings.AUTH_PASS_EXPIRE_MINUTES,
         "AUTH_EVENT_RETENTION_DAYS": settings.AUTH_EVENT_RETENTION_DAYS,
-        "OTP_GLOBAL_DAILY_CAP": settings.OTP_GLOBAL_DAILY_CAP,
+        "OTP_GLOBAL_DAILY_CAP": OTP_GLOBAL_DAILY_CAP,
+        "DEVICE_TRUST_DAYS": DEVICE_TRUST_DAYS,
+        "DEVICE_MPIN_FAILS_BEFORE_OTP": DEVICE_MPIN_FAILS_BEFORE_OTP,
     }
+    fresh = Settings(_env_file=None)
+    assert fresh.OTP_GLOBAL_DAILY_CAP == 500
+    assert fresh.OTP_SENDS_PER_PHONE_HOUR == OTP_SENDS_PER_PHONE_HOUR
+    assert fresh.OTP_SENDS_PER_IP_HOUR == OTP_SENDS_PER_IP_HOUR
+    assert fresh.OTP_SENDS_PER_DEVICE_DAY == OTP_SENDS_PER_DEVICE_DAY
     assert {key: int(value) for key, value in got.items()} == expected
 
 

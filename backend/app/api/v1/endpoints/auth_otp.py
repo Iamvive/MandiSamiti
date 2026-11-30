@@ -78,7 +78,7 @@ async def verify_otp(req: OtpVerifyRequest):
     ),
 )
 async def reset_mpin(req: MpinResetRequest):
-    """S4 consumes the pass and sets the MPIN. forgot_mpin also revokes every other session."""
+    """S4 consumes the pass, sets the MPIN, revokes every refresh token, and clears trusted_at on every device."""
     _not_implemented("S4")
 
 

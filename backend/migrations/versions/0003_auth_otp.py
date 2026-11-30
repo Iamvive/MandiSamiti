@@ -39,6 +39,8 @@ def upgrade() -> None:
         sa.Column("device_id", sa.String(length=64), nullable=False),
         sa.Column("created_at", sa.BigInteger(), nullable=False),
         sa.Column("last_seen_at", sa.BigInteger(), nullable=True),
+        sa.Column("last_login_at", sa.BigInteger(), nullable=True),
+        sa.Column("mpin_fail_count", sa.Integer(), server_default="0", nullable=False),
         sa.Column("trusted_at", sa.BigInteger(), nullable=True),
         sa.Column("otp_required_at", sa.BigInteger(), nullable=True),
         sa.Column("revoked_at", sa.BigInteger(), nullable=True),

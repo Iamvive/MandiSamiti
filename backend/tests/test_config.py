@@ -128,7 +128,15 @@ def test_otp_mode_defaults_off_and_peppers_empty():
     assert s.OTP_REVIEW_PHONE == ""
     assert s.JWT_KEY_ID == "k1"
     assert s.AUTH_EVENT_RETENTION_DAYS == 180
-    assert s.OTP_GLOBAL_DAILY_CAP == 0
+    assert s.OTP_GLOBAL_DAILY_CAP == 500
+    assert s.OTP_SENDS_PER_PHONE_15MIN > 0
+    assert s.OTP_SENDS_PER_PHONE_HOUR > 0
+    assert s.OTP_SENDS_PER_PHONE_DAY > 0
+    assert s.OTP_SENDS_PER_DEVICE_HOUR > 0
+    assert s.OTP_SENDS_PER_DEVICE_DAY > 0
+    assert s.OTP_SENDS_PER_IP_HOUR > 0
+    assert s.DEVICE_TRUST_DAYS == 180
+    assert s.DEVICE_MPIN_FAILS_BEFORE_OTP == 5
     assert s.trusted_proxy_ips() == {"127.0.0.1", "::1"}
 
 
@@ -148,6 +156,25 @@ def test_review_phone_is_empty_or_indian_mobile():
     assert Settings(_env_file=None, OTP_REVIEW_PHONE="9876543210").OTP_REVIEW_PHONE == "9876543210"
     with pytest.raises(ValidationError):
         Settings(_env_file=None, OTP_REVIEW_PHONE="1234567890")
+
+
+def test_dev_allows_a_zero_global_cap():
+    assert Settings(_env_file=None, OTP_GLOBAL_DAILY_CAP=0).OTP_GLOBAL_DAILY_CAP == 0
+
+
+def test_deployed_env_rejects_zero_rate_limits():
+    key = secrets.token_hex(32)
+    base = dict(_env_file=None, APP_ENV="prod", SECRET_KEY=key, OTP_STATIC_ENABLED=False)
+    for name in (
+        "OTP_GLOBAL_DAILY_CAP",
+        "OTP_SENDS_PER_PHONE_HOUR",
+        "OTP_SENDS_PER_IP_HOUR",
+        "OTP_SENDS_PER_DEVICE_DAY",
+    ):
+        with pytest.raises(ValueError, match=name):
+            Settings(**base, **{name: 0})
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, OTP_GLOBAL_DAILY_CAP=-1)
 
 
 def test_prod_requires_peppers_when_otp_mode_is_on():

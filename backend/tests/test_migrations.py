@@ -126,8 +126,9 @@ def test_0003_auth_otp_upgrade_and_downgrade_keeps_user_rows():
         assert {"device_id", "family_id", "last_used_at", "revoked_reason"} <= refresh_cols
         device_cols = {col["name"] for col in insp.get_columns("devices")}
         assert {
-            "id", "user_id", "device_id", "created_at", "last_seen_at", "trusted_at",
-            "otp_required_at", "revoked_at", "revoked_reason", "app_version",
+            "id", "user_id", "device_id", "created_at", "last_seen_at", "last_login_at",
+            "mpin_fail_count", "trusted_at", "otp_required_at", "revoked_at",
+            "revoked_reason", "app_version",
         } <= device_cols
         event_cols = {col["name"] for col in insp.get_columns("auth_events")}
         assert {

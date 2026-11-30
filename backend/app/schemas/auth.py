@@ -80,6 +80,14 @@ REVOKED_REASONS = (
     "logout_everywhere",
 )
 
+# These three revoke every refresh token for the user and clear trusted_at on every device.
+# reuse clears trusted_at only on the device that presented the reused token.
+REVOKE_ALL_REASONS = (
+    "forgot_mpin",
+    "legacy_reset",
+    "logout_everywhere",
+)
+
 
 def normalize_phone(value: str) -> str:
     """Accept 10 digits, or the same number with a +91 prefix and spaces."""
