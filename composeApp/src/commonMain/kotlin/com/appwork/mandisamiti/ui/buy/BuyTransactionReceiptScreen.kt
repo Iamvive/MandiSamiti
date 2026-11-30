@@ -582,7 +582,9 @@ fun buildFarmerSlipText(
         appendLine("--------------------")
     }
     appendLine("कुल वजन: ${formatQuintals2(entry.totalWeightGrams)} क्विंटल")
-    appendLine("कुल राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
+    if (lots.size <= 1) {
+        appendLine("कुल राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
+    }
     appendLine("--------------------")
     appendLine("*पर्ची राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.netPayablePaisa)}*")
     appendLine("--------------------")

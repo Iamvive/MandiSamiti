@@ -32,7 +32,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
-| `cursor/receipt-lots-phone-revised-a7b0` | [#65](https://github.com/Iamvive/MandiSamiti/pull/65) | Cursor cloud (Grok 4.7) | Buy print/WhatsApp `माल की कीमत` for multi-lot parchis, sell lot lines from remarks, first-save advance not `संशोधित`, shop phone on printed bills. JVM tests. Needs Head of Quality and Head of Security review. No device check. |
+| `cursor/receipt-lots-phone-revised-a7b0` | [#65](https://github.com/Iamvive/MandiSamiti/pull/65) | Cursor cloud (Grok 4.7) | Buy print/WhatsApp `माल की कीमत` for multi-lot parchis. Multi-lot WhatsApp drops the duplicate `कुल राशि` line. Sell lots from remarks, first-save advance not `संशोधित`, shop phone on printed bills. JVM tests. Needs Head of Quality and Head of Security review. No device check. |
 | `mgr/2-backend-only-harden-post-api-v` | — | Antigravity | Hardened `POST /api/v1/events` with rate limit and shop existence check. Backend pytest 178 passed (Claude Code, 2026-11-26). Merged to main by pull request; not deployed. |
 | `fix/sentry-flavor-env` | — | Antigravity | Ready for review. `android-crash-reporting` passing on Redmi `d93c743`. |
 | `fix/deploy-local-files` | this PR | Claude Code | Open for review. `deploy-excludes-local-venv` passing; on staging. |
@@ -138,7 +138,7 @@ Each agent owns only their block.
 
 ### Cursor cloud (Grok 4.7)
 
-Done on `cursor/receipt-lots-phone-revised-a7b0`: multi-lot buy print and WhatsApp show `माल की कीमत`; sell bills itemize lots stored after `DATA:`; a first buy save with an advance is not `संशोधित`; printed bills include the shop mobile.
+Done on `cursor/receipt-lots-phone-revised-a7b0`: multi-lot buy print and WhatsApp show `माल की कीमत`. Multi-lot WhatsApp omits the later `कुल राशि` line so the total appears once. Sell bills itemize lots stored after `DATA:`. A first buy save with an advance is not `संशोधित`. Printed bills include the shop mobile.
 
 Verify: `./gradlew jvmTest`. Then review the before/after samples in the pull request. Head of Quality and Head of Security review before merge. No Redmi `d93c743` check in this session.
 

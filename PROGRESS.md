@@ -1748,3 +1748,8 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - A buy slip is `संशोधित` only when `revision > 1`, same as the party ledger. A first save that includes an advance stays `दिनांक`, not `संशोधन समय`. A later cash payment still bumps revision and shows `संशोधित`.
 - Printed buy and sell bills take the shop mobile from the saved shop profile. The HTML already printed `मो.:` when the phone was present.
 - Evidence: `./gradlew jvmTest` exit 0 (composeApp, core-domain, core-data, core-database). No Redmi `d93c743` check. No `FEATURES.json` change. Head of Quality and Head of Security review is required before merge.
+
+## 2026-11-30, Grok 4.7 (Cursor cloud): multi-lot WhatsApp drops duplicate कुल राशि
+
+- Product owner tweak on the same branch: when buy WhatsApp shows `माल की कीमत` (more than one lot), the later `कुल राशि` line is omitted so the total appears once. `कुल वजन` stays. A single lot still shows `कुल राशि`. Print is unchanged.
+- Evidence: `./gradlew jvmTest` exit 0. No Redmi check.
