@@ -13,12 +13,12 @@ class AccountExistsCopyTest {
         "This number is already registered. Log in with your existing PIN. Forgot it? Contact support."
 
     @Test
-    fun messageCopyIsInStringResourcesAndMarkedPending() {
+    fun messageCopyIsInStringResources() {
         val root = repoRoot()
         val hi = File(root, "composeApp/src/commonMain/composeResources/values/strings.xml").readText()
         val en = File(root, "composeApp/src/commonMain/composeResources/values-en/strings.xml").readText()
-        assertTrue(hi.contains("PENDING OWNER APPROVAL"))
-        assertTrue(en.contains("PENDING OWNER APPROVAL"))
+        assertTrue("PENDING OWNER APPROVAL" !in hi)
+        assertTrue("PENDING OWNER APPROVAL" !in en)
         assertTrue(hi.contains(hindi))
         assertTrue(en.contains(english))
         assertTrue("9368299074" !in hi && "9368299074" !in en)
