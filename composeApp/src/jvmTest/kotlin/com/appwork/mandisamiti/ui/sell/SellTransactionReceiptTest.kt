@@ -112,12 +112,13 @@ class SellTransactionReceiptTest {
             id = "lot-2",
         )
         val remarks = "गाँव: राया | DATA: ${Json.encodeToString(listOf(lot1, lot2))}"
-        val entry = aggregatedSell(remarks)
+        val gross = lot1.grossPaisa + lot2.grossPaisa
+        val entry = aggregatedSell(remarks, gross)
         val eq1 = slipEquation(lot1.bags, lot1.weightPerBagGrams, lot1.totalWeightGrams, lot1.ratePaisaPerQuintal)
         val eq2 = slipEquation(lot2.bags, lot2.weightPerBagGrams, lot2.totalWeightGrams, lot2.ratePaisaPerQuintal)
         val collapsed = slipEquation(entry.bagsCount, entry.weightPerBagGrams, entry.totalWeightGrams, entry.ratePaisaPerQuintal)
 
-        assertEquals(listOf(lot1, lot2), extractSellLots(remarks))
+        assertEquals(listOf(lot1, lot2), extractSellLots(remarks, gross))
 
         val text = buildSellBillText(entry, "सुरेश ट्रेडर्स")
         assertTrue(text.contains("1. $eq1"), text)
@@ -153,22 +154,27 @@ class SellTransactionReceiptTest {
         val line = slipEquation(entry.bagsCount, entry.weightPerBagGrams, entry.totalWeightGrams, entry.ratePaisaPerQuintal)
         assertTrue(text.contains(line))
         assertFalse(text.contains("1. "))
-        assertEquals(emptyList(), extractSellLots(entry.remarks))
+        assertEquals(emptyList(), extractSellLots(entry.remarks, entry.grossPaisa))
 
         val broken = aggregatedSell("गाँव: राया | DATA: [not-json")
         val brokenText = buildSellBillText(broken, "सुरेश ट्रेडर्स")
         assertTrue(brokenText.contains(slipEquation(broken.bagsCount, broken.weightPerBagGrams, broken.totalWeightGrams, broken.ratePaisaPerQuintal)))
         assertFalse(brokenText.contains("1. "))
 
-        val raw = Json.encodeToString(listOf(
-            SellCropLot.create("गेहूं", 4, 50_000L, 0L, 100_000L, id = "raw"),
-        ))
-        val fromRaw = extractSellLots(raw)
-        assertEquals(1, fromRaw.size)
-        assertEquals(4L, fromRaw.first().bags)
+        val rawLot = SellCropLot.create("गेहूं", 4, 50_000L, 0L, 100_000L, id = "raw")
+        val raw = Json.encodeToString(listOf(rawLot))
+        val fromRaw = extractSellLots(raw, rawLot.grossPaisa)
+        assertEquals(listOf(rawLot), fromRaw)
+
+        val mismatched = aggregatedSell(raw, rawLot.grossPaisa + 100L)
+        val mismatchedText = buildSellBillText(mismatched, "सुरेश ट्रेडर्स")
+        val lotLine = slipEquation(rawLot.bags, rawLot.weightPerBagGrams, rawLot.totalWeightGrams, rawLot.ratePaisaPerQuintal)
+        assertFalse(mismatchedText.contains(lotLine))
+        assertTrue(mismatchedText.contains(slipEquation(mismatched.bagsCount, mismatched.weightPerBagGrams, mismatched.totalWeightGrams, mismatched.ratePaisaPerQuintal)))
+        assertEquals(emptyList(), extractSellLots(mismatched.remarks, mismatched.grossPaisa))
     }
 
-    private fun aggregatedSell(remarks: String) = SellEntry(
+    private fun aggregatedSell(remarks: String, grossPaisa: Long = 990_000L) = SellEntry(
         id = "sell-lots",
         shopId = "shop-1",
         buyerId = "buyer-1",
@@ -182,12 +188,12 @@ class SellTransactionReceiptTest {
         ratePaisaPerQuintal = 100_000L,
         aratBps = 0L,
         tulakPaisa = 0L,
-        grossPaisa = 990_000L,
+        grossPaisa = grossPaisa,
         aratPaisa = 0L,
         mandiShulkPaisa = 0L,
-        totalReceivablePaisa = 990_000L,
+        totalReceivablePaisa = grossPaisa,
         receivedPaisa = 0L,
-        balanceDuePaisa = 990_000L,
+        balanceDuePaisa = grossPaisa,
         remarks = remarks,
         createdAt = 1731672000000L,
         updatedAt = 1731672000000L,
