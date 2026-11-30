@@ -1,11 +1,22 @@
-"""OTP routes. Schemas and error codes are final. Sending and checking codes is slice S2.
+"""OTP routes. Schemas and error codes are final.
 
+otp/request and otp/verify answer 501 while OTP_MODE=off.
 mpin/reset and logout-everywhere are slice S4. Until then a valid body returns 501.
 SMS is slice S9 and is rejected here.
 See docs/auth-otp-contract.md.
 """
-from fastapi import APIRouter, HTTPException, status
+import time
 
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.v1.endpoints.auth import _is_bcrypt, _user_for_phone
+from app.config import settings
+from app.core import otp_service
+from app.core.client_ip import client_ip
+from app.core.redis_client import get_redis
+from app.database import get_db
+from app.models.user import User
 from app.schemas.auth import (
     AuthErrorResponse,
     AuthSession,
@@ -31,6 +42,35 @@ def _errors(*pairs: tuple[int, str]) -> dict:
     return {code: {"model": AuthErrorResponse, "description": text} for code, text in pairs}
 
 
+def _require_otp_enabled() -> None:
+    if settings.OTP_MODE == "off":
+        _not_implemented("S2")
+
+
+def _request_ip(request: Request) -> str | None:
+    # Every X-Forwarded-For header, in order: a client's own header must not hide the proxy's.
+    return client_ip(
+        request.client.host if request.client else None,
+        ",".join(request.headers.getlist("x-forwarded-for")),
+        settings.trusted_proxy_ips(),
+    )
+
+
+def _resolve_pass(user: User | None, requested: str) -> tuple[str, bool]:
+    """The contract's account table: (pass purpose, is_new_user). Run only after a correct code."""
+    if user is None:
+        if requested != "signup":
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail={"code": "ACCOUNT_NOT_FOUND"})
+        return "signup", True
+    if not _is_bcrypt(user.mpin_hash):
+        return "legacy_reset", True
+    if requested == "signup":
+        raise HTTPException(status.HTTP_409_CONFLICT, detail={"code": "ACCOUNT_EXISTS"})
+    if requested == "legacy_reset":
+        raise HTTPException(status.HTTP_409_CONFLICT, detail={"code": "NOT_LEGACY"})
+    return requested, False
+
+
 @router.post(
     "/otp/request",
     response_model=OtpRequestResponse,
@@ -40,14 +80,21 @@ def _errors(*pairs: tuple[int, str]) -> dict:
         (400, "CHANNEL_UNAVAILABLE"),
         (429, "OTP_RATE_LIMITED, OTP_DEVICE_RATE_LIMITED, OTP_DAILY_CAP"),
         (503, "OTP_DELIVERY_UNAVAILABLE. message is try again shortly"),
-        (501, "NOT_IMPLEMENTED until S2"),
+        (501, "NOT_IMPLEMENTED while OTP_MODE=off"),
     ),
 )
-async def request_otp(req: OtpRequest):
-    """Same 202 for a registered and an unregistered number. S2 sends the code."""
+async def request_otp(req: OtpRequest, request: Request, redis=Depends(get_redis)):
+    """Same 202 for a registered and an unregistered number. The user table is not read."""
     if req.channel == "sms":
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail={"code": "CHANNEL_UNAVAILABLE"})
-    _not_implemented("S2")
+    _require_otp_enabled()
+    await otp_service.request_code(
+        redis, phone=req.phone, purpose=req.purpose, device_id=req.device_id, ip=_request_ip(request),
+    )
+    return OtpRequestResponse(
+        resend_after_s=settings.OTP_RESEND_COOLDOWN_SECONDS,
+        expires_in_s=settings.OTP_EXPIRE_SECONDS,
+    )
 
 
 @router.post(
@@ -58,12 +105,22 @@ async def request_otp(req: OtpRequest):
         (401, "OTP_INVALID, OTP_EXPIRED, OTP_LOCKED"),
         (404, "ACCOUNT_NOT_FOUND"),
         (409, "ACCOUNT_EXISTS, NOT_LEGACY"),
-        (501, "NOT_IMPLEMENTED until S2"),
+        (501, "NOT_IMPLEMENTED while OTP_MODE=off"),
     ),
 )
-async def verify_otp(req: OtpVerifyRequest):
-    """S2 checks the code and returns a single-use pass. The stub does not."""
-    _not_implemented("S2")
+async def verify_otp(req: OtpVerifyRequest, db: AsyncSession = Depends(get_db), redis=Depends(get_redis)):
+    """A correct code is used up, whatever the account answer is. S4 consumes the pass."""
+    _require_otp_enabled()
+    await otp_service.check_code(redis, phone=req.phone, purpose=req.purpose, code=req.code)
+    user = await _user_for_phone(db, req.phone)
+    purpose, is_new_user = _resolve_pass(user, req.purpose)
+    if user is not None:
+        user.phone_verified_at = int(time.time() * 1000)
+        await db.commit()
+    token, lifetime = await otp_service.issue_pass(redis, purpose=purpose, phone=req.phone)
+    return OtpVerifyResponse(
+        pass_token=token, purpose=purpose, expires_in_s=lifetime, is_new_user=is_new_user,
+    )
 
 
 @router.post(
