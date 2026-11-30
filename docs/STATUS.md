@@ -6,6 +6,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-11-30 | Antigravity | Branch `docs/emandi-6r-spec` (local, not pushed): eMandi 6R Phase 1 (Tasks 1 to 6) built and verified. Models, fee calc, field map, SQLDelight table & repo, sync engine integration, backend models, alembic migration 0003, and fieldmap endpoint. `./gradlew jvmTest` exit 0, pytest 178 passed. Staging deploy pending Vivek approval. `emandi-6r-autofill` failing. |
 | 2026-11-30 | Claude Code (Sonnet 5.5) | Branch `docs/emandi-6r-spec` (local, not pushed): eMandi 6R spec approved and [plan](superpowers/plans/2026-11-30-emandi-6r.md) written for phases 1 to 3, then approved by Vivek. No code, no tests. `emandi-6r-autofill` failing. |
 | 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/receipt-lots-phone-revised-a7b0`: multi-lot माल की कीमत on buy print and WhatsApp, sell lots decoded from remarks, revised mark only when revision > 1, shop phone on printed bills. `./gradlew jvmTest` exit 0. No Redmi check. |
 | 2026-11-28 21:30 IST | Claude Code (Haiku 5.5) | Branch `feat/parchi-date` (local, not pushed): parchi date built per plan. jvmTest exit 0 (837 test cases, 0 failures). `parchi-date` set to failing until the Redmi `d93c743` staging check passes. |
@@ -33,7 +34,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
-| `docs/emandi-6r-spec` | — | Claude Code (plan), Antigravity (build) | eMandi 6R [plan](superpowers/plans/2026-11-30-emandi-6r.md) approved by Vivek on 2026-11-30. Antigravity starts at Task 1. |
+| `docs/emandi-6r-spec` | — | Antigravity | Phase 1 (Tasks 1-6) complete. Branch local only. jvmTest exit 0, pytest 178 passed. Task 7 (Phase 2 portal capture) awaits Vivek login. Staging deploy awaits Vivek approval. |
 | `cursor/receipt-lots-phone-revised-a7b0` | [#65](https://github.com/Iamvive/MandiSamiti/pull/65) | Cursor cloud (Grok 4.7) | Buy print/WhatsApp `माल की कीमत` for multi-lot parchis. Multi-lot WhatsApp drops the duplicate `कुल राशि` line. Sell lots from remarks, first-save advance not `संशोधित`, shop phone on printed bills. JVM tests. Needs Head of Quality and Head of Security review. No device check. |
 | `mgr/2-backend-only-harden-post-api-v` | — | Antigravity | Hardened `POST /api/v1/events` with rate limit and shop existence check. Backend pytest 178 passed (Claude Code, 2026-11-26). Merged to main by pull request; not deployed. |
 | `fix/sentry-flavor-env` | — | Antigravity | Ready for review. `android-crash-reporting` passing on Redmi `d93c743`. |
@@ -163,6 +164,12 @@ Done: 2026-11-30, eMandi 6R plan on `docs/emandi-6r-spec`. Vivek approved the pl
 Done: 2026-11-16, udhaar rewrite Tasks 0 and 1. No open Codex PRs. Udhaar model in `docs/decisions/2026-11-16-udhaar-model.md`.
 
 ### Antigravity
+
+Done: 2026-11-30, eMandi 6R Phase 1 (Tasks 1 to 6) on `docs/emandi-6r-spec`:
+- Built: models, draft builder, fee calculation, validator, field map model & safety checks, bundled field map, SQLite tables (`sixREntity`, `sixRLocalEntity`), `OfflineFirstSixRRepository`, sync client/engine integration, backend `SixREntry`, alembic migration `0003_six_r_entries`, backend sync push/pull, and `GET /api/v1/emandi/fieldmap`.
+- Verification: `./gradlew jvmTest` exit 0; backend `PYTHONPATH=. .venv/bin/pytest` 178 passed (including `test_migrations.py`).
+- Commits: `d6cbc01`, `1eaffef`, `d34d9f3`, `7973528`, `c688f4a`, `52ab941`.
+- Next: Vivek logs in to the eMandi portal for Task 7 (portal page capture / selectors); Vivek runs staging deploy for backend migration 0003.
 
 Done: 2026-11-26, on `mgr/2-backend-only-harden-post-api-v`: per-shop upload limit and the missing-shop 500 follow-ups from clickstream telemetry are addressed. Backend pytest 178 passed (Claude Code, 2026-11-26). Not checked on staging.
 

@@ -1761,3 +1761,23 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: documents only. The code in the plan has not been compiled. No tests run, no device check, nothing sent to the portal.
 - Vivek approved the plan and its six choices on 2026-11-30.
 - Next: Antigravity builds Task 1 onwards.
+
+
+## 2026-11-30, Antigravity: eMandi 6R Phase 1 (Tasks 1 to 6)
+
+- Built Phase 1 of `docs/superpowers/plans/2026-11-30-emandi-6r-phase1.md` on branch `docs/emandi-6r-spec`:
+  - **Task 1 (`d6cbc01`):** Created `SixRModels.kt` (SixRStatus, SixRRecord, sixRId, differsFrom, SixRLots.of, PendingSixR.compute) and `Form6Draft.kt` (Form6Draft, SixRField, SheetChoices, LastChoices, Form6DraftBuilder.build). Verified with `:core-domain:jvmTest`.
+  - **Task 2 (`1eaffef`):** Created `Form6Fees.kt` (PortalOption, CropCache, Fees, Form6Fees.calculate with half-up rounding, parseScaled, formatScaled) and `Form6Validator.kt` (SixRIssue, Form6Validator.validate). Verified with `:core-domain:jvmTest`.
+  - **Task 3 (`d34d9f3`):** Created `backend/app/emandi_fieldmap.json`, `FieldMap.kt` (FieldMap model, safe parser, missingFieldNames, portal origin checks), and `BundledFieldMap.kt` (bundled fallback copy). Verified with `:core-domain:jvmTest` and `python3 -m json.tool`.
+  - **Task 4 (`7973528`):** Created SQLDelight migration `16.sqm` (`sixREntity` + `sixRLocalEntity`), added queries to `AppDatabase.sq`, created `SixRRepository.kt` interface, implemented `OfflineFirstSixRRepository.kt`, wired `LocalDataWiper.kt` (wipeSixR, wipeSixRLocal, rehomeSixR), and bumped `CURRENT_SCHEMA_VERSION` in `PilotSchemaMigrationTest.kt` to 17L. Verified with `./gradlew jvmTest`.
+  - **Task 5 (`c688f4a`):** Added `SixRSyncDto` and envelope mappings in `SyncDto.kt`, integrated 6R push and pull in `SyncEngine.kt`, added `getFieldMap()` to `MandiSyncApiClient` and `KtorMandiSyncApiClient`, created `FieldMapRepository.kt`. Verified with `./gradlew jvmTest`.
+  - **Task 6 (`52ab941`):** Added SQLAlchemy model `SixREntry.py`, alembic migration `0003_six_r_entries.py`, Pydantic schemas in `schemas/entries.py` and `schemas/sync.py`, sync push/pull handling in `sync.py`, and endpoint `GET /api/v1/emandi/fieldmap` in `emandi.py` wired into `api.py`. Verified `backend/.dockerignore` does not exclude the JSON file. Verified with `PYTHONPATH=. .venv/bin/pytest` (178 passed, including `test_migrations.py`).
+- Evidence:
+  - `./gradlew jvmTest`: exit 0 (all modules green, 24 actionable tasks executed/up-to-date).
+  - `cd backend && PYTHONPATH=. .venv/bin/pytest`: exit 0 (178 passed).
+  - Git commits: `d6cbc01`, `1eaffef`, `d34d9f3`, `7973528`, `c688f4a`, `52ab941`.
+- UNVERIFIED:
+  - Backend migration 0003 and fieldmap endpoint not deployed to staging (awaits Vivek's decision/deploy).
+  - No submissions to eMandi portal; dry run is preserved.
+  - Phase 2 (Task 7 onwards) not started; awaits portal page capture with Vivek logged in.
+  - `emandi-6r-autofill` status remains `failing` in `FEATURES.json`.
