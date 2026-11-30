@@ -35,7 +35,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
-| `cursor/otp-s1-contract-a5dd` | this PR | Cursor cloud (Grok 4.7) | OTP login S1: frozen contract, migration `0003_auth_otp`, `OTP_MODE=off`. Pytest 198 passed. Base is `feature/otp-login`. Stubs return 501. No device check. |
+| `cursor/otp-s1-contract-a5dd` | [#69](https://github.com/Iamvive/MandiSamiti/pull/69) | Cursor cloud (Grok 4.7) | OTP login S1: frozen contract, migration `0003_auth_otp`, `OTP_MODE=off`. Pytest 198 passed. Base is `feature/otp-login`. Stubs return 501. No device check. |
 | `cursor/otp-whatsapp-review-fixes-a70e` | [#70](https://github.com/Iamvive/MandiSamiti/pull/70) | Cursor cloud (Grok 4.7) | Squash-merged into `feature/otp-login` (`267d9f5`). Caddy 256KB is only `/api/v1/webhooks/*`; the rest of the site is 10MB. Fake sender refused at startup on staging and prod. |
 | `cursor/otp-whatsapp-sender-a70e` | [#66](https://github.com/Iamvive/MandiSamiti/pull/66) | Cursor cloud (Grok 4.7) | Squash-merged into `feature/otp-login` (`ea3decc`). |
 | `cursor/receipt-lots-phone-revised-a7b0` | [#65](https://github.com/Iamvive/MandiSamiti/pull/65) | Cursor cloud (Grok 4.7) | Merged to main. Buy print/WhatsApp `माल की कीमत` for multi-lot parchis. Multi-lot WhatsApp drops the duplicate `कुल राशि` line. Sell lots from remarks, first-save advance not `संशोधित`, shop phone on printed bills. |
