@@ -1860,3 +1860,11 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Missed gate: review findings 1 (duplicate serial) and 2 (lot id dropped on edit of an old entry) were to be fixed before Task 11. Both are still open.
 - Also open: `FillStateMachine.login` can report success while the page is still loading (code read only). A serial typed by hand is not checked against used serials. Issued list selectors are not captured, so check result asks for a typed serial.
 - Next: Vivek decides on the findings and whether the flow is final.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): eMandi 6R finding 2 and login check
+
+- Changed (`7b339a0`, local `feat/emandi-6r-phase3`): editing an entry without lot data keeps the entry id as lot id. `FillStateMachine.login` now succeeds only when the page has finished loading and has no password field (`PortalPage.loadedWithout`, `engine.js`).
+- Evidence: new test `editingAnEntryWithoutLotDataKeepsTheEntryIdAsLotId` failed before the fix and passed after. `./gradlew jvmTest :composeApp:assembleStagingDebug` BUILD SUCCESSFUL on rerun; the first run failed once on the flaky `DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason`.
+- Unverified: login on a device or against the portal; no test for the login check (Task 13). `engine.js` got a syntax check only.
+- Behaviour to know: a wrong portal captcha with no alert now shows the failed message only after the field map timeout.
+- Open: finding 1 (duplicate serial) needs Vivek's decision.
