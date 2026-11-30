@@ -1792,3 +1792,13 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Smaller: server stores ISSUED with no serial; one over-length 6R field returns 422 for the whole batch; the field map CSS check misses `image-set()`; Task 9 should refuse login or search clicks that resolve to the Save or confirm element.
 - Unverified: dark theme (Phase 1 adds no screens), 6R sync against staging (backend not deployed), sync request not confirmed in device logs.
 - Next: Vivek decides how a duplicate serial is handled, fix findings 1 and 2 before Task 11, then Task 7 portal capture.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): live 6R field entry check on the portal
+
+- Changed: no app code. Filled `/Traders/add_six_r` in desktop Chrome while Vivek watched, with Vivek logged in. Save was disabled and submit blocked. No 6R was created and nothing was added in the app.
+- Input: staging buy entry `ec7b0f26` from Redmi `d93c743` (read from a database copy): 21.63 qtl wheat at 1234 per qtl. Variety Local and grade FAQ were test choices.
+- Evidence: Vyapari filled and locked the buyer fields. Seller details, mobile, crop 6, variety `OT/00031`, grade 4 and weight were accepted.
+- Evidence: rate 1234 raised the portal alert and was cleared (range 2500 to 5000). At test rate 2500 the portal showed amount 54075.00, mandi fee 540.75, cess 270.38, total 811.13, equal to `Form6Fees` at 100 and 50 bps with half-up rounding (checked by hand).
+- Evidence: the non-blank field names in `BundledFieldMap` are on the live form.
+- For Task 7: grade field is `grade`; fee percent inputs have an id and no name (`mandi_fees`, `development_fees`), so name lookup of `mandi_fees` and `development_cess` returns only the amounts. `gradename` and `crop_name_eng` stayed empty after script selection, so the fill engine must set them. Portal wheat label is spelt differently from the field map (value 6 matches). Grade select is 47px wide on desktop and hides its text.
+- Unverified: save, captcha, popup, serial, login selectors, 9R, any app screen (none built).
