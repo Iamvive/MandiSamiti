@@ -1855,3 +1855,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Changed: `include_local_variables=False` in `init_sentry`, so an error cannot report an OTP or MPIN held in a local. Closes the Sentry item in the S2 entry.
 - Evidence: new test failed before the change; `cd backend && PYTHONPATH=. pytest` 342 passed. No event was sent to a real Sentry project.
 - Next: check `TRUSTED_PROXY_IPS` behind Docker on staging, then S4. Not pushed.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): OTP S2 pushed, PR #74
+- Changed: pushed `claude/otp-s2-request-verify` and opened https://github.com/Iamvive/MandiSamiti/pull/74 onto `cursor/otp-s1-contract-a5dd` (PR #69). Updated own rows in `docs/STATUS.md`.
+- Evidence: `cd backend && PYTHONPATH=. python -m pytest` 342 passed on `3e9f8bc` before the push. Secret-pattern scan of the diff found nothing. PR is mergeable and has no CI checks.
+- Unverified: real Redis 7, real WhatsApp send, device or app, per-IP limit behind Docker. Not merged or deployed.
+- Next: Vivek reviews #74 after #69. Check `TRUSTED_PROXY_IPS` behind Docker on staging, then S4.
