@@ -137,6 +137,7 @@ def init_sentry() -> bool:
         environment=settings.SENTRY_ENVIRONMENT or settings.APP_ENV,
         release=settings.VERSION,
         send_default_pii=False,
+        include_local_variables=False,  # locals hold OTP codes and MPINs
         before_send=scrub_event,
         traces_sample_rate=0,
     )

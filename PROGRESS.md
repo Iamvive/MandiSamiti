@@ -1850,3 +1850,8 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Unverified: real Redis 7, real WhatsApp send, device or app, per-IP limit behind Docker. `OTP_MODE` stays `off` until S4 is deployed.
 - Found, not changed: Sentry keeps stack locals by default, so an error during send or verify could report an OTP. `core/otp_sender.py` (static OTP) has no caller.
 - Next: S4. Local commit only, not pushed.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): Sentry stack locals off
+- Changed: `include_local_variables=False` in `init_sentry`, so an error cannot report an OTP or MPIN held in a local. Closes the Sentry item in the S2 entry.
+- Evidence: new test failed before the change; `cd backend && PYTHONPATH=. pytest` 342 passed. No event was sent to a real Sentry project.
+- Next: check `TRUSTED_PROXY_IPS` behind Docker on staging, then S4. Not pushed.

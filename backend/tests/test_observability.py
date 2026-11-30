@@ -84,6 +84,16 @@ def test_sentry_not_initialised_without_dsn(monkeypatch):
     assert obs.init_sentry() is False
 
 
+def test_sentry_never_sends_stack_locals(monkeypatch):
+    # A local holds the OTP in otp_service and the MPIN in auth. Neither may leave the server.
+    import sentry_sdk
+    options = {}
+    monkeypatch.setattr(sentry_sdk, "init", lambda **kwargs: options.update(kwargs))
+    monkeypatch.setattr(obs.settings, "SENTRY_DSN", "https://key@example.invalid/1")
+    assert obs.init_sentry() is True
+    assert options["include_local_variables"] is False
+
+
 def test_scrub_strips_phone_numbers():
     event = {
         "message": "login failed for 9876543210",

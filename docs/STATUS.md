@@ -180,7 +180,7 @@ Still open from earlier (not this branch): Parchi-to-Khata back navigation, comm
 
 ### Claude
 
-2026-11-30, `claude/otp-s2-request-verify`: S2 built and tested with the fake sender (341 passed). Not pushed, not merged, no real Redis or WhatsApp run. Before S4 ships: check per-IP limits behind Docker, and turn off Sentry stack locals so an OTP cannot be reported.
+2026-11-30, `claude/otp-s2-request-verify`: S2 built and tested with the fake sender (341 passed). Not pushed, not merged, no real Redis or WhatsApp run. Sentry stack locals are off (342 passed). Before S4 ships: check per-IP limits behind Docker.
 
 Done: 2026-11-18, Task 12. Udhaar direction, kind, receiver, and cash `lend_id` sync both ways (`0008_udhaar_fields`). Tests passed. Not deployed. `udhaar-sync-and-backend-schema` stays failing until Vivek deploys and a device sync is checked.
 

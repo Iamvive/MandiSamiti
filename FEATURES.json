@@ -379,7 +379,7 @@
       "id": "otp-s2-request-verify",
       "description": "OTP slice S2 backend: otp/request and otp/verify store only code_hmac, enforce every contract limit, send through the configured WhatsApp sender, answer the same for registered and unknown numbers, 503 on delivery failure, and mint a purpose-scoped pass. 501 while OTP_MODE=off",
       "status": "passing",
-      "evidence": "2026-11-30 (Claude Code, Sonnet 5.5), branch claude/otp-s2-request-verify: `cd backend && PYTHONPATH=. pytest` 341 passed on Python 3.11 (baseline 296; 8 old OtpService tests replaced by 53 route tests in tests/test_otp_service.py). Concurrency tests failed when the atomic verify was removed, then passed restored. Fake sender and fakeredis only: no real Redis, no Meta send, no device check, not pushed or deployed."
+      "evidence": "2026-11-30 (Claude Code, Sonnet 5.5), branch claude/otp-s2-request-verify: `cd backend && PYTHONPATH=. pytest` 341 passed on Python 3.11 (baseline 296; 8 old OtpService tests replaced by 53 route tests in tests/test_otp_service.py). Concurrency tests failed when the atomic verify was removed, then passed restored. Fake sender and fakeredis only: no real Redis, no Meta send, no device check, not pushed or deployed. Follow-up the same day: Sentry stack locals turned off, 342 passed."
     }
   ]
 }
