@@ -1754,6 +1754,15 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Product owner tweak on the same branch: when buy WhatsApp shows `माल की कीमत` (more than one lot), the later `कुल राशि` line is omitted so the total appears once. `कुल वजन` stays. A single lot still shows `कुल राशि`. Print is unchanged.
 - Evidence: `./gradlew jvmTest` exit 0. No Redmi check.
 
+## 2026-11-30, Grok 4.7 (Cursor cloud): receipt lot JSON must match the ledger
+
+- Follow-up to merged PR #65 (`bc497b7`). Buy and sell print and share read lot lines through `ReceiptLotParser`. The remarks suffix is the text after the last `DATA: `. A list is shown only when it is non-empty, at most 50 lots, the JSON is at most 64 KiB, every priced field is present on a strict DTO, and the lot gross sums to the entry gross. Otherwise the slip stays the one-line ledger total. `माल की कीमत` is `entry.grossPaisa`. WhatsApp hides `कुल राशि` only when that validated multi-lot list is shown.
+- Saved remarks still omit fields that equal the domain default (`गेहूं`, 50 kg, zero extra, zero bags, zero lab values). Those keys are filled only after id, weight, rate, and gross are present, then mapped onto the domain lot. A raw JSON array with those real fields still works. `[{}]`, missing priced fields, type mismatches, a huge array, and a lot sum that is not the entry gross fall back to one line. Extra keys are ignored. A village note that itself contains `DATA: ` cannot replace the real suffix.
+- Customer sheet is unchanged: lots ₹54,096 and ₹58,765, माल की कीमत ₹1,12,861, पर्ची राशि ₹1,11,560.
+- Shop phone `मो.:` was already omitted for a blank phone. A test now covers empty and whitespace on buy and sell print. The multi-lot HTML fixture gross is the lot sum (₹33,200), and कुल असल राशि equals माल की कीमत. The single-lot share assertion uses a one-lot entry.
+- Evidence: `./gradlew jvmTest` with one process per test class: 855 tests, 0 failures (composeApp 500, core-domain 132, core-data 210, core-database 13). The plain shared-process command deadlocks in the existing `DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason` (not this change); that class passes in its own process (8 tests). No Redmi `d93c743` check. No `FEATURES.json` change.
+- Not in this change: माल की कीमत on the on-screen saved bill, stock-register lot parsing, and the buy/sell edit forms, which still decode lots with the domain defaults.
+
 ## 2026-11-30, Claude Code (Sonnet 5.5): eMandi 6R implementation plan
 
 - Wrote `docs/superpowers/plans/2026-11-30-emandi-6r.md` and its three phase files from the approved spec, on branch `docs/emandi-6r-spec`.
