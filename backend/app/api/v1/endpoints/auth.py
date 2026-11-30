@@ -1,4 +1,6 @@
+import hashlib
 import re
+import secrets
 import time
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -58,33 +60,29 @@ def _is_bcrypt(mpin_hash: str | None) -> bool:
     return bool(mpin_hash) and mpin_hash.startswith("$2")
 
 
-def _legacy_reset_allowed(user: User) -> bool:
-    """Only an active OWNER may re-set a legacy MPIN; staff re-onboarding comes with the roles feature."""
-    return bool(user.is_active) and user.role == "OWNER"
+def _account_exists() -> HTTPException:
+    # Same shape as the other auth codes, and nothing beyond it: no shop, name, or hash.
+    return HTTPException(status.HTTP_409_CONFLICT, detail={"code": "ACCOUNT_EXISTS"})
 
 
-def _account_disabled() -> HTTPException:
-    return _unauthorized({"code": "ACCOUNT_DISABLED"})
+def _legacy_sha256_matches(plain: str, stored: str) -> bool:
+    """Unsalted SHA-256 hex of the PIN, the hash older accounts still have."""
+    if len(stored) != 64:
+        return False
+    try:
+        int(stored, 16)
+    except ValueError:
+        return False
+    digest = hashlib.sha256(plain.encode("utf-8")).hexdigest()
+    return secrets.compare_digest(digest, stored.lower())
 
 
-async def _reset_legacy_user(db: AsyncSession, user: User, req: SignupRequest) -> AuthSession:
-    """Legacy (SHA-256 / missing) hash: set a bcrypt MPIN in place and KEEP the shop_id so server data stays attached."""
-    if not _legacy_reset_allowed(user):
-        raise _account_disabled()
-    user.mpin_hash = await run_in_threadpool(get_password_hash, req.mpin)
-    user.name = req.owner_name
-    shop = None
-    if user.shop_id:
-        shop = (await db.execute(select(ShopProfile).where(ShopProfile.id == user.shop_id))).scalars().first()
-    if shop is None:
-        shop = ShopProfile(id=user.shop_id or str(uuid.uuid4()), phone_number=user.phone_number, shop_name=req.shop_name)
-        db.add(shop)
-        user.shop_id = shop.id
-    shop.shop_name = req.shop_name
-    shop.owner_name = req.owner_name
-    shop.mandi_name = req.mandi_name
-    await db.flush()
-    return await _issue_session(db, user, shop)
+def _pin_matches(plain: str, stored: str | None) -> bool:
+    if not stored:
+        return False
+    if _is_bcrypt(stored):
+        return verify_password(plain, stored)
+    return _legacy_sha256_matches(plain, stored)
 
 
 @router.post("/check-phone", response_model=CheckPhoneResponse)
@@ -100,9 +98,7 @@ async def signup(req: SignupRequest, db: AsyncSession = Depends(get_db)):
     phone = _clean_phone(req.phone)
     existing = (await db.execute(select(User).where(User.phone_number == phone))).scalars().first()
     if existing:
-        if _is_bcrypt(existing.mpin_hash):
-            raise HTTPException(status.HTTP_409_CONFLICT, detail="PHONE_EXISTS")
-        return await _reset_legacy_user(db, existing, req)
+        raise _account_exists()
     shop = ShopProfile(
         id=str(uuid.uuid4()), shop_name=req.shop_name, owner_name=req.owner_name,
         mandi_name=req.mandi_name, phone_number=phone,
@@ -118,7 +114,7 @@ async def signup(req: SignupRequest, db: AsyncSession = Depends(get_db)):
         await db.flush()
     except IntegrityError:
         await db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, detail="PHONE_EXISTS")
+        raise _account_exists()
     return await _issue_session(db, user, shop)
 
 
@@ -136,7 +132,7 @@ async def login(req: LoginRequest, db: AsyncSession = Depends(get_db), redis=Dep
     if not user or not user.is_active or not user.mpin_hash:
         raise _unauthorized({"code": "MPIN_INVALID", "attempts_left": max(0, MAX_MPIN_FAILS_PER_PHONE - current_fails)})
 
-    is_valid = await run_in_threadpool(verify_password, req.mpin, user.mpin_hash)
+    is_valid = await run_in_threadpool(_pin_matches, req.mpin, user.mpin_hash)
     if not is_valid:
         user_fails = await redis.incr(fail_key)
         await redis.expire(fail_key, PHONE_LOCK_S, nx=True)

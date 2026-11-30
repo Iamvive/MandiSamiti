@@ -6,6 +6,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/signup-refuse-existing-account-ab14`: signup refuses an existing phone and does not change the stored PIN. Legacy SHA-256 login still verifies. Account-exists copy is in string resources, pending owner approval. Support call and WhatsApp use one constant. Backend pytest 181 passed. `./gradlew jvmTest` 848 tests, 0 failures. No Redmi check. |
 | 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/receipt-lots-phone-revised-a7b0`: multi-lot माल की कीमत on buy print and WhatsApp, sell lots decoded from remarks, revised mark only when revision > 1, shop phone on printed bills. `./gradlew jvmTest` exit 0. No Redmi check. |
 | 2026-11-28 21:30 IST | Claude Code (Haiku 5.5) | Branch `feat/parchi-date` (local, not pushed): parchi date built per plan. jvmTest exit 0 (837 test cases, 0 failures). `parchi-date` set to failing until the Redmi `d93c743` staging check passes. |
 | 2026-11-28 IST | Claude Code (Sonnet 5.5) | Branch `feat/parchi-date`: parchi date spec approved. Plan not written yet, see [handoff](superpowers/plans/2026-11-28-parchi-date-handoff.md). No code changed, no tests run. |
@@ -32,6 +33,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
+| `cursor/signup-refuse-existing-account-ab14` | this PR | Cursor cloud (Grok 4.7) | Signup returns `ACCOUNT_EXISTS` for a phone that already has an account and leaves the PIN hash, name, and shop unchanged. Legacy SHA-256 login still works. App shows login plus WhatsApp and Call. Message copy pending owner approval. Not deployed. No Redmi check. |
 | `cursor/receipt-lots-phone-revised-a7b0` | [#65](https://github.com/Iamvive/MandiSamiti/pull/65) | Cursor cloud (Grok 4.7) | Buy print/WhatsApp `माल की कीमत` for multi-lot parchis. Multi-lot WhatsApp drops the duplicate `कुल राशि` line. Sell lots from remarks, first-save advance not `संशोधित`, shop phone on printed bills. JVM tests. Needs Head of Quality and Head of Security review. No device check. |
 | `mgr/2-backend-only-harden-post-api-v` | — | Antigravity | Hardened `POST /api/v1/events` with rate limit and shop existence check. Backend pytest 178 passed (Claude Code, 2026-11-26). Merged to main by pull request; not deployed. |
 | `fix/sentry-flavor-env` | — | Antigravity | Ready for review. `android-crash-reporting` passing on Redmi `d93c743`. |
@@ -138,9 +140,11 @@ Each agent owns only their block.
 
 ### Cursor cloud (Grok 4.7)
 
-Done on `cursor/receipt-lots-phone-revised-a7b0`: multi-lot buy print and WhatsApp show `माल की कीमत`. Multi-lot WhatsApp omits the later `कुल राशि` line so the total appears once. Sell bills itemize lots stored after `DATA:`. A first buy save with an advance is not `संशोधित`. Printed bills include the shop mobile.
+Done on `cursor/signup-refuse-existing-account-ab14`: `POST /api/v1/auth/signup` refuses a phone that already has an account (`409`, code `ACCOUNT_EXISTS`) and does not change that user's PIN hash, name, or shop. Login still accepts a legacy SHA-256 PIN. The register screen shows the pending copy plus Login, WhatsApp, and Call. The support number lives in `MandiSupport`.
 
-Verify: `./gradlew jvmTest`. Then review the before/after samples in the pull request. Head of Quality and Head of Security review before merge. No Redmi `d93c743` check in this session.
+Verify: `cd backend && pytest` (181 passed) and `./gradlew jvmTest` (848 tests, 0 failures). Message wording is still pending owner approval. Not deployed. No Redmi `d93c743` check.
+
+Earlier on `cursor/receipt-lots-phone-revised-a7b0`: multi-lot buy print and WhatsApp show `माल की कीमत`. Verify with `./gradlew jvmTest` and the samples on that pull request.
 
 Still open from earlier (not this branch): Parchi-to-Khata back navigation, committed `backend/mandi_backend.db`, compose secrets, static OTP, and pull-request CI.
 

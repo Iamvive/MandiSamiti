@@ -35,6 +35,8 @@ data class RegisterUiState(
     val mpinError: String? = null,
     val confirmMpinError: String? = null,
     val generalErrorMessage: String? = null,
+    /** Signup refused because this phone already has an account. The screen shows the login and support actions. */
+    val accountAlreadyRegistered: Boolean = false,
 
     // Progress Status
     val isLoading: Boolean = false,
@@ -91,7 +93,14 @@ class RegisterViewModel(
                 "10 अंकों का नंबर दर्ज करें (${digitsOnly.length}/10)"
             else -> null
         }
-        _uiState.update { it.copy(phoneNumber = digitsOnly, phoneError = error, generalErrorMessage = null) }
+        _uiState.update {
+            it.copy(
+                phoneNumber = digitsOnly,
+                phoneError = error,
+                generalErrorMessage = null,
+                accountAlreadyRegistered = false,
+            )
+        }
     }
 
     fun onShopNameChanged(value: String) {
@@ -152,7 +161,8 @@ class RegisterViewModel(
                             confirmMpin = "",
                             shopName = "",
                             ownerName = "",
-                            mandiName = ""
+                            mandiName = "",
+                            accountAlreadyRegistered = false,
                         )
                     }
                 },
@@ -225,7 +235,19 @@ class RegisterViewModel(
             is AuthError.UnsyncedOtherShop ->
                 resetToPhone("इस फ़ोन पर दूसरी दुकान की प्रविष्टियाँ अभी सर्वर पर नहीं गईं — पहले उस दुकान से लॉगिन करके सिंक करें")
             is AuthError.PhoneAlreadyRegistered ->
-                resetToPhone("यह नंबर पहले से रजिस्टर है — दोबारा कोशिश करें")
+                _uiState.update {
+                    it.copy(
+                        step = AuthStep.PHONE,
+                        mpin = "",
+                        confirmMpin = "",
+                        shopName = "",
+                        ownerName = "",
+                        mandiName = "",
+                        isLoading = false,
+                        generalErrorMessage = null,
+                        accountAlreadyRegistered = true,
+                    )
+                }
             is AuthError.Network ->
                 showError(if (error.causeMessage.startsWith("HTTP ")) {
                     "सर्वर में समस्या है — थोड़ी देर बाद दोबारा कोशिश करें"
@@ -238,7 +260,7 @@ class RegisterViewModel(
     }
 
     private fun showError(message: String) {
-        _uiState.update { it.copy(isLoading = false, generalErrorMessage = message) }
+        _uiState.update { it.copy(isLoading = false, generalErrorMessage = message, accountAlreadyRegistered = false) }
     }
 
     private fun resetToPhone(message: String?) {
@@ -251,7 +273,22 @@ class RegisterViewModel(
                 ownerName = "",
                 mandiName = "",
                 isLoading = false,
-                generalErrorMessage = message
+                generalErrorMessage = message,
+                accountAlreadyRegistered = false,
+            )
+        }
+    }
+
+    /** Opens the existing MPIN login step for the phone already on screen. */
+    fun goToExistingLogin() {
+        _uiState.update {
+            it.copy(
+                step = AuthStep.ENTER_MPIN,
+                mpin = "",
+                confirmMpin = "",
+                isLoading = false,
+                generalErrorMessage = null,
+                accountAlreadyRegistered = false,
             )
         }
     }

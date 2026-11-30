@@ -26,6 +26,7 @@ import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -157,15 +158,29 @@ class RegisterViewModelTest {
     }
 
     @Test
-    fun signup_phoneAlreadyRegistered_returnsToPhone() = runTest {
+    fun signup_accountExists_keepsPhoneAndOpensExistingLogin() = runTest {
         val f = fixture { req ->
-            if (req.url.encodedPath.endsWith("signup")) json(HttpStatusCode.Conflict, "{}") else checkPhone(true)
+            if (req.url.encodedPath.endsWith("signup")) {
+                json(HttpStatusCode.Conflict, """{"detail":{"code":"ACCOUNT_EXISTS"}}""")
+            } else {
+                checkPhone(true)
+            }
         }
         f.toNewShop()
         f.fillShop()
         f.clock.tap(); f.vm.submitNewShop()
-        val s = f.vm.uiState.first { it.step == AuthStep.PHONE }
-        assertEquals("यह नंबर पहले से रजिस्टर है — दोबारा कोशिश करें", s.generalErrorMessage)
+        val s = f.vm.uiState.first { it.accountAlreadyRegistered }
+        assertEquals(AuthStep.PHONE, s.step)
+        assertEquals("9837123456", s.phoneNumber)
+        assertNull(s.generalErrorMessage)
+        assertFalse(s.isRegistrationComplete)
+        f.clock.tap()
+        f.vm.goToExistingLogin()
+        val login = f.vm.uiState.value
+        assertEquals(AuthStep.ENTER_MPIN, login.step)
+        assertEquals("9837123456", login.phoneNumber)
+        assertFalse(login.accountAlreadyRegistered)
+        assertEquals(0, f.count("login"))
     }
 
     @Test
