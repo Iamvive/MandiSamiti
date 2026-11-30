@@ -36,6 +36,16 @@ class Settings(BaseSettings):
     OTP_STATIC_ENABLED: bool = True   # Static-code OTP (no SMS provider yet)
     OTP_STATIC_CODE: str = "123456"
 
+    # WhatsApp Cloud API. Not wired to login. Placeholders only; values come from the environment.
+    WHATSAPP_SENDER: str = "fake"  # fake or console for dev and tests; whatsapp for Meta
+    WHATSAPP_TOKEN: str = ""
+    WHATSAPP_PHONE_NUMBER_ID: str = ""
+    WHATSAPP_APP_SECRET: str = ""
+    WHATSAPP_VERIFY_TOKEN: str = ""
+    WHATSAPP_TEMPLATE_NAME: str = ""
+    WHATSAPP_TEMPLATE_LANG: str = ""
+    WHATSAPP_GRAPH_VERSION: str = "v22.0"
+
     # Observability (all optional; unset = off). See app/core/observability.py
     SENTRY_DSN: str = ""
     SENTRY_ENVIRONMENT: str = ""  # defaults to APP_ENV
