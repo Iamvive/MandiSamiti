@@ -10,9 +10,12 @@ from app.models.sell_entry import SellEntry
 from app.models.lend_entry import LendEntry, LendSettlement
 from app.models.expense_entry import ExpenseEntry
 from app.models.analytics_event import AnalyticsEvent
+from app.models.device import Device
+from app.models.auth_event import AuthEvent
 
 __all__ = [
     "User", "ShopProfile", "Shop", "Party", "Deal", "CashTransaction", "EntryRevision", "RefreshToken", "SyncConflict",
     "BuyEntry", "SellEntry", "LendEntry", "LendSettlement", "ExpenseEntry", "AnalyticsEvent",
+    "Device", "AuthEvent",
 ]
 

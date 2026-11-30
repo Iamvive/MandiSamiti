@@ -1,0 +1,371 @@
+# OTP login contract (slice S1)
+
+This is the frozen API and data contract for OTP login. App slices S5 and S6, and backend slices S2 and S4, build against it.
+
+S1 ships the schemas, the error codes, migration `0003_auth_otp`, and `OTP_MODE`. It does not send WhatsApp messages and it does not enforce pass tokens. A valid call to the new routes returns **501** `NOT_IMPLEMENTED` until the owning slice lands. `NOT_IMPLEMENTED` is not a production code.
+
+Do not set `OTP_MODE` to `optional` or `required` until S4 is deployed. The default is `off`, which keeps today's MPIN behaviour.
+
+The WhatsApp sender and the webhook are slice S3. This contract does not define them.
+
+## What changed
+
+```mermaid
+sequenceDiagram
+    participant App
+    participant API
+    participant Redis
+    participant WhatsApp
+    App->>API: POST /otp/request
+    Note over API: Same response whether or not the phone is registered
+    API->>WhatsApp: send 6-digit code
+    alt WhatsApp is down
+        API-->>App: 503 OTP_DELIVERY_UNAVAILABLE
+    else sent
+        API-->>App: 202 resend_after_s and expires_in_s
+    end
+    App->>API: POST /otp/verify
+    API->>Redis: compare HMAC, single use
+    API-->>App: pass_token scoped to a purpose
+    App->>API: signup, login, or mpin/reset with the pass and device_id
+    API-->>App: 90-day refresh token bound to that device family
+```
+
+```mermaid
+sequenceDiagram
+    participant Device
+    participant API
+    Device->>API: POST /refresh with an already-rotated token
+    API->>API: revoke that device's token family
+    API->>API: auth_event refresh_reuse
+    API-->>Device: 401 REFRESH_REUSE
+    Note over Device: Next login on this device is OTP plus MPIN
+```
+
+## Decisions applied
+
+- OTP is required for signup, a new device (OTP and MPIN), forgot-MPIN, and a legacy-PIN reset. A known device sends MPIN only.
+- Refresh tokens stay at 90 days, rotate on use, and are bound to a device id. Reuse revokes that device's family only. Revoking every token for a user happens on forgot-MPIN and on logout-everywhere.
+- Access, refresh, and pass tokens carry `kid` in the JWT header and in the payload. Key rotation itself is slice S0. S1 still verifies with the single `SECRET_KEY`.
+- `auth_events` stores phone and IP as HMAC-SHA256 with `AUTH_EVENT_PEPPER`. Retention is 180 days. The purge job is a later slice. The table never stores an OTP or an MPIN.
+- Signup, new device, and both resets fail closed when WhatsApp is down. The Play-review number comes from `OTP_REVIEW_PHONE` only. `check-phone` stays for old builds until `OTP_MODE=required`.
+
+## Deviations
+
+1. Purposes are `signup`, `new_device`, `forgot_mpin`, and `legacy_reset`. The canvas used one `mpin_reset` purpose. The two reset purposes cannot be swapped, and their revoke rules differ.
+2. `check-phone` is unchanged while `OTP_MODE` is `off` or `optional`. It returns 410 `CHECK_PHONE_RETIRED` only when mode is `required`. Old builds still call it. Enumeration resistance for new builds is the identical `otp/request` response, and `is_new_user` only after a correct code.
+3. Client IP is taken from `X-Forwarded-For` only when the socket peer is in `TRUSTED_PROXY_IPS`. The address used is the right-most hop that is not itself a trusted proxy, because Caddy appends and a client can prepend a fake address. `X-Real-IP` is ignored. Per-IP limits are best-effort. The limits that matter are per phone and per device.
+4. A known device stays known after the 90-day refresh expires. The canvas required a live refresh token. A trader who was offline past that window signs in with MPIN, not with another OTP.
+5. Refresh reuse (family revoke, `otp_required_at`, `auth_event`) is specified here and implemented in S4. S1 still answers a replay with 401 and the string detail `INVALID_REFRESH`, and it does not revoke sibling tokens.
+6. `legacy_reset` does not revoke other devices' tokens. The binding rule names forgot-MPIN and logout-everywhere as the only revoke-all cases. Residual risk: a legacy account that already has a live refresh token keeps it across the reset, because refresh does not re-check the MPIN. Head of Security should confirm before S4.
+7. There is no Play-review code in config. `OTP_REVIEW_PHONE` is an allowlisted number. It still has to pass OTP. WhatsApp down fails closed for that number too.
+8. SMS is accepted in the schema and rejected with `CHANNEL_UNAVAILABLE` until slice S9.
+9. `app/core/otp_service.py` is unchanged. S2 replaces it. The limits below are the ones S2 implements.
+10. `OTP_GLOBAL_DAILY_CAP` defaults to 0, which means no cap, because no number was chosen.
+
+## OTP_MODE
+
+| Mode | signup / login | otp routes | check-phone |
+| --- | --- | --- | --- |
+| `off` (default) | Today's behaviour. `signup_pass` and `login_pass` are ignored. `device_id` is stored when the client sends it. | Stubs return 501. | `is_new_user` as today. |
+| `optional` | S4 enforces a pass when the client sends one. A missing pass still works, so old builds keep working. This mode does not close the legacy-reset hole. | S2 sends codes. | Unchanged. |
+| `required` | Signup needs a `signup` pass. An unknown device needs a `new_device` pass and the MPIN. A known device needs the MPIN only. `device_id` is required. Legacy signup reset is refused. | S2 sends codes. Delivery failure is 503. | 410 `CHECK_PHONE_RETIRED`. |
+
+S1 implements the `check-phone` row now. Pass enforcement is S4. Leave the flag `off` until then.
+
+## Phone and device id
+
+Stored phones stay 10 digits, matching `^[6-9]\d{9}$`. Add `91` only when calling Meta. New OTP bodies accept `+91` and spaces and normalize to 10 digits. A bad phone, purpose, channel, code, or device id on the new routes is **422** (FastAPI validation), not a handler code.
+
+`device_id` is generated once on the device. 8 to 64 characters, `[A-Za-z0-9_-]+`.
+
+`is_new_user` keeps today's meaning: no user row, or the MPIN hash is not bcrypt. It is returned only from `otp/verify`, after the code is correct.
+
+## Endpoints
+
+Base path `/api/v1/auth`. Error bodies on the new routes are `{"detail": {"code": "...", "retry_after_s": 60, "attempts_left": 4, "message": "try again shortly", "slice": "S2"}}`. Omit fields that do not apply.
+
+Existing login and signup keep their current shapes: `INVALID_PHONE` is a string detail, and `MPIN_INVALID` / `ACCOUNT_LOCKED` / `ACCOUNT_DISABLED` / `PHONE_EXISTS` stay as they are today.
+
+### POST `/otp/request`
+
+Body: `phone`, `purpose` (`signup` | `new_device` | `forgot_mpin` | `legacy_reset`), `channel` (`whatsapp` default, or `sms`), `device_id`, optional `app_version` (max 32).
+
+Success **202**, same body whether or not the number is registered:
+
+```json
+{"resend_after_s": 60, "expires_in_s": 300}
+```
+
+| HTTP | code | When |
+| --- | --- | --- |
+| 202 | | Accepted. No account hint. |
+| 400 | `CHANNEL_UNAVAILABLE` | `channel` is `sms`. S1 returns this now. S9 removes it. |
+| 422 | | Bad phone, purpose, channel, or device id. |
+| 429 | `OTP_RATE_LIMITED` | Phone cooldown or phone window. Includes `retry_after_s`. |
+| 429 | `OTP_DEVICE_RATE_LIMITED` | Device window. Includes `retry_after_s`. |
+| 429 | `OTP_DAILY_CAP` | Global cap is set and reached. Includes `retry_after_s`. |
+| 503 | `OTP_DELIVERY_UNAVAILABLE` | WhatsApp is down. `message` is `try again shortly`. Same body for every purpose and every number. |
+| 501 | `NOT_IMPLEMENTED` | S1 stub after validation. `slice` is `S2`. |
+
+Rate-limit and delivery errors are identical for registered and unregistered numbers.
+
+### POST `/otp/verify`
+
+Body: `phone`, `purpose`, `code` (6 digits), `device_id`.
+
+Success **200**:
+
+```json
+{"pass_token": "<jwt>", "purpose": "signup", "expires_in_s": 600, "is_new_user": true}
+```
+
+The pass `purpose` may be narrowed when the code is correct and the account is legacy: a request for `signup`, `new_device`, or `forgot_mpin` returns `purpose: legacy_reset` and `is_new_user: true`, so the app does not spend a second message. Otherwise the returned purpose equals the request.
+
+| Account | Requested purpose | Result |
+| --- | --- | --- |
+| No row | `signup` | 200, purpose `signup`, `is_new_user` true |
+| No row | anything else | 404 `ACCOUNT_NOT_FOUND` |
+| Legacy hash | `signup`, `new_device`, or `forgot_mpin` | 200, purpose `legacy_reset`, `is_new_user` true |
+| Legacy hash | `legacy_reset` | 200, purpose `legacy_reset`, `is_new_user` true |
+| Bcrypt user | `signup` | 409 `PHONE_EXISTS` |
+| Bcrypt user | `new_device` | 200, purpose `new_device`, `is_new_user` false |
+| Bcrypt user | `forgot_mpin` | 200, purpose `forgot_mpin`, `is_new_user` false |
+| Bcrypt user | `legacy_reset` | 409 `NOT_LEGACY` |
+
+Wrong, expired, and locked codes do not reveal whether the number exists. Unknown numbers are sent a real code, so those three codes behave the same as for a registered number.
+
+| HTTP | code | When |
+| --- | --- | --- |
+| 401 | `OTP_INVALID` | Wrong code. Includes `attempts_left`. |
+| 401 | `OTP_EXPIRED` | No live code. |
+| 401 | `OTP_LOCKED` | Attempt limit reached. The code is burned. `attempts_left` is 0. |
+| 404 | `ACCOUNT_NOT_FOUND` | Code was correct, and the purpose needs an account that is not there. |
+| 409 | `PHONE_EXISTS` | Code was correct. Signup against a bcrypt user. |
+| 409 | `LEGACY_RESET_REQUIRED` | Reserved. S2 uses the narrowed 200 response above instead. Clients should still handle this code. |
+| 409 | `NOT_LEGACY` | Code was correct. `legacy_reset` against a bcrypt user. |
+| 422 | | Bad phone, purpose, code, or device id. |
+| 501 | `NOT_IMPLEMENTED` | S1 stub. `slice` is `S2`. |
+
+### POST `/signup`
+
+Existing body, plus optional `signup_pass` and optional `device_id`.
+
+| Mode | Rule |
+| --- | --- |
+| `off` | Pass is ignored. Legacy hash reset stays as it is today. |
+| `optional` | S4 checks `signup_pass` when it is present (purpose `signup`, same phone, single use). Missing pass keeps today's path, including the legacy reset. |
+| `required` | `signup_pass` and `device_id` are required. Purpose must be `signup`. A legacy hash returns 409 `LEGACY_RESET_REQUIRED` and does not change the MPIN. |
+
+| HTTP | code | When |
+| --- | --- | --- |
+| 400 | `DEVICE_ID_REQUIRED` | Mode `required` and `device_id` is missing. S4. |
+| 401 | `PASS_REQUIRED` | Mode `required` and the pass is missing. S4. |
+| 401 | `PASS_INVALID` | Bad or expired pass. S4. |
+| 401 | `PASS_PURPOSE` | Purpose is not `signup`. S4. |
+| 401 | `PASS_PHONE` | Pass phone does not match the body. S4. |
+| 401 | `PASS_USED` | Pass `jti` was already consumed. S4. |
+| 409 | `PHONE_EXISTS` | Bcrypt user. Already live. |
+| 409 | `LEGACY_RESET_REQUIRED` | Mode `required` and the hash is legacy. S4. |
+| 400 | `INVALID_PHONE` | Already live. String detail. |
+| 422 | | Bad MPIN or bad `device_id`. |
+
+### POST `/login`
+
+Existing body, plus optional `login_pass` and optional `device_id`.
+
+A device is known when `devices` has a row for `(user_id, device_id)` with `trusted_at` set, `revoked_at` null, and `otp_required_at` null. S4 writes that row. An expired refresh does not make the device unknown.
+
+| Mode | Known device | Unknown device, or `otp_required_at` set |
+| --- | --- | --- |
+| `off` | MPIN only | MPIN only |
+| `optional` | MPIN only | Pass enforced only if the client sent one |
+| `required` | MPIN only | `login_pass` purpose `new_device`, then MPIN |
+
+MPIN errors stay `MPIN_INVALID` (with `attempts_left`) and `ACCOUNT_LOCKED`.
+
+| HTTP | code | When |
+| --- | --- | --- |
+| 400 | `DEVICE_ID_REQUIRED` | Mode `required` and `device_id` is missing. S4. |
+| 401 | `PASS_REQUIRED` | Mode `required`, device is not known, pass missing. S4. |
+| 401 | `PASS_INVALID` | S4. |
+| 401 | `PASS_PURPOSE` | Pass purpose is not `new_device`. S4. |
+| 401 | `PASS_PHONE` | S4. |
+| 401 | `PASS_USED` | S4. |
+| 401 | `MPIN_INVALID` | Already live. |
+| 401 | `ACCOUNT_LOCKED` | Already live. |
+| 401 | `ACCOUNT_DISABLED` | Already live. |
+
+### POST `/refresh`
+
+Body: `refresh_token`, optional `device_id`.
+
+S1 stores `device_id` and `family_id` on the new row and copies the family onto the rotated token. Omitting `device_id` does not unbind a token that already has one. Sending a different `device_id` than the one stored (or than the `device_id` claim) is 401 `DEVICE_MISMATCH` and does not rotate.
+
+S4, when the presented jti is already revoked with reason `rotated` or `reuse`: revoke every live token in that `family_id` (a null family revokes that jti only), set `devices.otp_required_at` when the device is known, write `auth_event` `refresh_reuse`, and return 401 `REFRESH_REUSE`. A token revoked with `logout`, `forgot_mpin`, `legacy_reset`, or `logout_everywhere` stays 401 `INVALID_REFRESH`. A double-submitted refresh can look like reuse. The app should send one refresh at a time.
+
+| HTTP | code | When |
+| --- | --- | --- |
+| 400 | `DEVICE_ID_REQUIRED` | Mode `required` and `device_id` is missing. S4. |
+| 401 | `INVALID_REFRESH` | Bad, expired, or logged-out token. S1 still returns this as a string detail for a replay. S4 uses `{"detail": {"code": "INVALID_REFRESH"}}` for the cases that are not reuse. |
+| 401 | `DEVICE_MISMATCH` | `{"detail": {"code": "DEVICE_MISMATCH"}}`. S1 implements this. |
+| 401 | `REFRESH_REUSE` | Family revoked. Next login on that device is OTP plus MPIN. S4. |
+
+### POST `/mpin/reset`
+
+Body: `phone`, `reset_pass`, `new_mpin` (4 digits), `device_id`.
+
+The pass purpose is `forgot_mpin` or `legacy_reset`. Success is an `AuthSession` for this device.
+
+`forgot_mpin` revokes every refresh token for the user (`revoked_reason` `forgot_mpin`), marks every other device revoked, then issues a new family for this device.
+
+`legacy_reset` sets the bcrypt MPIN, marks this device trusted, and issues a new family. It does not revoke other devices. See deviation 6.
+
+A legacy staff account that is not an active OWNER returns 403 `ACCOUNT_DISABLED`, matching today's signup rule.
+
+| HTTP | code | When |
+| --- | --- | --- |
+| 401 | `PASS_REQUIRED` | S4. |
+| 401 | `PASS_INVALID` | S4. |
+| 401 | `PASS_PURPOSE` | Purpose is not `forgot_mpin` or `legacy_reset`. S4. |
+| 401 | `PASS_PHONE` | S4. |
+| 401 | `PASS_USED` | S4. |
+| 403 | `ACCOUNT_DISABLED` | S4. |
+| 404 | `ACCOUNT_NOT_FOUND` | S4. |
+| 422 | | Bad phone, MPIN, or device id. |
+| 501 | `NOT_IMPLEMENTED` | S1 stub. `slice` is `S4`. |
+
+### POST `/logout`
+
+Unchanged request. Revokes the presented jti and sets `revoked_reason` to `logout`. A family has one live token, so this logs out the current device only.
+
+### POST `/logout-everywhere`
+
+Body: `refresh_token`. Success **204**. Revokes every refresh token for that user (`revoked_reason` `logout_everywhere`) and sets `revoked_at` on every device. No new session.
+
+| HTTP | code | When |
+| --- | --- | --- |
+| 401 | `INVALID_REFRESH` | S4. |
+| 501 | `NOT_IMPLEMENTED` | S1 stub. `slice` is `S4`. |
+
+### POST `/check-phone`
+
+Kept for old builds. `OTP_MODE=required` returns 410 `CHECK_PHONE_RETIRED` before the body is read. New clients must not call it.
+
+## Pass token
+
+JWT claims:
+
+| Claim | Value |
+| --- | --- |
+| `type` | `auth_pass` |
+| `purpose` | `signup`, `new_device`, `forgot_mpin`, or `legacy_reset` |
+| `phone` | 10 digits |
+| `jti` | single-use id |
+| `exp` | unix seconds, 10 minutes (`AUTH_PASS_EXPIRE_MINUTES`) |
+| `kid` | `JWT_KEY_ID` |
+
+Header `kid` is the same value. S2 writes `auth_pass:{jti}` in Redis with the purpose and the remaining TTL. S4 deletes it. Only the deleter succeeds.
+
+Refresh claims add `device_id` and `family_id` when they are set, plus `kid`. Access claims add `kid`. `type` stays `access` or `refresh`.
+
+## Data model
+
+Migration `0003_auth_otp` revises `0002_analytics_events`. Downgrade drops the new table, the new columns, and the new indexes. Existing user and refresh rows are kept.
+
+| Table | Columns |
+| --- | --- |
+| `users` | `phone_verified_at` BigInteger, null. Set when OTP proves the phone. |
+| `refresh_tokens` | `device_id`, `family_id`, `last_used_at`, `revoked_reason`. All null on old rows. |
+| `devices` | `id`, `user_id`, `device_id`, `created_at`, `last_seen_at`, `trusted_at`, `otp_required_at`, `revoked_at`, `revoked_reason`, `app_version`. Unique `(user_id, device_id)`. |
+| `auth_events` | `id`, `user_id` null, `phone_hash`, `event`, `purpose`, `channel`, `wamid`, `status`, `error_code`, `ip_hash`, `device_id`, `app_version`, `created_at`. |
+
+`revoked_reason` is one of `rotated`, `logout`, `reuse`, `forgot_mpin`, `legacy_reset`, `logout_everywhere`.
+
+`event` is one of `otp_requested`, `otp_send_failed`, `otp_verified`, `otp_failed`, `signup`, `login`, `login_failed`, `refresh`, `refresh_reuse`, `mpin_reset`, `legacy_reset`, `logout`, `logout_everywhere`.
+
+Timestamps are epoch milliseconds, matching the other tables. There are no money or weight columns.
+
+## HMAC and client IP
+
+```text
+phone_hash = HMAC-SHA256(key=AUTH_EVENT_PEPPER, msg=<10 digit phone>) as lowercase hex
+ip_hash    = HMAC-SHA256(key=AUTH_EVENT_PEPPER, msg=<client IP string>) as lowercase hex
+code_hmac  = HMAC-SHA256(key=OTP_PEPPER, msg=<6 digit code>) as lowercase hex
+```
+
+Use `app.core.auth_hmac.hmac_sha256_hex`. It refuses an empty pepper. Do not store `SHA-256(phone)` or `SHA-256(pepper + phone)`.
+
+`phone_hash` is null only when the event has no phone. `ip_hash` is null when `client_ip()` returns None. Redis per-IP keys use the HMAC, not the raw address.
+
+`client_ip(peer, x_forwarded_for, trusted_proxies)`:
+
+- Peer not trusted: ignore the header. Return the peer, unless it is empty or loopback, in which case return None.
+- Peer trusted and header missing: return None. Do not bucket `127.0.0.1`.
+- Peer trusted: split `X-Forwarded-For` on commas, walk from the right, skip trusted proxies, return the first other hop.
+
+`TRUSTED_PROXY_IPS` defaults to `127.0.0.1,::1`.
+
+## Redis keys (S2)
+
+Codes are stored as `code_hmac`, never as the code itself. Windows count across purposes.
+
+| Key | Contents | TTL |
+| --- | --- | --- |
+| `otp:{purpose}:{phone}` | `code_hmac`, `fails`, `wamid` | `OTP_EXPIRE_SECONDS` (300) |
+| `otp_cooldown:{phone}` | marker | 60 seconds |
+| `otp_phone_15m:{phone}` | counter | 900 seconds |
+| `otp_phone_1h:{phone}` | counter | 3600 seconds |
+| `otp_phone_1d:{phone}` | counter | 86400 seconds |
+| `otp_device_1h:{device_id}` | counter | 3600 seconds |
+| `otp_device_1d:{device_id}` | counter | 86400 seconds |
+| `otp_ip_1h:{ip_hash}` | counter, only when a client IP exists | 3600 seconds |
+| `otp_global_1d` | counter, compared only when `OTP_GLOBAL_DAILY_CAP` > 0 | until the UTC day ends |
+| `auth_pass:{jti}` | purpose | remaining pass life |
+
+## Limits
+
+```policy
+OTP_LENGTH=6
+OTP_MAX_ATTEMPTS=5
+OTP_RESEND_COOLDOWN_SECONDS=60
+OTP_SEND_WINDOW_15MIN_SECONDS=900
+OTP_SENDS_PER_PHONE_15MIN=3
+OTP_SENDS_PER_PHONE_HOUR=5
+OTP_SENDS_PER_PHONE_DAY=10
+OTP_SENDS_PER_DEVICE_HOUR=5
+OTP_SENDS_PER_DEVICE_DAY=10
+OTP_SENDS_PER_IP_HOUR=30
+OTP_EXPIRE_SECONDS=300
+AUTH_PASS_EXPIRE_MINUTES=10
+AUTH_EVENT_RETENTION_DAYS=180
+OTP_GLOBAL_DAILY_CAP=0
+```
+
+These match `app/core/otp_policy.py` and the settings defaults. `OTP_GLOBAL_DAILY_CAP=0` means the cap is off.
+
+## Config
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `OTP_MODE` | `off` | `off`, `optional`, or `required`. |
+| `AUTH_EVENT_PEPPER` | empty | Required in prod and staging when mode is not `off`. At least 32 characters. `openssl rand -hex 32`. |
+| `OTP_PEPPER` | empty | Same rule. In prod and staging it must differ from `AUTH_EVENT_PEPPER`. |
+| `OTP_REVIEW_PHONE` | empty | 10-digit Indian mobile, or empty. Not a code. |
+| `JWT_KEY_ID` | `k1` | The `kid` claim. Not a secret. |
+| `TRUSTED_PROXY_IPS` | `127.0.0.1,::1` | Comma-separated. |
+| `AUTH_EVENT_RETENTION_DAYS` | `180` | Purge is a later slice. |
+| `OTP_GLOBAL_DAILY_CAP` | `0` | 0 disables the cap. |
+
+No secret belongs in the repo. `.env.example` has empty peppers and an empty review number.
+
+## S1 versus later slices
+
+| Piece | Slice |
+| --- | --- |
+| Schemas, error codes, this document, migration, `OTP_MODE`, `kid`, device and family columns on new tokens, `DEVICE_MISMATCH`, `check-phone` retirement when required | S1, this branch |
+| HMAC OTP storage, rate limits, pass `jti`, fake sender | S2 |
+| WhatsApp sender and webhook | S3 |
+| Pass checks, device rows, family revoke on reuse, `auth_events` writes, `mpin/reset`, logout-everywhere | S4 |
+| SMS | S9 |
+| `auth_events` purge | later |

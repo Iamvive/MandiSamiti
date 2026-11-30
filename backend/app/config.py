@@ -1,7 +1,8 @@
 import logging
+import re
 import secrets
-from typing import List
-from pydantic import model_validator
+from typing import List, Literal
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
@@ -61,6 +62,23 @@ class Settings(BaseSettings):
     OTP_EXPIRE_SECONDS: int = 300  # 5 minutes
     OTP_STATIC_ENABLED: bool = True   # Static-code OTP (no SMS provider yet)
     OTP_STATIC_CODE: str = "123456"
+    # off: today's MPIN behaviour. optional/required are enforced in slice S4.
+    # Leave this off until S4 is deployed.
+    OTP_MODE: Literal["off", "optional", "required"] = "off"
+    # HMAC-SHA256 peppers. Empty is allowed only while OTP_MODE=off.
+    # Generate with: openssl rand -hex 32
+    AUTH_EVENT_PEPPER: str = ""
+    OTP_PEPPER: str = ""
+    # Play-review allowlist. Empty, or a 10-digit Indian mobile. Never commit a real number.
+    OTP_REVIEW_PHONE: str = ""
+    # Key id stamped on access, refresh, and pass tokens. Rotation is slice S0.
+    JWT_KEY_ID: str = "k1"
+    # Direct peers allowed to supply X-Forwarded-For. Comma-separated. Caddy is loopback.
+    TRUSTED_PROXY_IPS: str = "127.0.0.1,::1"
+    # auth_events retention. The purge job is a later slice.
+    AUTH_EVENT_RETENTION_DAYS: int = 180
+    # 0 means no global daily OTP cap until ops sets one.
+    OTP_GLOBAL_DAILY_CAP: int = 0
 
     # WhatsApp Cloud API. Not wired to login. Values come from the environment.
     # Empty is not a fake sender. Dev opts in with fake or console. Deployed envs refuse those.
@@ -78,6 +96,49 @@ class Settings(BaseSettings):
     SENTRY_ENVIRONMENT: str = ""  # defaults to APP_ENV
     OPS_TELEGRAM_BOT_TOKEN: str = ""
     OPS_TELEGRAM_CHAT_ID: str = ""
+
+    @field_validator("OTP_MODE", mode="before")
+    @classmethod
+    def _normalise_otp_mode(cls, value: str) -> str:
+        if not isinstance(value, str):
+            raise ValueError("OTP_MODE must be off, optional, or required")
+        value = value.strip().lower()
+        if value not in ("off", "optional", "required"):
+            raise ValueError("OTP_MODE must be off, optional, or required")
+        return value
+
+    @field_validator("OTP_REVIEW_PHONE")
+    @classmethod
+    def _review_phone(cls, value: str) -> str:
+        value = (value or "").strip()
+        if value and not re.fullmatch(r"[6-9]\d{9}", value):
+            raise ValueError("OTP_REVIEW_PHONE must be empty or a 10-digit Indian mobile number")
+        return value
+
+    @field_validator("JWT_KEY_ID")
+    @classmethod
+    def _jwt_key_id(cls, value: str) -> str:
+        value = (value or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", value):
+            raise ValueError("JWT_KEY_ID must be 1-32 characters of letters, digits, underscore, or hyphen")
+        return value
+
+    @field_validator("AUTH_EVENT_RETENTION_DAYS")
+    @classmethod
+    def _retention_days(cls, value: int) -> int:
+        if value < 1:
+            raise ValueError("AUTH_EVENT_RETENTION_DAYS must be at least 1")
+        return value
+
+    @field_validator("OTP_GLOBAL_DAILY_CAP")
+    @classmethod
+    def _daily_cap(cls, value: int) -> int:
+        if value < 0:
+            raise ValueError("OTP_GLOBAL_DAILY_CAP must be 0 or greater")
+        return value
+
+    def trusted_proxy_ips(self) -> set[str]:
+        return {part.strip() for part in self.TRUSTED_PROXY_IPS.split(",") if part.strip()}
 
     @model_validator(mode="after")
     def _check_prod_secrets(self):
@@ -123,6 +184,23 @@ class Settings(BaseSettings):
                 f"Refusing to start with APP_ENV={self.APP_ENV}: "
                 + ", ".join(missing)
                 + " is empty or a placeholder."
+            )
+        if self.OTP_MODE != "off":
+            for name in ("AUTH_EVENT_PEPPER", "OTP_PEPPER"):
+                pepper = getattr(self, name)
+                if not pepper or pepper.startswith("change-me") or len(pepper) < MIN_PROD_SECRET_LEN:
+                    raise ValueError(
+                        f"{name} must be at least {MIN_PROD_SECRET_LEN} characters when "
+                        f"OTP_MODE={self.OTP_MODE} and APP_ENV={self.APP_ENV}."
+                    )
+            if self.AUTH_EVENT_PEPPER == self.OTP_PEPPER:
+                raise ValueError(
+                    "AUTH_EVENT_PEPPER and OTP_PEPPER must differ when OTP_MODE is not off."
+                )
+            logger.warning(
+                "OTP_MODE=%s. Pass-token enforcement ships in slice S4. "
+                "Leave OTP_MODE=off until that slice is deployed.",
+                self.OTP_MODE,
             )
         return self
 

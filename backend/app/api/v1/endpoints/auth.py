@@ -31,6 +31,17 @@ def _unauthorized(detail="INVALID_MPIN"):
     return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=detail)
 
 
+def _device_mismatch(requested: str | None, existing: RefreshToken | None, payload: dict) -> bool:
+    if not requested:
+        return False
+    bound = None
+    if existing and existing.device_id:
+        bound = existing.device_id
+    elif payload.get("device_id"):
+        bound = payload["device_id"]
+    return bool(bound) and bound != requested
+
+
 def _clean_phone(raw: str) -> str:
     phone = raw.strip().replace(" ", "")
     if phone.startswith("+91"):
@@ -40,9 +51,17 @@ def _clean_phone(raw: str) -> str:
     return phone
 
 
-async def _issue_session(db: AsyncSession, user: User, shop: ShopProfile) -> AuthSession:
-    refresh, jti, exp_ms = create_refresh_token(user.id)
-    db.add(RefreshToken(jti=jti, user_id=user.id, expires_at=exp_ms))
+async def _issue_session(
+    db: AsyncSession,
+    user: User,
+    shop: ShopProfile,
+    device_id: str | None = None,
+) -> AuthSession:
+    family_id = str(uuid.uuid4())
+    refresh, jti, exp_ms = create_refresh_token(user.id, device_id=device_id, family_id=family_id)
+    db.add(RefreshToken(
+        jti=jti, user_id=user.id, expires_at=exp_ms, device_id=device_id, family_id=family_id,
+    ))
     await db.commit()
     return AuthSession(
         access_token=create_access_token(subject=user.id, shop_id=user.shop_id, role=user.role),
@@ -84,11 +103,15 @@ async def _reset_legacy_user(db: AsyncSession, user: User, req: SignupRequest) -
     shop.owner_name = req.owner_name
     shop.mandi_name = req.mandi_name
     await db.flush()
-    return await _issue_session(db, user, shop)
+    return await _issue_session(db, user, shop, device_id=req.device_id)
 
 
 @router.post("/check-phone", response_model=CheckPhoneResponse)
 async def check_phone(req: CheckPhoneRequest, db: AsyncSession = Depends(get_db)):
+    # New clients learn new-vs-existing from otp/verify, after they prove the phone.
+    # Old builds keep this route until OTP_MODE=required.
+    if settings.OTP_MODE == "required":
+        raise HTTPException(status.HTTP_410_GONE, detail={"code": "CHECK_PHONE_RETIRED"})
     phone = _clean_phone(req.phone)
     user = (await db.execute(select(User).where(User.phone_number == phone))).scalars().first()
     is_new = user is None or not _is_bcrypt(user.mpin_hash)
@@ -119,7 +142,7 @@ async def signup(req: SignupRequest, db: AsyncSession = Depends(get_db)):
     except IntegrityError:
         await db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, detail="PHONE_EXISTS")
-    return await _issue_session(db, user, shop)
+    return await _issue_session(db, user, shop, device_id=req.device_id)
 
 
 @router.post("/login", response_model=AuthSession)
@@ -148,7 +171,7 @@ async def login(req: LoginRequest, db: AsyncSession = Depends(get_db), redis=Dep
     shop = (await db.execute(select(ShopProfile).where(ShopProfile.id == user.shop_id))).scalars().first()
     if not shop:
         raise _unauthorized()
-    return await _issue_session(db, user, shop)
+    return await _issue_session(db, user, shop, device_id=req.device_id)
 
 
 @router.post("/refresh", response_model=RefreshResponse)
@@ -159,12 +182,18 @@ async def refresh(req: RefreshRequest, db: AsyncSession = Depends(get_db)):
         raise _unauthorized("INVALID_REFRESH")
     if payload.get("type") != "refresh" or not payload.get("jti"):
         raise _unauthorized("INVALID_REFRESH")
+    existing = (
+        await db.execute(select(RefreshToken).where(RefreshToken.jti == payload["jti"]))
+    ).scalars().first()
+    # A different device id must not rotate the token. S4 turns a replay into REFRESH_REUSE.
+    if _device_mismatch(req.device_id, existing, payload):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail={"code": "DEVICE_MISMATCH"})
     now = int(time.time() * 1000)
     # Atomic rotate: only one caller can flip revoked_at from NULL.
     res = await db.execute(
         update(RefreshToken)
         .where(RefreshToken.jti == payload["jti"], RefreshToken.revoked_at.is_(None), RefreshToken.expires_at > now)
-        .values(revoked_at=now)
+        .values(revoked_at=now, last_used_at=now, revoked_reason="rotated")
     )
     if res.rowcount != 1:
         await db.rollback()
@@ -173,8 +202,16 @@ async def refresh(req: RefreshRequest, db: AsyncSession = Depends(get_db)):
     if not user or not user.is_active:
         await db.rollback()
         raise _unauthorized("INVALID_REFRESH")
-    new_refresh, jti, exp_ms = create_refresh_token(user.id)
-    db.add(RefreshToken(jti=jti, user_id=user.id, expires_at=exp_ms))
+    device_id = req.device_id or (existing.device_id if existing else None) or payload.get("device_id")
+    family_id = (
+        (existing.family_id if existing and existing.family_id else None)
+        or payload.get("family_id")
+        or str(uuid.uuid4())
+    )
+    new_refresh, jti, exp_ms = create_refresh_token(user.id, device_id=device_id, family_id=family_id)
+    db.add(RefreshToken(
+        jti=jti, user_id=user.id, expires_at=exp_ms, device_id=device_id, family_id=family_id,
+    ))
     await db.commit()
     return RefreshResponse(
         access_token=create_access_token(subject=user.id, shop_id=user.shop_id, role=user.role),
@@ -192,7 +229,7 @@ async def logout(req: LogoutRequest, db: AsyncSession = Depends(get_db)):
         await db.execute(
             update(RefreshToken)
             .where(RefreshToken.jti == payload["jti"], RefreshToken.revoked_at.is_(None))
-            .values(revoked_at=int(time.time() * 1000))
+            .values(revoked_at=int(time.time() * 1000), revoked_reason="logout")
         )
         await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

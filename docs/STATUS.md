@@ -6,6 +6,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/otp-s1-contract-a5dd` off `feature/otp-login`: OTP login slice S1. Contract `docs/auth-otp-contract.md`, migration `0003_auth_otp`, `OTP_MODE` default `off`. Backend pytest 198 passed. New OTP routes return 501 until S2/S4. No Redmi check. |
 | 2026-11-30 18:14 IST | Cursor cloud (Grok 4.7) | Branch `cursor/otp-whatsapp-review-fixes-a70e`: Caddy 256KB cap scoped to `/api/v1/webhooks/*`. The rest of the site is 10MB. App webhook cap stays 256KB. |
 | 2026-11-30 18:07 IST | Cursor cloud (Grok 4.7) | Branch `cursor/otp-whatsapp-review-fixes-a70e` off `feature/otp-login`: webhook body cap, staging refuses a fake sender at startup, stricter phone and code checks. Backend pytest 259 passed on Python 3.12 and 3.11. |
 | 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/receipt-lots-phone-revised-a7b0`: multi-lot माल की कीमत on buy print and WhatsApp, sell lots decoded from remarks, revised mark only when revision > 1, shop phone on printed bills. `./gradlew jvmTest` exit 0. No Redmi check. |
@@ -34,9 +35,10 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
-| `cursor/otp-whatsapp-review-fixes-a70e` | [#70](https://github.com/Iamvive/MandiSamiti/pull/70) | Cursor cloud (Grok 4.7) | Review fixes on the WhatsApp sender and webhook. Base is `feature/otp-login`. Caddy 256KB is only `/api/v1/webhooks/*`; the rest of the site is 10MB. App webhook cap stays 256KB. Fake sender refused at startup on staging and prod. |
+| `cursor/otp-s1-contract-a5dd` | this PR | Cursor cloud (Grok 4.7) | OTP login S1: frozen contract, migration `0003_auth_otp`, `OTP_MODE=off`. Pytest 198 passed. Base is `feature/otp-login`. Stubs return 501. No device check. |
+| `cursor/otp-whatsapp-review-fixes-a70e` | [#70](https://github.com/Iamvive/MandiSamiti/pull/70) | Cursor cloud (Grok 4.7) | Squash-merged into `feature/otp-login` (`267d9f5`). Caddy 256KB is only `/api/v1/webhooks/*`; the rest of the site is 10MB. Fake sender refused at startup on staging and prod. |
 | `cursor/otp-whatsapp-sender-a70e` | [#66](https://github.com/Iamvive/MandiSamiti/pull/66) | Cursor cloud (Grok 4.7) | Squash-merged into `feature/otp-login` (`ea3decc`). |
-| `cursor/receipt-lots-phone-revised-a7b0` | [#65](https://github.com/Iamvive/MandiSamiti/pull/65) | Cursor cloud (Grok 4.7) | Buy print/WhatsApp `माल की कीमत` for multi-lot parchis. Multi-lot WhatsApp drops the duplicate `कुल राशि` line. Sell lots from remarks, first-save advance not `संशोधित`, shop phone on printed bills. JVM tests. Needs Head of Quality and Head of Security review. No device check. |
+| `cursor/receipt-lots-phone-revised-a7b0` | [#65](https://github.com/Iamvive/MandiSamiti/pull/65) | Cursor cloud (Grok 4.7) | Merged to main. Buy print/WhatsApp `माल की कीमत` for multi-lot parchis. Multi-lot WhatsApp drops the duplicate `कुल राशि` line. Sell lots from remarks, first-save advance not `संशोधित`, shop phone on printed bills. |
 | `mgr/2-backend-only-harden-post-api-v` | — | Antigravity | Hardened `POST /api/v1/events` with rate limit and shop existence check. Backend pytest 178 passed (Claude Code, 2026-11-26). Merged to main by pull request; not deployed. |
 | `fix/sentry-flavor-env` | — | Antigravity | Ready for review. `android-crash-reporting` passing on Redmi `d93c743`. |
 | `fix/deploy-local-files` | this PR | Claude Code | Open for review. `deploy-excludes-local-venv` passing; on staging. |
@@ -159,9 +161,13 @@ Next: leave the PR open. S4 may call `whatsapp_sender_from_settings` after Goat 
 
 ### Cursor cloud (Grok 4.7)
 
-Done on `cursor/receipt-lots-phone-revised-a7b0`: multi-lot buy print and WhatsApp show `माल की कीमत`. Multi-lot WhatsApp omits the later `कुल राशि` line so the total appears once. Sell bills itemize lots stored after `DATA:`. A first buy save with an advance is not `संशोधित`. Printed bills include the shop mobile.
+Done on `cursor/otp-s1-contract-a5dd`: OTP login slice S1. The contract is `docs/auth-otp-contract.md`. Migration is `0003_auth_otp`. `OTP_MODE` defaults to `off`. Request, verify, MPIN reset, and logout-everywhere are wired and return 501 until S2 and S4.
 
-Verify: `./gradlew jvmTest`. Then review the before/after samples in the pull request. Head of Quality and Head of Security review before merge. No Redmi `d93c743` check in this session.
+Verify: `cd backend && PYTHONPATH=. pytest` (198 passed). Do not set `OTP_MODE` to `required` until S4 is deployed. No Redmi `d93c743` check. This slice does not change the phone UI.
+
+PR base is `feature/otp-login`. Do not merge to `main`.
+
+#65 (receipt lots, shop phone, revised mark) is already on `main`.
 
 Still open from earlier (not this branch): Parchi-to-Khata back navigation, committed `backend/mandi_backend.db`, compose secrets, static OTP, and pull-request CI.
 
