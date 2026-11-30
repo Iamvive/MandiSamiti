@@ -81,6 +81,8 @@ class ReceiptHtmlRendererTest {
         assertTrue(html.contains("10,420"), "Must contain gross amount")
         assertTrue(html.contains("500"), "Must contain advance amount")
         assertTrue(html.contains("किसान खरीद पर्चा"), "Must contain slip title")
+        assertFalse(html.contains("माल की कीमत"), "A single lot must not add माल की कीमत")
+        assertTrue(html.contains("मो.: 9876543210"), "Print HTML must include the shop mobile")
     }
 
     @Test
@@ -138,6 +140,12 @@ class ReceiptHtmlRendererTest {
         assertFalse(html.contains("<th>फसल</th>"), "Must NOT contain crop column header")
         assertTrue(html.contains("12 × 50 + 0 = 6.00 क्विंटल × ₹2,200"), "Must contain first lot equation")
         assertTrue(html.contains("8 × 50 + 0 = 4.00 क्विंटल × ₹5,000"), "Must contain second lot equation")
+        val goodsAt = html.indexOf("माल की कीमत")
+        val secondLotAt = html.indexOf("8 × 50 + 0 = 4.00 क्विंटल × ₹5,000")
+        val grossAt = html.indexOf("कुल असल राशि")
+        assertTrue(goodsAt > secondLotAt, "माल की कीमत must sit immediately after the lot lines")
+        assertTrue(goodsAt < grossAt, "माल की कीमत must sit before the gross summary")
+        assertTrue(html.contains("₹33,200"), "माल की कीमत must be the sum of lot grosses, not the entry gross")
     }
 
     @Test
@@ -182,6 +190,7 @@ class ReceiptHtmlRendererTest {
         assertFalse(html.contains("<th>फसल</th>"), "Must NOT contain crop column header")
         assertTrue(html.contains("75,000"), "Must contain gross amount")
         assertTrue(html.contains("76,250"), "Must contain total receivable")
+        assertTrue(html.contains("मो.: 9876543210"), "Print HTML must include the shop mobile")
     }
 
     @Test

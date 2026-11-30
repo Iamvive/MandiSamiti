@@ -1,8 +1,12 @@
 package com.appwork.mandisamiti.ui.buy
 
+import com.appwork.mandisamiti.domain.math.MandiMathEngine
+import com.appwork.mandisamiti.domain.model.BuyCropLot
 import com.appwork.mandisamiti.domain.model.BuyEntry
+import com.appwork.mandisamiti.domain.model.ShopProfile
 import com.appwork.mandisamiti.domain.model.receiptDateShort
 import com.appwork.mandisamiti.domain.model.receiptDateTime
+import com.appwork.mandisamiti.ui.slip.ReceiptHtmlRenderer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -169,7 +173,202 @@ class BuyTransactionReceiptTest {
         assertTrue(slipText.contains("श्री गणेश ट्रेडिंग • नवीन अनाज मंडी, मथुरा • दुकान नं. 42"))
         assertTrue(slipText.contains("GSTIN: 09AAAAA0000A1Z5"))
         assertTrue(slipText.contains("लाइसेंस नं.: LIC-42"))
+        assertTrue(slipText.contains("कुल राशि:"), "A single lot keeps the कुल राशि line")
+        assertFalse(slipText.contains("माल की कीमत"), "A single lot must not add माल की कीमत")
+        assertFalse(slipText.contains("संशोधित"))
+        assertTrue(slipText.contains("दिनांक:"))
     }
+
+    @Test
+    fun multiLotShareAndPrintShowGoodsPriceAfterLotLines() {
+        val lot1 = BuyCropLot.create(
+            cropName = "गेहूं",
+            bags = 21,
+            weightPerBagGrams = 49_000L,
+            extraWeightGrams = 42_000L,
+            ratePaisaPerQuintal = 505_100L,
+            id = "lot-1",
+        )
+        val lot2 = BuyCropLot.create(
+            cropName = "गेहूं",
+            bags = 29,
+            weightPerBagGrams = 49_000L,
+            extraWeightGrams = 5_000L,
+            ratePaisaPerQuintal = 412_100L,
+            id = "lot-2",
+        )
+        // Customer sheet: 51 billed bags (42 kg loose counts as one more), 0.7% commission.
+        assertEquals(5_409_600L, lot1.grossPaisa, "Lot 1 is ₹54,096")
+        assertEquals(5_876_500L, lot2.grossPaisa, "Lot 2 is ₹58,765")
+        val entry = customerMultiLotEntry(lot1, lot2)
+        assertEquals(51_000L, entry.labourPaisa, "Labour is ₹510")
+        assertEquals(79_100L, entry.commissionPaisa, "Commission is ₹791")
+        assertEquals(130_100L, entry.labourPaisa + entry.commissionPaisa, "कुल खर्चा is ₹1,301")
+        assertEquals(11_156_000L, entry.netPayablePaisa, "पर्ची राशि is ₹1,11,560")
+
+        val lots = listOf(lot1, lot2)
+        val text = buildFarmerSlipText(entry, "राम लाल", lots)
+        val first = "21 × 49 + 42 = 10.71 क्विंटल × ₹5,051"
+        val second = "29 × 49 + 5 = 14.26 क्विंटल × ₹4,121"
+        assertTrue(text.contains(first))
+        assertTrue(text.contains(second))
+        assertTrue(text.contains("रकम: ₹54,096"))
+        assertTrue(text.contains("रकम: ₹58,765"))
+        val goodsLine = "माल की कीमत: ₹1,12,861"
+        assertTrue(text.contains(goodsLine))
+        assertTrue(text.indexOf(second) < text.indexOf(goodsLine))
+        assertTrue(text.indexOf(goodsLine) < text.indexOf("कुल वजन: 24.97 क्विंटल"))
+        assertTrue(text.contains("कुल वजन: 24.97 क्विंटल"))
+        assertFalse(text.contains("कुल राशि"), "Multi-lot share shows the total once, as माल की कीमत")
+        assertTrue(text.contains("*पर्ची राशि: ₹1,11,560*"))
+        assertFalse(text.contains("कुल खर्चा"), "WhatsApp buy share has no charge lines")
+        assertFalse(text.contains("कमीशन कटौती"), "WhatsApp buy share has no charge lines")
+
+        val oneLot = buildFarmerSlipText(entry, "राम लाल", listOf(lot1))
+        assertFalse(oneLot.contains("माल की कीमत"), "One lot must render like today")
+        assertTrue(oneLot.contains("कुल राशि:"))
+
+        val html = ReceiptHtmlRenderer.renderBuyReceiptHtml(entry, printShop(), "राम लाल", lots)
+        assertTrue(html.contains(first))
+        assertTrue(html.contains(second))
+        assertTrue(html.contains("माल की कीमत"))
+        assertTrue(html.contains("₹1,12,861"))
+        assertTrue(html.indexOf(second) < html.indexOf("माल की कीमत"))
+        assertTrue(html.indexOf("माल की कीमत") < html.indexOf("कुल असल राशि"))
+        assertTrue(html.contains("<td>कुल खर्चा:</td>"))
+        assertTrue(html.contains("- ₹1,301"))
+        assertTrue(html.contains("₹1,11,560"))
+        assertFalse(html.contains("कमीशन कटौती"), "Print folds charges into कुल खर्चा")
+        assertEquals(
+            "1,12,861",
+            MandiMathEngine.paisaToRupeesString(lot1.grossPaisa + lot2.grossPaisa),
+        )
+
+        val oneLotHtml = ReceiptHtmlRenderer.renderBuyReceiptHtml(entry, printShop(), "राम लाल", listOf(lot1))
+        assertFalse(oneLotHtml.contains("माल की कीमत"))
+    }
+
+    @Test
+    fun firstSaveWithAdvanceIsNotMarkedRevised() {
+        val entry = BuyEntry(
+            id = "buy_advance_first",
+            shopId = "shop_1",
+            farmerId = "farmer_1",
+            commodityId = "गेहूं",
+            entryDate = 1730454600000L,
+            bagsCount = 10,
+            weightPerBagGrams = 50_000L,
+            extraWeightGrams = 0L,
+            totalWeightGrams = 500_000L,
+            ratePaisaPerQuintal = 240_000L,
+            commissionBps = 70L,
+            labourPerBagPaisa = 1_000L,
+            advancePaidPaisa = 50_000L,
+            grossPaisa = 1_200_000L,
+            commissionPaisa = 8_400L,
+            labourPaisa = 10_000L,
+            netPayablePaisa = 1_181_600L,
+            paidPaisa = 50_000L,
+            revision = 1L,
+            createdAt = 1730454600000L,
+            updatedAt = 1730454600000L,
+        )
+
+        assertFalse(buySlipIsRevised(entry))
+        val text = buildFarmerSlipText(entry, "राम लाल")
+        assertFalse(text.contains("संशोधित"))
+        assertFalse(text.contains("संशोधन समय"))
+        assertTrue(text.contains("दिनांक: ${receiptDateTime(entry.entryDate)}"))
+
+        val html = ReceiptHtmlRenderer.renderBuyReceiptHtml(entry, printShop(), "राम लाल")
+        assertFalse(html.contains("संशोधित"))
+        assertTrue(html.contains("किसान खरीद पर्चा"))
+
+        val paidLater = entry.copy(revision = 2L, paidPaisa = entry.netPayablePaisa)
+        assertTrue(buySlipIsRevised(paidLater))
+        val revisedText = buildFarmerSlipText(paidLater, "राम लाल")
+        assertTrue(revisedText.contains("*किसान खरीद पर्चा (संशोधित)*"))
+        assertTrue(revisedText.contains("संशोधन समय: ${receiptDateTime(entry.entryDate)}"))
+        val revisedHtml = ReceiptHtmlRenderer.renderBuyReceiptHtml(paidLater, printShop(), "राम लाल")
+        assertTrue(revisedHtml.contains("किसान खरीद पर्चा (संशोधित)"))
+    }
+
+    @Test
+    fun printHtmlIncludesTheShopPhonePassedFromTheReceipt() {
+        val entry = BuyEntry(
+            id = "buy_phone",
+            shopId = "shop_1",
+            farmerId = "farmer_1",
+            commodityId = "गेहूं",
+            entryDate = 1730454600000L,
+            bagsCount = 1,
+            weightPerBagGrams = 50_000L,
+            extraWeightGrams = 0L,
+            totalWeightGrams = 50_000L,
+            ratePaisaPerQuintal = 100_000L,
+            commissionBps = 0L,
+            labourPerBagPaisa = 0L,
+            advancePaidPaisa = 0L,
+            grossPaisa = 50_000L,
+            commissionPaisa = 0L,
+            labourPaisa = 0L,
+            netPayablePaisa = 50_000L,
+            paidPaisa = 0L,
+            createdAt = 1730454600000L,
+            updatedAt = 1730454600000L,
+        )
+        val html = buyReceiptPrintHtml(
+            entry = entry,
+            farmerName = "राम लाल",
+            lots = emptyList(),
+            payments = emptyList(),
+            shopName = "श्री गणेश ट्रेडिंग",
+            mandiName = "मथुरा",
+            shopAddress = "दुकान नं. 42",
+            shopGstin = "09AAAAA0000A1Z5",
+            shopLicenceNo = "LIC-42",
+            shopPhone = "9876500011",
+            partyPhone = null,
+        )
+        assertTrue(html.contains("मो.: 9876500011"), html)
+        assertTrue(html.contains("श्री गणेश ट्रेडिंग"))
+        assertTrue(html.contains("LIC-42"))
+    }
+
+    private fun printShop() = ShopProfile(
+        id = "shop_1",
+        shopName = "श्री गणेश ट्रेडिंग",
+        ownerName = "विवेक",
+        mandiName = "मथुरा",
+        phoneNumber = "9876500011",
+        pinHash = "",
+        createdAt = 1L,
+        updatedAt = 1L,
+    )
+
+    private fun customerMultiLotEntry(lot1: BuyCropLot, lot2: BuyCropLot) = BuyEntry(
+        id = "buy_customer_lots",
+        shopId = "shop_1",
+        farmerId = "farmer_1",
+        commodityId = "गेहूं",
+        entryDate = 1730454600000L,
+        bagsCount = lot1.bags + lot2.bags,
+        weightPerBagGrams = lot1.weightPerBagGrams,
+        extraWeightGrams = lot1.extraWeightGrams,
+        totalWeightGrams = lot1.totalWeightGrams + lot2.totalWeightGrams,
+        ratePaisaPerQuintal = lot1.ratePaisaPerQuintal,
+        commissionBps = 70L,
+        labourPerBagPaisa = 1_000L,
+        advancePaidPaisa = 0L,
+        grossPaisa = lot1.grossPaisa + lot2.grossPaisa,
+        commissionPaisa = 79_100L,
+        labourPaisa = 51_000L,
+        netPayablePaisa = 11_156_000L,
+        paidPaisa = 0L,
+        revision = 1L,
+        createdAt = 1730454600000L,
+        updatedAt = 1730454600000L,
+    )
 
     @Test
     fun buildFarmerSlipText_revisedOldSlipUsesParchiDateNotUpdateTime() {

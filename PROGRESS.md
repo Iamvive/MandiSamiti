@@ -1739,3 +1739,17 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - System night mode restored to off after the attempt.
 - Open question unchanged: dashboard किसान देय ₹19,660 on 29 Oct includes slip #6, which was paid in cash that day. Not confirmed as intended.
 - Feature status unchanged: `parchi-date` stays `failing` until the dark pass, मोहरी drawer case, khata, recount, sync, and multi-lot checks are done.
+
+## 2026-11-30, Grok 4.7 (Cursor cloud): multi-lot buy goods price, sell lots, revised mark, shop phone
+
+- Buy print HTML and buy WhatsApp text add `माल की कीमत` (sum of lot gross) after the lot lines when a parchi has more than one lot. A single lot is unchanged, including the WhatsApp `कुल राशि` line. Print still folds labour and commission into `कुल खर्चा`. WhatsApp still has no charge lines. `कमीशन कटौती` is unchanged on the saved bill.
+- Customer sheet covered by tests: lots ₹54,096 and ₹58,765, माल की कीमत ₹1,12,861, कुल वजन 24.97 क्विंटल, labour ₹510, commission ₹791, कुल खर्चा ₹1,301, पर्ची राशि ₹1,11,560.
+- Sell receipts read lots from the `DATA:` suffix in remarks (and a raw JSON array). The saved bill, print HTML, and WhatsApp text list each lot. Remarks with no lot data stay one line.
+- A buy slip is `संशोधित` only when `revision > 1`, same as the party ledger. A first save that includes an advance stays `दिनांक`, not `संशोधन समय`. A later cash payment still bumps revision and shows `संशोधित`.
+- Printed buy and sell bills take the shop mobile from the saved shop profile. The HTML already printed `मो.:` when the phone was present.
+- Evidence: `./gradlew jvmTest` exit 0 (composeApp, core-domain, core-data, core-database). No Redmi `d93c743` check. No `FEATURES.json` change. Head of Quality and Head of Security review is required before merge.
+
+## 2026-11-30, Grok 4.7 (Cursor cloud): multi-lot WhatsApp drops duplicate कुल राशि
+
+- Product owner tweak on the same branch: when buy WhatsApp shows `माल की कीमत` (more than one lot), the later `कुल राशि` line is omitted so the total appears once. `कुल वजन` stays. A single lot still shows `कुल राशि`. Print is unchanged.
+- Evidence: `./gradlew jvmTest` exit 0. No Redmi check.

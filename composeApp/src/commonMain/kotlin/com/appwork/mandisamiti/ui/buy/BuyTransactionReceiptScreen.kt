@@ -85,6 +85,7 @@ fun BuyTransactionReceiptScreen(
     shopAddress: String? = null,
     shopGstin: String? = null,
     shopLicenceNo: String? = null,
+    shopPhone: String? = null,
     partyVillage: String? = null,
     partyPhone: String? = null,
     whatsAppApps: () -> List<WhatsAppApp> = { emptyList() },
@@ -107,20 +108,19 @@ fun BuyTransactionReceiptScreen(
     val lots = entry?.let { extractLots(it) } ?: emptyList()
     val slipText = entry?.let { buildFarmerSlipText(it, displayName, lots, shopName, mandiName, shopAddress, shopGstin, shopLicenceNo, payments) } ?: ""
     val slipHtml = entry?.let {
-        val tempShop = ShopProfile(
-            id = "",
+        buyReceiptPrintHtml(
+            entry = it,
+            farmerName = displayName,
+            lots = lots,
+            payments = payments,
             shopName = shopName,
-            ownerName = "",
             mandiName = mandiName,
-            phoneNumber = "",
-            pinHash = "",
-            createdAt = 0L,
-            updatedAt = 0L,
-            address = shopAddress,
-            gstin = shopGstin,
-            licenceNo = shopLicenceNo
+            shopAddress = shopAddress,
+            shopGstin = shopGstin,
+            shopLicenceNo = shopLicenceNo,
+            shopPhone = shopPhone,
+            partyPhone = buyFarmerPhone(it),
         )
-        ReceiptHtmlRenderer.renderBuyReceiptHtml(it, tempShop, displayName, lots, payments, partyPhone = buyFarmerPhone(it))
     } ?: ""
 
     val slipNum = entry?.let { slipLabel(it.slipNo, it.id) } ?: ""
@@ -300,7 +300,7 @@ fun BuyTransactionReceiptScreen(
             return@Scaffold
         }
 
-        val isRevised = entry.revision > 1 || entry.paidPaisa > 0
+        val isRevised = buySlipIsRevised(entry)
         val revisionText = if (isRevised) {
             if (isEnglish) "Revised · ${receiptDateTime(entry.entryDate)}" else "संशोधित · ${receiptDateTime(entry.entryDate)}"
         } else {
@@ -489,6 +489,38 @@ fun formatQuintals2(grams: Long): String {
     return "${hundredths / 100}.${(hundredths % 100).toString().padStart(2, '0')}"
 }
 
+/** A parchi is revised only after a later edit or payment bumps revision. A first save stays revision 1. */
+internal fun buySlipIsRevised(entry: BuyEntry): Boolean = entry.revision > 1L
+
+internal fun buyReceiptPrintHtml(
+    entry: BuyEntry,
+    farmerName: String,
+    lots: List<BuyCropLot>,
+    payments: List<CashTransaction>,
+    shopName: String,
+    mandiName: String,
+    shopAddress: String?,
+    shopGstin: String?,
+    shopLicenceNo: String?,
+    shopPhone: String?,
+    partyPhone: String?,
+): String {
+    val shop = ShopProfile(
+        id = "",
+        shopName = shopName,
+        ownerName = "",
+        mandiName = mandiName,
+        phoneNumber = shopPhone.orEmpty(),
+        pinHash = "",
+        createdAt = 0L,
+        updatedAt = 0L,
+        address = shopAddress,
+        gstin = shopGstin,
+        licenceNo = shopLicenceNo,
+    )
+    return ReceiptHtmlRenderer.renderBuyReceiptHtml(entry, shop, farmerName, lots, payments, partyPhone = partyPhone)
+}
+
 fun buildFarmerSlipText(
     entry: BuyEntry,
     farmerName: String,
@@ -500,7 +532,7 @@ fun buildFarmerSlipText(
     shopLicenceNo: String? = null,
     payments: List<CashTransaction> = emptyList()
 ): String = buildString {
-    val isRevised = entry.revision > 1 || entry.paidPaisa > 0
+    val isRevised = buySlipIsRevised(entry)
     val headerTitle = if (isRevised) "*किसान खरीद पर्चा (संशोधित)*" else "*किसान खरीद पर्चा*"
     appendLine(headerTitle)
     val shopHeader = listOfNotNull(
@@ -539,6 +571,10 @@ fun buildFarmerSlipText(
             appendLine("रकम: ₹${MandiMathEngine.paisaToRupeesString(lot.grossPaisa)}")
             appendLine()
         }
+        if (lots.size > 1) {
+            val goodsPaisa = lots.sumOf { it.grossPaisa }
+            appendLine("माल की कीमत: ₹${MandiMathEngine.paisaToRupeesString(goodsPaisa)}")
+        }
         appendLine("--------------------")
     } else {
         appendLine(slipEquation(entry.bagsCount, entry.weightPerBagGrams, entry.totalWeightGrams, entry.ratePaisaPerQuintal))
@@ -546,7 +582,9 @@ fun buildFarmerSlipText(
         appendLine("--------------------")
     }
     appendLine("कुल वजन: ${formatQuintals2(entry.totalWeightGrams)} क्विंटल")
-    appendLine("कुल राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
+    if (lots.size <= 1) {
+        appendLine("कुल राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
+    }
     appendLine("--------------------")
     appendLine("*पर्ची राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.netPayablePaisa)}*")
     appendLine("--------------------")
