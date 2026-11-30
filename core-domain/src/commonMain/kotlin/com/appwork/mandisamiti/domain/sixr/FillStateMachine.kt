@@ -362,7 +362,7 @@ class FillStateMachine(
             if (!page.click(l.submit, listOf(map.confirm.save, map.confirm.yes).filter { it.isNotBlank() })) {
                 stop(StopReason.FORM_CHANGED, listOf("login"))
             }
-            waitUntil("login") { page.check(listOf(PortalTarget(l.password))).isNotEmpty() }
+            waitUntil("login") { page.loadedWithout(l.password) }
             true
         }
     } catch (_: Stop) {

@@ -183,4 +183,17 @@ class BuyEntryFormStateTest {
         // > 20 kg: bills +1 bori for labour (11 bags * 5 = 55 Rs = 5500 paisa)
         assertEquals(5_500L, form21.aggregatePreview().labourPaisa)
     }
+
+    @Test
+    fun editingAnEntryWithoutLotDataKeepsTheEntryIdAsLotId() {
+        val saved = BuyEntryFormState().apply {
+            farmerName = "रमेश किसान"
+            bags = "10"; weightPerBagKg = "50"; ratePerQuintal = "2500"
+        }.toBuyEntry(shopId = "shop-123").copy(remarks = null)
+
+        val edit = BuyEntryFormState().apply { populateFrom(saved) }
+
+        // SixRLots uses the entry id for such a lot; a new id would orphan its 6R.
+        assertEquals(saved.id, edit.lots.single().id)
+    }
 }

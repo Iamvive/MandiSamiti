@@ -587,6 +587,7 @@ class BuyEntryFormState(
         lots.clear()
         lots.add(
             BuyLotItemState(
+                id = entry.id, // the id SixRLots gives this lot, so its 6R still matches after the edit
                 initialCropName = entry.commodityId,
                 initialBags = if (entry.bagsCount > 0) entry.bagsCount.toString() else "",
                 initialWeightPerBagKg = if (entry.weightPerBagGrams > 0) MandiMathEngine.paisaToInputString(entry.weightPerBagGrams / 10) else "50",

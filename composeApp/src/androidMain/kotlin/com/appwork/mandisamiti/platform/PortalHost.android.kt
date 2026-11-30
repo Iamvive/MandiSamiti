@@ -114,6 +114,8 @@ private class AndroidPortalPage(context: Context, private val css: String) : Por
         return List(missing.length()) { missing.getString(it) }
     }
 
+    override suspend fun loadedWithout(name: String) = call("loadedWithout(${q(name)})") == true
+
     override suspend fun set(name: String, value: String) = call("set(${q(name)},${q(value)})") == true
 
     override suspend fun options(name: String): List<PortalOption> {
