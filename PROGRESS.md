@@ -1781,3 +1781,14 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
   - No submissions to eMandi portal; dry run is preserved.
   - Phase 2 (Task 7 onwards) not started; awaits portal page capture with Vivek logged in.
   - `emandi-6r-autofill` status remains `failing` in `FEATURES.json`.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): eMandi 6R Phase 1 review and device upgrade check
+
+- Changed: no app code. Reviewed `7b33ce1..af30e5c`; the code matches the Phase 1 plan. The findings below are gaps in the plan itself.
+- Evidence: `./gradlew jvmTest :composeApp:compileStagingDebugKotlinAndroid :composeApp:compileProdDebugKotlinAndroid` BUILD SUCCESSFUL. Backend pytest: 178 passed.
+- Evidence (Redmi `d93c743`, staging, 2026-11-30): `adb install -r` migrated schema 16 to 17, integrity ok, ledger row counts unchanged (local analytics events went 4 to 0, which the app deletes after upload), both 6R tables created empty. Home, slips, one purchase receipt, cash, godown and settings opened in light theme. Backup button tapped, no error shown. Crash log empty.
+- Finding 1: two ISSUED pushes with different serials for one lot are both acknowledged with no conflict (`backend/app/api/v1/endpoints/sync.py`, 6R block). One serial is lost. Reproduced with revisions equal, higher and lower.
+- Finding 2: `BuyEntryFormState.populateFrom` fallback drops the lot id for entries without lot data, so an edit gives the lot a new id and an issued 6R stops matching. All 6 staging buy entries have lot data.
+- Smaller: server stores ISSUED with no serial; one over-length 6R field returns 422 for the whole batch; the field map CSS check misses `image-set()`; Task 9 should refuse login or search clicks that resolve to the Save or confirm element.
+- Unverified: dark theme (Phase 1 adds no screens), 6R sync against staging (backend not deployed), sync request not confirmed in device logs.
+- Next: Vivek decides how a duplicate serial is handled, fix findings 1 and 2 before Task 11, then Task 7 portal capture.
