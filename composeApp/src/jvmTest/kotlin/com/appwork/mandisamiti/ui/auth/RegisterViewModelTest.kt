@@ -287,6 +287,24 @@ class RegisterViewModelTest {
         assertTrue(f.vm.uiState.value.generalErrorMessage != null)
     }
 
+    @Test
+    fun pastedPhone_normalizesCountryCodeSpacesAndOtherDigits() = runTest {
+        val f = fixture { checkPhone(true) }
+        for (raw in listOf(
+            "+91 98371 23456",
+            "919837123456",
+            "98371 23456",
+            "९८३७१२३४५६",
+            "９８３７１２３４５６",
+            "+91 ९८३७१ २३４५６",
+        )) {
+            f.vm.onPhoneNumberChanged(raw)
+            assertEquals("9837123456", f.vm.uiState.value.phoneNumber, raw)
+        }
+        f.vm.onPhoneNumberChanged("9123456789")
+        assertEquals("9123456789", f.vm.uiState.value.phoneNumber)
+    }
+
     @Test fun phone_startingWithFive_rejected() = phoneCase("5837123456")
     @Test fun phone_nineDigits_rejected() = phoneCase("983712345")
 

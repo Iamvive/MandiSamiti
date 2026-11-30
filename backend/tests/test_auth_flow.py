@@ -172,7 +172,7 @@ async def test_signup_existing_legacy_phone_is_refused_and_stored_hash_untouched
     await _seed_legacy_user(db_sessionmaker, P, legacy_hash)
     before = await _stored_account(db_sessionmaker)
     checked = await client.post(f"{URL}/check-phone", json={"phone": P})
-    assert checked.json() == {"is_new_user": True}
+    assert checked.json() == {"is_new_user": False}
     r = await signup(client, mpin="1357", shop="नई दुकान")
     assert r.status_code == 409, r.text
     assert r.json() == {"detail": {"code": "ACCOUNT_EXISTS"}}
@@ -230,6 +230,78 @@ async def test_bcrypt_user_signup_still_409(client):
 async def test_legacy_disabled_or_non_owner_signup_refuses_without_changing_account(client, db_sessionmaker, role, is_active):
     await _seed_legacy_user(db_sessionmaker, P, "sha", role=role, is_active=is_active)
     before = await _stored_account(db_sessionmaker)
+    checked = await client.post(f"{URL}/check-phone", json={"phone": P})
+    assert checked.json() == {"is_new_user": False}
     r = await signup(client, shop="कब्ज़ा")
     assert r.status_code == 409 and r.json() == {"detail": {"code": "ACCOUNT_EXISTS"}}
+    assert await _stored_account(db_sessionmaker) == before
+
+
+@pytest.mark.parametrize("raw", [
+    "+91 98765 12345",
+    "+919876512345",
+    "98765 12345",
+    "91 9876512345",
+    "９８７６５１２３４５",
+    "९८७६५१२३४५",
+    "+91 ९८７६５ १２３４５",
+])
+@pytest.mark.asyncio
+async def test_signup_same_number_other_forms_is_409_and_hash_unchanged(client, db_sessionmaker, raw):
+    await signup(client)
+    before = await _stored_account(db_sessionmaker)
+    r = await client.post(f"{URL}/signup", json={
+        "phone": raw, "shop_name": "कब्ज़ा",
+        "owner_name": "अन्य", "mandi_name": "अन्य मंडी", "mpin": "1357",
+    })
+    assert r.status_code == 409, r.text
+    assert r.json() == {"detail": {"code": "ACCOUNT_EXISTS"}}
+    assert "mpin" not in r.text and "$2" not in r.text
+    assert await _stored_account(db_sessionmaker) == before
+
+
+@pytest.mark.asyncio
+async def test_signup_duplicate_insert_hits_integrity_error_and_returns_409(client, db_sessionmaker, monkeypatch):
+    import app.api.v1.endpoints.auth as auth
+    await signup(client)
+    before = await _stored_account(db_sessionmaker)
+
+    async def miss(_db, _phone):
+        return None
+
+    monkeypatch.setattr(auth, "_user_for_phone", miss)
+    r = await signup(client, mpin="1357", shop="कब्ज़ा")
+    assert r.status_code == 409, r.text
+    assert r.json() == {"detail": {"code": "ACCOUNT_EXISTS"}}
+    assert await _stored_account(db_sessionmaker) == before
+
+
+@pytest.mark.asyncio
+async def test_concurrent_signup_duplicate_insert_returns_409(client, monkeypatch):
+    import asyncio
+    import app.api.v1.endpoints.auth as auth
+    phone = "9876500088"
+
+    async def miss(_db, _phone):
+        return None
+
+    monkeypatch.setattr(auth, "_user_for_phone", miss)
+    first, second = await asyncio.gather(
+        signup(client, phone=phone),
+        signup(client, phone=phone),
+    )
+    statuses = sorted(r.status_code for r in (first, second))
+    assert statuses == [200, 409], (first.text, second.text)
+    conflict = first if first.status_code == 409 else second
+    assert conflict.json() == {"detail": {"code": "ACCOUNT_EXISTS"}}
+
+
+@pytest.mark.asyncio
+async def test_legacy_sha256_login_locks_after_too_many_wrong_pins(client, db_sessionmaker):
+    await _seed_legacy_user(db_sessionmaker, P, "sha")
+    before = await _stored_account(db_sessionmaker)
+    for _ in range(10):
+        assert (await login(client, "0000")).status_code == 401
+    locked = await login(client, "4826")
+    assert locked.status_code == 401 and locked.json()["detail"] == {"code": "ACCOUNT_LOCKED"}
     assert await _stored_account(db_sessionmaker) == before

@@ -12,6 +12,24 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
 
+/**
+ * Pasted numbers become the 10-digit local form.
+ * Devanagari ०-९ and fullwidth ０-９ map to ASCII. A leading 91 is dropped only when more than 10 digits remain.
+ */
+internal fun normalizePhoneDigits(raw: String): String {
+    val digits = buildString(raw.length) {
+        for (ch in raw) {
+            when (ch) {
+                in '0'..'9' -> append(ch)
+                in '०'..'९' -> append('0' + (ch - '०'))
+                in '０'..'９' -> append('0' + (ch - '０'))
+            }
+        }
+    }
+    val local = if (digits.length > 10 && digits.startsWith("91")) digits.drop(2) else digits
+    return local.take(10)
+}
+
 enum class AuthStep {
     PHONE,
     NEW_SHOP,
@@ -67,7 +85,7 @@ class RegisterViewModel(
 ) {
     private val _uiState = MutableStateFlow(
         RegisterUiState(
-            phoneNumber = initialPhoneNumber?.filter { it.isDigit() }?.take(10) ?: ""
+            phoneNumber = initialPhoneNumber?.let(::normalizePhoneDigits) ?: ""
         )
     )
     val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
@@ -85,7 +103,7 @@ class RegisterViewModel(
     }
 
     fun onPhoneNumberChanged(value: String) {
-        val digitsOnly = value.filter { it.isDigit() }.take(10)
+        val digitsOnly = normalizePhoneDigits(value)
         val error = when {
             digitsOnly.isNotEmpty() && !digitsOnly.startsWith("6") && !digitsOnly.startsWith("7") && !digitsOnly.startsWith("8") && !digitsOnly.startsWith("9") ->
                 "मोबाइल नंबर 6, 7, 8 या 9 से शुरू होना चाहिए"

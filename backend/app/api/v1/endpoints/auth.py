@@ -2,6 +2,7 @@ import hashlib
 import re
 import secrets
 import time
+import unicodedata
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select, update
@@ -24,7 +25,7 @@ from app.config import settings
 
 router = APIRouter()
 
-PHONE_RE = re.compile(r"^[6-9]\d{9}$")
+PHONE_RE = re.compile(r"^[6-9]\d{9}$", re.ASCII)
 MAX_MPIN_FAILS_PER_PHONE = 10
 PHONE_LOCK_S = 86400
 
@@ -34,12 +35,28 @@ def _unauthorized(detail="INVALID_MPIN"):
 
 
 def _clean_phone(raw: str) -> str:
-    phone = raw.strip().replace(" ", "")
+    """NFKC, then every decimal digit to ASCII, then the 10-digit mobile form."""
+    text = unicodedata.normalize("NFKC", raw)
+    chars: list[str] = []
+    for ch in text:
+        if ch.isspace():
+            continue
+        if unicodedata.category(ch) == "Nd":
+            chars.append(str(unicodedata.digit(ch)))
+        else:
+            chars.append(ch)
+    phone = "".join(chars)
     if phone.startswith("+91"):
         phone = phone[3:]
+    elif phone.startswith("91") and len(phone) == 12:
+        phone = phone[2:]
     if not PHONE_RE.match(phone):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="INVALID_PHONE")
     return phone
+
+
+async def _user_for_phone(db: AsyncSession, phone: str) -> User | None:
+    return (await db.execute(select(User).where(User.phone_number == phone))).scalars().first()
 
 
 async def _issue_session(db: AsyncSession, user: User, shop: ShopProfile) -> AuthSession:
@@ -88,15 +105,14 @@ def _pin_matches(plain: str, stored: str | None) -> bool:
 @router.post("/check-phone", response_model=CheckPhoneResponse)
 async def check_phone(req: CheckPhoneRequest, db: AsyncSession = Depends(get_db)):
     phone = _clean_phone(req.phone)
-    user = (await db.execute(select(User).where(User.phone_number == phone))).scalars().first()
-    is_new = user is None or not _is_bcrypt(user.mpin_hash)
-    return CheckPhoneResponse(is_new_user=is_new)
+    user = await _user_for_phone(db, phone)
+    return CheckPhoneResponse(is_new_user=user is None)
 
 
 @router.post("/signup", response_model=AuthSession)
 async def signup(req: SignupRequest, db: AsyncSession = Depends(get_db)):
     phone = _clean_phone(req.phone)
-    existing = (await db.execute(select(User).where(User.phone_number == phone))).scalars().first()
+    existing = await _user_for_phone(db, phone)
     if existing:
         raise _account_exists()
     shop = ShopProfile(
@@ -128,7 +144,7 @@ async def login(req: LoginRequest, db: AsyncSession = Depends(get_db), redis=Dep
     if current_fails >= MAX_MPIN_FAILS_PER_PHONE:
         raise _unauthorized({"code": "ACCOUNT_LOCKED"})
 
-    user = (await db.execute(select(User).where(User.phone_number == phone))).scalars().first()
+    user = await _user_for_phone(db, phone)
     if not user or not user.is_active or not user.mpin_hash:
         raise _unauthorized({"code": "MPIN_INVALID", "attempts_left": max(0, MAX_MPIN_FAILS_PER_PHONE - current_fails)})
 
