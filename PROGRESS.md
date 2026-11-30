@@ -1817,3 +1817,10 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: no `MISSING` field names in `six_r_blank.html`; leak grep for 10-digit numbers and licence prefix found 0 lines; new selectors each match one element in the saved pages. `./gradlew :core-domain:jvmTest` passed; backend pytest 178 passed.
 - Unverified: confirm selectors against a live popup (read from page script only), login, OTP, `issued` (parked by Vivek), any app screen.
 - Next: Tasks 8 to 10, with the notes added under Task 7 in the phase 2 plan.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): handoff before a fresh session
+
+- Done: live 6R field check, live 9R step 1 check, Task 7 capture except `issued` (commit `30fdf6e`). Branch pushed to `origin/docs/emandi-6r-spec`; no PR, not merged, backend not deployed.
+- Open: Vivek chooses who builds Tasks 8 to 10 (Antigravity or Claude Code). Merge `origin/main` first (conflicts expected here and in `docs/STATUS.md`) and apply the `ReceiptLotParser` lot check to `SixRLots.of`.
+- Open: review findings 1 and 2 before Task 11; duplicate serial handling undecided; issued list capture parked; 9R needs a design.
+- Plan files: `docs/superpowers/plans/2026-11-30-emandi-6r.md` and its phase 2 and 3 files.
