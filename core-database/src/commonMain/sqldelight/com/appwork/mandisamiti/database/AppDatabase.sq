@@ -317,6 +317,41 @@ CREATE TABLE expenseEntryEntity (
 );
 CREATE INDEX idx_expense_shop_date ON expenseEntryEntity(shop_id, entry_date);
 
+CREATE TABLE sixREntity (
+    id TEXT PRIMARY KEY NOT NULL,
+    shop_id TEXT NOT NULL,
+    buy_entry_id TEXT NOT NULL,
+    lot_id TEXT NOT NULL,
+    farmer_id TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'DRAFT',
+    trade_mandi TEXT NOT NULL DEFAULT '',
+    seller_details TEXT NOT NULL DEFAULT '',
+    seller_mobile TEXT NOT NULL DEFAULT '',
+    district TEXT NOT NULL DEFAULT '',
+    crop_name TEXT NOT NULL DEFAULT '',
+    crop_code TEXT NOT NULL DEFAULT '',
+    variety_code TEXT NOT NULL DEFAULT '',
+    variety_name TEXT NOT NULL DEFAULT '',
+    grade_code TEXT NOT NULL DEFAULT '',
+    weight_grams INTEGER NOT NULL DEFAULT 0,
+    rate_paisa_per_quintal INTEGER NOT NULL DEFAULT 0,
+    mandi_fee_paisa INTEGER NOT NULL DEFAULT 0,
+    cess_paisa INTEGER NOT NULL DEFAULT 0,
+    serial_number TEXT,
+    sent_at INTEGER,
+    issued_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    revision INTEGER NOT NULL DEFAULT 1,
+    is_deleted INTEGER NOT NULL DEFAULT 0,
+    sync_status INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_six_r_shop ON sixREntity(shop_id, status);
+CREATE TABLE sixRLocalEntity (
+    local_key TEXT PRIMARY KEY NOT NULL,
+    local_value TEXT NOT NULL
+);
+
 -- ================= QUERIES =================
 
 -- Shop Profile Queries
@@ -962,3 +997,43 @@ WHERE id NOT IN (
 wipeAnalyticsEvents:
 DELETE FROM AnalyticsEvent;
 
+
+getSixRByShop:
+SELECT * FROM sixREntity WHERE shop_id = ? AND is_deleted = 0 ORDER BY updated_at DESC;
+
+getSixRById:
+SELECT * FROM sixREntity WHERE id = ?;
+
+upsertSixR:
+INSERT OR REPLACE INTO sixREntity VALUES ?;
+
+insertSixRIfAbsent:
+INSERT OR IGNORE INTO sixREntity VALUES ?;
+
+deleteSyncedSixR:
+DELETE FROM sixREntity WHERE id = ? AND sync_status = 1;
+
+-- An issued row from the server wins over any local row that is not an unsynced issued row.
+deleteSixRForIssued:
+DELETE FROM sixREntity WHERE id = ? AND (status != 'ISSUED' OR sync_status = 1);
+
+getPendingSyncSixR:
+SELECT * FROM sixREntity WHERE sync_status = 0;
+
+markSixRSynced:
+UPDATE sixREntity SET sync_status = 1 WHERE id = ? AND revision = ?;
+
+rehomeSixR:
+UPDATE sixREntity SET shop_id = :shopId, sync_status = 0 WHERE shop_id != :shopId;
+
+wipeSixR:
+DELETE FROM sixREntity;
+
+getSixRLocal:
+SELECT local_value FROM sixRLocalEntity WHERE local_key = ?;
+
+putSixRLocal:
+INSERT OR REPLACE INTO sixRLocalEntity(local_key, local_value) VALUES (?, ?);
+
+wipeSixRLocal:
+DELETE FROM sixRLocalEntity;

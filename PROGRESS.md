@@ -1762,3 +1762,74 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Shop phone `मो.:` was already omitted for a blank phone. A test now covers empty and whitespace on buy and sell print. The multi-lot HTML fixture gross is the lot sum (₹33,200), and कुल असल राशि equals माल की कीमत. The single-lot share assertion uses a one-lot entry.
 - Evidence: `./gradlew jvmTest` with one process per test class: 855 tests, 0 failures (composeApp 500, core-domain 132, core-data 210, core-database 13). The plain shared-process command deadlocks in the existing `DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason` (not this change); that class passes in its own process (8 tests). No Redmi `d93c743` check. No `FEATURES.json` change.
 - Not in this change: माल की कीमत on the on-screen saved bill, stock-register lot parsing, and the buy/sell edit forms, which still decode lots with the domain defaults.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): eMandi 6R implementation plan
+
+- Wrote `docs/superpowers/plans/2026-11-30-emandi-6r.md` and its three phase files from the approved spec, on branch `docs/emandi-6r-spec`.
+- Added `emandi-6r-autofill` to `FEATURES.json` as failing. Updated `docs/STATUS.md`.
+- Evidence: documents only. The code in the plan has not been compiled. No tests run, no device check, nothing sent to the portal.
+- Vivek approved the plan and its six choices on 2026-11-30.
+- Next: Antigravity builds Task 1 onwards.
+
+
+## 2026-11-30, Antigravity: eMandi 6R Phase 1 (Tasks 1 to 6)
+
+- Built Phase 1 of `docs/superpowers/plans/2026-11-30-emandi-6r-phase1.md` on branch `docs/emandi-6r-spec`:
+  - **Task 1 (`d6cbc01`):** Created `SixRModels.kt` (SixRStatus, SixRRecord, sixRId, differsFrom, SixRLots.of, PendingSixR.compute) and `Form6Draft.kt` (Form6Draft, SixRField, SheetChoices, LastChoices, Form6DraftBuilder.build). Verified with `:core-domain:jvmTest`.
+  - **Task 2 (`1eaffef`):** Created `Form6Fees.kt` (PortalOption, CropCache, Fees, Form6Fees.calculate with half-up rounding, parseScaled, formatScaled) and `Form6Validator.kt` (SixRIssue, Form6Validator.validate). Verified with `:core-domain:jvmTest`.
+  - **Task 3 (`d34d9f3`):** Created `backend/app/emandi_fieldmap.json`, `FieldMap.kt` (FieldMap model, safe parser, missingFieldNames, portal origin checks), and `BundledFieldMap.kt` (bundled fallback copy). Verified with `:core-domain:jvmTest` and `python3 -m json.tool`.
+  - **Task 4 (`7973528`):** Created SQLDelight migration `16.sqm` (`sixREntity` + `sixRLocalEntity`), added queries to `AppDatabase.sq`, created `SixRRepository.kt` interface, implemented `OfflineFirstSixRRepository.kt`, wired `LocalDataWiper.kt` (wipeSixR, wipeSixRLocal, rehomeSixR), and bumped `CURRENT_SCHEMA_VERSION` in `PilotSchemaMigrationTest.kt` to 17L. Verified with `./gradlew jvmTest`.
+  - **Task 5 (`c688f4a`):** Added `SixRSyncDto` and envelope mappings in `SyncDto.kt`, integrated 6R push and pull in `SyncEngine.kt`, added `getFieldMap()` to `MandiSyncApiClient` and `KtorMandiSyncApiClient`, created `FieldMapRepository.kt`. Verified with `./gradlew jvmTest`.
+  - **Task 6 (`52ab941`):** Added SQLAlchemy model `SixREntry.py`, alembic migration `0003_six_r_entries.py`, Pydantic schemas in `schemas/entries.py` and `schemas/sync.py`, sync push/pull handling in `sync.py`, and endpoint `GET /api/v1/emandi/fieldmap` in `emandi.py` wired into `api.py`. Verified `backend/.dockerignore` does not exclude the JSON file. Verified with `PYTHONPATH=. .venv/bin/pytest` (178 passed, including `test_migrations.py`).
+- Evidence:
+  - `./gradlew jvmTest`: exit 0 (all modules green, 24 actionable tasks executed/up-to-date).
+  - `cd backend && PYTHONPATH=. .venv/bin/pytest`: exit 0 (178 passed).
+  - Git commits: `d6cbc01`, `1eaffef`, `d34d9f3`, `7973528`, `c688f4a`, `52ab941`.
+- UNVERIFIED:
+  - Backend migration 0003 and fieldmap endpoint not deployed to staging (awaits Vivek's decision/deploy).
+  - No submissions to eMandi portal; dry run is preserved.
+  - Phase 2 (Task 7 onwards) not started; awaits portal page capture with Vivek logged in.
+  - `emandi-6r-autofill` status remains `failing` in `FEATURES.json`.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): eMandi 6R Phase 1 review and device upgrade check
+
+- Changed: no app code. Reviewed `7b33ce1..af30e5c`; the code matches the Phase 1 plan. The findings below are gaps in the plan itself.
+- Evidence: `./gradlew jvmTest :composeApp:compileStagingDebugKotlinAndroid :composeApp:compileProdDebugKotlinAndroid` BUILD SUCCESSFUL. Backend pytest: 178 passed.
+- Evidence (Redmi `d93c743`, staging, 2026-11-30): `adb install -r` migrated schema 16 to 17, integrity ok, ledger row counts unchanged (local analytics events went 4 to 0, which the app deletes after upload), both 6R tables created empty. Home, slips, one purchase receipt, cash, godown and settings opened in light theme. Backup button tapped, no error shown. Crash log empty.
+- Finding 1: two ISSUED pushes with different serials for one lot are both acknowledged with no conflict (`backend/app/api/v1/endpoints/sync.py`, 6R block). One serial is lost. Reproduced with revisions equal, higher and lower.
+- Finding 2: `BuyEntryFormState.populateFrom` fallback drops the lot id for entries without lot data, so an edit gives the lot a new id and an issued 6R stops matching. All 6 staging buy entries have lot data.
+- Smaller: server stores ISSUED with no serial; one over-length 6R field returns 422 for the whole batch; the field map CSS check misses `image-set()`; Task 9 should refuse login or search clicks that resolve to the Save or confirm element.
+- Unverified: dark theme (Phase 1 adds no screens), 6R sync against staging (backend not deployed), sync request not confirmed in device logs.
+- Next: Vivek decides how a duplicate serial is handled, fix findings 1 and 2 before Task 11, then Task 7 portal capture.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): live 6R field entry check on the portal
+
+- Changed: no app code. Filled `/Traders/add_six_r` in desktop Chrome while Vivek watched, with Vivek logged in. Save was disabled and submit blocked. No 6R was created and nothing was added in the app.
+- Input: staging buy entry `ec7b0f26` from Redmi `d93c743` (read from a database copy): 21.63 qtl wheat at 1234 per qtl. Variety Local and grade FAQ were test choices.
+- Evidence: Vyapari filled and locked the buyer fields. Seller details, mobile, crop 6, variety `OT/00031`, grade 4 and weight were accepted.
+- Evidence: rate 1234 raised the portal alert and was cleared (range 2500 to 5000). At test rate 2500 the portal showed amount 54075.00, mandi fee 540.75, cess 270.38, total 811.13, equal to `Form6Fees` at 100 and 50 bps with half-up rounding (checked by hand).
+- Evidence: the non-blank field names in `BundledFieldMap` are on the live form.
+- For Task 7: grade field is `grade`; fee percent inputs have an id and no name (`mandi_fees`, `development_fees`), so name lookup of `mandi_fees` and `development_cess` returns only the amounts. `gradename` and `crop_name_eng` stayed empty after script selection, so the fill engine must set them. Portal wheat label is spelt differently from the field map (value 6 matches). Grade select is 47px wide on desktop and hides its text.
+- Unverified: save, captcha, popup, serial, login selectors, 9R, any app screen (none built).
+
+## 2026-11-30, Claude Code (Sonnet 5.5): live 9R step 1 field check on the portal
+
+- Changed: no app code. Filled test choices on `/Traders/NineR` in desktop Chrome. Submit was disabled; nothing was submitted or created.
+- Evidence: the step 1 fields match the spec notes. Vyapari, in-UP buyer, wheat, non-export and stock source Form 6 were accepted. Crop list held only wheat (6) and paddy (1). Seller details come prefilled and locked.
+- Evidence: stock source Form 6 shows `PayType` (Unpaid default). A dummy buyer licence called `GET /traders/get_license_detail_for9R`, raised the invalid licence alert and cleared the licence and `kreta_details`.
+- Observation: crop was blank at the end of the first pass; a rejected licence did not clear it on retest, so the cause is unknown.
+- Unverified: valid licence lookup, vehicle fields, step 1 submit, step 2, any app screen. 9R has no design or plan yet.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): Task 7 portal capture (all but the issued list)
+
+- Changed: field map version `2026-11-30.2` in `backend/app/emandi_fieldmap.json` and `BundledFieldMap.kt` (grade, fee selectors, login, captcha image, confirm, 89 crop options). Added scrubbed pages in `automations/emandi-form6/engine-test/pages/`.
+- Evidence: no `MISSING` field names in `six_r_blank.html`; leak grep for 10-digit numbers and licence prefix found 0 lines; new selectors each match one element in the saved pages. `./gradlew :core-domain:jvmTest` passed; backend pytest 178 passed.
+- Unverified: confirm selectors against a live popup (read from page script only), login, OTP, `issued` (parked by Vivek), any app screen.
+- Next: Tasks 8 to 10, with the notes added under Task 7 in the phase 2 plan.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): handoff before a fresh session
+
+- Done: live 6R field check, live 9R step 1 check, Task 7 capture except `issued` (commit `30fdf6e`). Branch pushed to `origin/docs/emandi-6r-spec`; no PR, not merged, backend not deployed.
+- Open: Vivek chooses who builds Tasks 8 to 10 (Antigravity or Claude Code). Merge `origin/main` first (conflicts expected here and in `docs/STATUS.md`) and apply the `ReceiptLotParser` lot check to `SixRLots.of`.
+- Open: review findings 1 and 2 before Task 11; duplicate serial handling undecided; issued list capture parked; 9R needs a design.
+- Plan files: `docs/superpowers/plans/2026-11-30-emandi-6r.md` and its phase 2 and 3 files.

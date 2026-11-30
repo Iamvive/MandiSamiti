@@ -11,6 +11,8 @@ class LocalDataWiper(private val database: AppDatabase) {
             q.wipeRevisions()
             q.wipeLendSettlements()
             q.wipeLendEntries()
+            q.wipeSixR()
+            q.wipeSixRLocal()
             q.wipeBuyEntries()
             q.wipeSellEntries()
             q.wipeExpenses()
@@ -54,6 +56,7 @@ class LocalDataWiper(private val database: AppDatabase) {
             q.rehomeLendSettlements(shopId)
             q.rehomeDayClosings(shopId)
             q.rehomeExpenses(shopId)
+            q.rehomeSixR(shopId)
             q.deleteForeignShopQuota(shopId)
             q.deleteForeignShopProfiles(shopId)
         }
