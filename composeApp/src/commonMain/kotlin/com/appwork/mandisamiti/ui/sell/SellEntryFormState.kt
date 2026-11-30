@@ -19,6 +19,8 @@ import com.appwork.mandisamiti.domain.parchi.CashDay
 import com.appwork.mandisamiti.domain.parchi.ParchiDate
 import com.appwork.mandisamiti.domain.validation.MandiValidators
 import com.appwork.mandisamiti.ui.slip.ReceiptLotParser
+import com.appwork.mandisamiti.ui.slip.headerOverLedgerRemarks
+import com.appwork.mandisamiti.ui.slip.UnparsedHeader
 import com.appwork.mandisamiti.domain.validation.ValidationResult
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
@@ -263,6 +265,7 @@ class SellEntryFormState(
     /** Set when remarks lots failed validation. Cleared once a lot field changes. */
     private var unparsedLedger: SellEntry? = null
     private var unparsedLotFingerprint: List<String>? = null
+    private var unparsedHeader: UnparsedHeader? = null
 
     fun setParty(newParty: SellPartyKind) {
         // Move to the new party's default rate, unless the owner typed a custom one.
@@ -335,10 +338,11 @@ class SellEntryFormState(
 
     fun aggregatePreview(): SellAggregateResult {
         val calculatedLots = lots.map { it.toCropLot() }
-        val totalBags = calculatedLots.sumOf { it.bags }
-        val totalGrossWeight = calculatedLots.sumOf { it.totalWeightGrams }
-        val totalWeight = totalGrossWeight
-        val gross = calculatedLots.sumOf { it.grossPaisa }
+        // Untouched unparsed lots: the ledger totals are the truth, the flat lot is only for display.
+        val ledger = unparsedLedger?.takeIf { ledgerLotsUntouched() }
+        val totalBags = ledger?.bagsCount ?: calculatedLots.sumOf { it.bags }
+        val totalWeight = ledger?.totalWeightGrams ?: calculatedLots.sumOf { it.totalWeightGrams }
+        val gross = ledger?.grossPaisa ?: calculatedLots.sumOf { it.grossPaisa }
 
         if (isKhaate) {
             return SellAggregateResult(
@@ -346,6 +350,22 @@ class SellEntryFormState(
                 commissionPaisa = 0L, labourPaisa = 0L, mandiShulkPaisa = 0L, krishakCessPaisa = 0L,
                 tulakPaisa = 0L, totalReceivablePaisa = gross, advanceReceivedPaisa = 0L,
                 balanceDuePaisa = gross, lots = calculatedLots,
+            )
+        }
+
+        // Same rates and bill type as saved: keep the saved charges, so an old rounding is not rewritten.
+        if (ledger != null && unparsedHeader?.sameRates(commissionPercent, labourPerQuintal) == true &&
+            billMode == ledger.billMode && partyKind == ledger.partyKind
+        ) {
+            val advanceSame = advanceReceived == unparsedHeader?.advance
+            val received = if (advanceSame) ledger.receivedPaisa else MandiMathEngine.parseRupeesToPaisa(advanceReceived.ifBlank { "0" })
+            return SellAggregateResult(
+                totalBags = totalBags, totalWeightGrams = totalWeight, grossPaisa = gross,
+                commissionPaisa = ledger.aratPaisa, labourPaisa = sellSlipAmounts(ledger).labourPaisa,
+                mandiShulkPaisa = ledger.mandiShulkPaisa, krishakCessPaisa = 0L, tulakPaisa = ledger.tulakPaisa,
+                totalReceivablePaisa = ledger.totalReceivablePaisa, advanceReceivedPaisa = received,
+                balanceDuePaisa = if (advanceSame) ledger.balanceDuePaisa else (ledger.totalReceivablePaisa - received).coerceAtLeast(0L),
+                lots = calculatedLots,
             )
         }
 
@@ -377,7 +397,11 @@ class SellEntryFormState(
             labourPaisa = totalReceivable - raw
         }
 
-        val advancePaisa = MandiMathEngine.parseRupeesToPaisa(advanceReceived.ifBlank { "0" })
+        val advancePaisa = if (ledger != null && advanceReceived == unparsedHeader?.advance) {
+            ledger.receivedPaisa
+        } else {
+            MandiMathEngine.parseRupeesToPaisa(advanceReceived.ifBlank { "0" })
+        }
         val balanceDue = (totalReceivable - advancePaisa).coerceAtLeast(0L)
 
         return SellAggregateResult(
@@ -547,23 +571,17 @@ class SellEntryFormState(
         return unparsedLedger != null && fingerprint == lotFingerprint()
     }
 
-    /** The flat fallback lot is only for display. Saving keeps the ledger line until a lot field changes. */
+    /**
+     * The flat fallback lot is only for display. Until a lot field changes, saving keeps the ledger lot line
+     * and its saved lot detail. Header edits (village, rates, advance) are already in [built].
+     */
     private fun keepUnparsedLedger(built: SellEntry): SellEntry {
         val ledger = unparsedLedger ?: return built
         return built.copy(
             commodityId = ledger.commodityId,
-            bagsCount = ledger.bagsCount,
             weightPerBagGrams = ledger.weightPerBagGrams,
-            totalWeightGrams = ledger.totalWeightGrams,
             ratePaisaPerQuintal = ledger.ratePaisaPerQuintal,
-            grossPaisa = ledger.grossPaisa,
-            aratPaisa = ledger.aratPaisa,
-            mandiShulkPaisa = ledger.mandiShulkPaisa,
-            tulakPaisa = ledger.tulakPaisa,
-            totalReceivablePaisa = ledger.totalReceivablePaisa,
-            receivedPaisa = ledger.receivedPaisa,
-            balanceDuePaisa = ledger.balanceDuePaisa,
-            remarks = ledger.remarks,
+            remarks = headerOverLedgerRemarks(built.remarks, ledger.remarks),
         )
     }
 
@@ -629,6 +647,7 @@ class SellEntryFormState(
             )
             unparsedLedger = entry
             unparsedLotFingerprint = lotFingerprint()
+            unparsedHeader = UnparsedHeader(commissionPercent, labourPerQuintal, advanceReceived)
         }
     }
 
@@ -656,7 +675,13 @@ class SellEntryFormState(
         }
         val headerChanged = buyerName != originalEntry.buyerId ||
             phone != (originalEntry.vehicleNumber ?: "")
-        if (ledgerLotsUntouched()) return headerChanged
+        if (ledgerLotsUntouched()) {
+            val now = aggregatePreview()
+            return headerChanged ||
+                village != extractVillage(originalEntry.remarks).orEmpty() ||
+                now.totalReceivablePaisa != originalEntry.totalReceivablePaisa ||
+                now.advanceReceivedPaisa != originalEntry.receivedPaisa
+        }
         return headerChanged || aggregatePreview().grossPaisa != originalEntry.grossPaisa
     }
 }
