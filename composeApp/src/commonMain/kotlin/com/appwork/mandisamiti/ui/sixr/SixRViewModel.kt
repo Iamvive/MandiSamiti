@@ -34,6 +34,8 @@ sealed interface SixRUiState {
     data class Stopped(val outcome: FillOutcome.Stopped) : SixRUiState
     /** The lot already has a SENT or ISSUED row. */
     data class Existing(val record: SixRRecord) : SixRUiState
+    data class Done(val serial: String?, val dryRun: Boolean) : SixRUiState
+    data class NotSubmitted(val message: String?) : SixRUiState
 }
 
 class SixRViewModel(
@@ -60,9 +62,14 @@ class SixRViewModel(
     private var choices = SheetChoices()
     private var draft: Form6Draft? = null
     private var job: Job? = null
+    val dryRun = MutableStateFlow(true)
+    private val _submitting = MutableStateFlow(false)
+    /** True from the confirm tap until the result is stored. Back does nothing meanwhile. */
+    val submitting: StateFlow<Boolean> = _submitting.asStateFlow()
 
     fun load() {
         scope.launch {
+            dryRun.value = sixR.isDryRun()
             val e = buyRepository.getBuyEntryById(entryId) ?: return@launch
             entry = e
             farmer = partyRepository.getPartyById(e.farmerId)
@@ -151,7 +158,53 @@ class SixRViewModel(
         fill()
     }
 
+    fun confirm(captcha: String) {
+        val review = (_state.value as? SixRUiState.Review)?.review ?: return
+        if (job?.isActive == true) return
+        val d = review.draft
+        val id = sixRId(entryId, lotId)
+        _state.value = SixRUiState.Working(FillStep.READ_BACK)
+        _submitting.value = true
+        job = scope.launch {
+            var checkNext = false
+            try {
+                if (isLocked()) return@launch
+                val outcome = machine.submit(d, captcha, sixR.isDryRun(), today()) {
+                    sixR.markSent(id, review.mandiFeePaisa, review.cessPaisa)
+                }
+                when (outcome) {
+                    SubmitOutcome.DryRun -> _state.value = SixRUiState.Done(serial = null, dryRun = true)
+                    SubmitOutcome.NeedLogin -> _state.value = SixRUiState.Login(machine.loginCaptcha(), failed = false)
+                    is SubmitOutcome.Blocked -> _state.value =
+                        SixRUiState.Stopped(FillOutcome.Stopped(outcome.reason, outcome.fields))
+                    is SubmitOutcome.Issued -> {
+                        sixR.markIssued(id, outcome.serial)
+                        _state.value = SixRUiState.Done(outcome.serial, dryRun = false)
+                    }
+                    is SubmitOutcome.Rejected -> {
+                        sixR.returnToDraft(id)
+                        _state.value = SixRUiState.NotSubmitted(outcome.message)
+                    }
+                    SubmitOutcome.SuccessWithoutSerial, SubmitOutcome.Unknown -> {
+                        val row = sixR.byId(id) ?: return@launch
+                        _state.value = SixRUiState.Existing(row)
+                        checkNext = outcome == SubmitOutcome.SuccessWithoutSerial
+                    }
+                }
+            } finally {
+                _submitting.value = false
+            }
+            if (checkNext) {
+                job = null
+                checkResult()
+            }
+        }
+    }
+
+    fun checkResult() {}
+
     fun backToSheet() {
+        if (_submitting.value) return
         job?.cancel()
         scope.launch { showSheet() }
     }

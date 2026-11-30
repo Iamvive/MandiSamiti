@@ -1,6 +1,8 @@
 package com.appwork.mandisamiti.domain.sixr
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.datetime.LocalDate
 
 const val TRADER_TYPE_VYAPARI = "t"
 private const val POLL_MS = 250L
@@ -55,6 +57,20 @@ sealed interface FillOutcome {
     data class Stopped(val reason: StopReason, val fields: List<String> = emptyList(), val message: String? = null) : FillOutcome
 }
 
+sealed interface SubmitOutcome {
+    /** Dry run: nothing was typed into the captcha box or clicked. */
+    data object DryRun : SubmitOutcome
+    data object NeedLogin : SubmitOutcome
+    /** Nothing was clicked and the row is still DRAFT. */
+    data class Blocked(val reason: StopReason, val fields: List<String> = emptyList()) : SubmitOutcome
+    data class Issued(val serial: String) : SubmitOutcome
+    data object SuccessWithoutSerial : SubmitOutcome
+    /** The portal reported a known failure. [message] is for the screen only. */
+    data class Rejected(val message: String?) : SubmitOutcome
+    /** The row stays SENT. */
+    data object Unknown : SubmitOutcome
+}
+
 private class Stop(val outcome: FillOutcome) : Exception()
 
 class FillStateMachine(
@@ -65,6 +81,7 @@ class FillStateMachine(
 ) {
     private val f = map.fields
     private var crop = CropCache()
+    private var confirmUsed = false
 
     private fun stop(reason: StopReason, fields: List<String> = emptyList(), message: String? = null): Nothing =
         throw Stop(FillOutcome.Stopped(reason, fields, message))
@@ -110,6 +127,7 @@ class FillStateMachine(
     suspend fun fill(draft: Form6Draft): FillOutcome = try {
         val unmapped = map.missingFieldNames()
         if (unmapped.isNotEmpty() || map.captchaImage.isBlank()) stop(StopReason.NOT_MAPPED, unmapped)
+        confirmUsed = false
         onProgress(FillStep.SESSION)
         page.takeAlert()
         openForm()
@@ -212,6 +230,60 @@ class FillStateMachine(
             feesDiffer = ours != null && (ours.mandiFeePaisa != fee || ours.cessPaisa != cess),
             captcha = image!!,
         )
+    }
+
+    /** Clicks Save and the popup at most once per filled form. */
+    suspend fun submit(
+        draft: Form6Draft,
+        captcha: String,
+        dryRun: Boolean,
+        today: LocalDate,
+        markSent: suspend () -> Unit,
+    ): SubmitOutcome {
+        if (confirmUsed) return SubmitOutcome.Unknown
+        if (captcha.isBlank()) return SubmitOutcome.Blocked(StopReason.READ_BACK, listOf(f.captcha))
+        if (draft.dateOfIssue != today) return SubmitOutcome.Blocked(StopReason.READ_BACK, listOf(f.date))
+        if (dryRun) return SubmitOutcome.DryRun
+        if (!map.isConfirmMapped) return SubmitOutcome.Blocked(StopReason.NOT_MAPPED)
+        if (!page.currentPath().equals(map.formPath, ignoreCase = true)) return SubmitOutcome.NeedLogin
+        page.takeAlert()?.let { return SubmitOutcome.Blocked(StopReason.PORTAL_ALERT) }
+        val bad = mismatches(draft)
+        if (bad.isNotEmpty()) return SubmitOutcome.Blocked(StopReason.READ_BACK, bad)
+        if (!page.set(f.captcha, captcha.trim())) return SubmitOutcome.Blocked(StopReason.FORM_CHANGED, listOf(f.captcha))
+        confirmUsed = true
+        markSent() // written before the click, so a crash can never leave a filed voucher as DRAFT
+        return try {
+            if (page.confirm(map.confirm.save, map.confirm.yes, map.timeoutMs)) {
+                awaitResult()
+            } else {
+                val alert = page.takeAlert()
+                if (isRejection(alert.orEmpty())) SubmitOutcome.Rejected(alert) else SubmitOutcome.Unknown
+            }
+        } catch (c: CancellationException) {
+            throw c
+        } catch (_: Exception) {
+            SubmitOutcome.Unknown
+        }
+    }
+
+    private fun isRejection(text: String) = map.result.rejectionMarkers.any { it.isNotBlank() && text.contains(it) }
+
+    private suspend fun awaitResult(): SubmitOutcome {
+        val serialRegex = map.result.serialRegex.takeIf { it.isNotBlank() }?.let { runCatching { Regex(it) }.getOrNull() }
+        var waited = 0L
+        while (waited <= map.timeoutMs) {
+            val alert = page.takeAlert()
+            val body = page.text()
+            if (isRejection(alert.orEmpty()) || isRejection(body)) return SubmitOutcome.Rejected(alert)
+            serialRegex?.find(body)?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() }
+                ?.let { return SubmitOutcome.Issued(it) }
+            if (map.result.successMarker.isNotBlank() && body.contains(map.result.successMarker)) {
+                return SubmitOutcome.SuccessWithoutSerial
+            }
+            delay(POLL_MS)
+            waited += POLL_MS
+        }
+        return SubmitOutcome.Unknown
     }
 
     /** The captcha image for the native login form. null when login is not mapped or the page lacks it. */

@@ -64,6 +64,9 @@ fun SixRScreen(
 ) {
     var showPortal by remember { mutableStateOf(false) }
     val uiState by viewModel.state.collectAsState()
+    val dryRun by viewModel.dryRun.collectAsState()
+    val submitting by viewModel.submitting.collectAsState()
+    val leave = { if (!submitting) onBack() }
 
     LaunchedEffect(Unit) {
         viewModel.load()
@@ -73,7 +76,7 @@ fun SixRScreen(
         if (showPortal) {
             showPortal = false
         } else {
-            onBack()
+            leave()
         }
     }
 
@@ -84,7 +87,7 @@ fun SixRScreen(
     ) {
         MandiScreenHeader(
             title = "6R",
-            onBack = onBack,
+            onBack = leave,
             actions = {
                 FilterChip(
                     selected = showPortal,
@@ -174,6 +177,8 @@ fun SixRScreen(
                                 review = state.review,
                                 portal = portal,
                                 isEnglish = isEnglish,
+                                dryRun = dryRun,
+                                onConfirm = viewModel::confirm,
                                 onBackToSheet = viewModel::backToSheet,
                             )
                         }
@@ -193,6 +198,18 @@ fun SixRScreen(
                                 record = state.record,
                                 isEnglish = isEnglish,
                                 onBack = onBack,
+                            )
+                        }
+
+                        is SixRUiState.Done -> {
+                            DoneContent(state = state, isEnglish = isEnglish, onBack = onBack)
+                        }
+
+                        is SixRUiState.NotSubmitted -> {
+                            NotSubmittedContent(
+                                message = state.message,
+                                isEnglish = isEnglish,
+                                onRetry = viewModel::fill,
                             )
                         }
                     }
@@ -634,9 +651,31 @@ private fun ReviewContent(
     review: SixRReview,
     portal: PortalHandle,
     isEnglish: Boolean,
+    dryRun: Boolean,
+    onConfirm: (String) -> Unit,
     onBackToSheet: () -> Unit,
 ) {
-    var captchaText by remember { mutableStateOf("") }
+    var captchaText by remember(review) { mutableStateOf("") }
+    var asking by remember(review) { mutableStateOf(false) }
+
+    if (asking) {
+        val draft = review.draft
+        ConfirmDialog(
+            title = if (isEnglish) "Issue 6R?" else "6R जारी करें?",
+            lines = listOfNotNull(
+                "${if (isEnglish) "Seller: " else "विक्रेता: "}${draft.sellerDetails}",
+                "${if (isEnglish) "Crop: " else "फसल: "}${draft.cropName}",
+                "${if (isEnglish) "Weight: " else "वजन: "}${formatScaled(draft.weightGrams, 5)} Qtl",
+                "${if (isEnglish) "Rate: " else "भाव: "}₹${formatScaled(draft.ratePaisaPerQuintal, 2)}",
+                "${if (isEnglish) "Total: " else "कुल: "}${MandiMathEngine.formatRupees(review.totalPaisa)}",
+                (if (isEnglish) "Dry run: nothing will be submitted" else "ड्राई रन: कुछ जमा नहीं होगा").takeIf { dryRun },
+            ),
+            yes = if (isEnglish) "Yes" else "हाँ",
+            no = if (isEnglish) "No" else "नहीं",
+            onYes = { asking = false; onConfirm(captchaText) },
+            onNo = { asking = false },
+        )
+    }
 
     MandiCard(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -717,10 +756,11 @@ private fun ReviewContent(
                 label = if (isEnglish) "Captcha" else "कैप्चा कोड",
             )
 
-            Text(
-                text = if (isEnglish) "Ready up to captcha (Phase 2)" else "कैप्चा तक तैयार",
-                fontSize = 13.sp,
-                color = MandiTextSecondary
+            MandiPrimaryButton(
+                text = if (isEnglish) "Issue" else "जारी करें",
+                onClick = { asking = true },
+                enabled = captchaText.isNotBlank(),
+                fullWidth = true
             )
 
             MandiOutlinedButton(
@@ -831,6 +871,74 @@ private fun ExistingContent(
             MandiOutlinedButton(
                 text = if (isEnglish) "Back" else "वापस",
                 onClick = onBack,
+                fullWidth = true
+            )
+        }
+    }
+}
+
+@Composable
+internal fun ConfirmDialog(
+    title: String,
+    lines: List<String>,
+    yes: String,
+    no: String,
+    onYes: () -> Unit,
+    onNo: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onNo,
+        containerColor = MandiSurface,
+        title = { Text(title, color = MandiTextPrimary, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                lines.forEach { Text(it, color = MandiTextPrimary) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onYes) { Text(yes, color = MandiTextPrimary, fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton(onClick = onNo) { Text(no, color = MandiTextSecondary) } },
+    )
+}
+
+@Composable
+private fun DoneContent(state: SixRUiState.Done, isEnglish: Boolean, onBack: () -> Unit) {
+    MandiCard(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = when {
+                    state.dryRun -> if (isEnglish) "Dry run complete" else "ड्राई रन पूरा"
+                    else -> if (isEnglish) "6R issued" else "6R जारी हुआ"
+                },
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = MandiGreenText
+            )
+            state.serial?.let {
+                Text(text = it, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MandiTextPrimary)
+            }
+            MandiOutlinedButton(
+                text = if (isEnglish) "Back" else "वापस",
+                onClick = onBack,
+                fullWidth = true
+            )
+        }
+    }
+}
+
+@Composable
+private fun NotSubmittedContent(message: String?, isEnglish: Boolean, onRetry: () -> Unit) {
+    MandiCard(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = if (isEnglish) "6R was not issued" else "6R जारी नहीं हुआ",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = MandiRedText
+            )
+            message?.let { Text(it, color = MandiTextPrimary) }
+            MandiPrimaryButton(
+                text = if (isEnglish) "Fill again" else "फिर भरें",
+                onClick = onRetry,
                 fullWidth = true
             )
         }
