@@ -1,4 +1,4 @@
-package com.appwork.mandisamiti.ui.slip
+package com.appwork.mandisamiti.domain.slip
 
 import com.appwork.mandisamiti.domain.model.BuyCropLot
 import com.appwork.mandisamiti.domain.model.SellCropLot

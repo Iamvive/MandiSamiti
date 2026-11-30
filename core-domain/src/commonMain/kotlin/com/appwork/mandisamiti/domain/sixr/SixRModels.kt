@@ -2,6 +2,7 @@ package com.appwork.mandisamiti.domain.sixr
 
 import com.appwork.mandisamiti.domain.model.BuyCropLot
 import com.appwork.mandisamiti.domain.model.BuyEntry
+import com.appwork.mandisamiti.domain.slip.ReceiptLotParser
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -50,13 +51,9 @@ fun SixRRecord.differsFrom(lot: BuyCropLot): Boolean =
         (weightGrams != lot.totalWeightGrams || ratePaisaPerQuintal != lot.ratePaisaPerQuintal)
 
 object SixRLots {
-    private val json = Json { ignoreUnknownKeys = true }
-
     /** Lots of a buy entry. An older entry without lot data counts as one lot whose id is the entry id. */
     fun of(entry: BuyEntry): List<BuyCropLot> {
-        val parsed = entry.remarks?.takeIf { it.contains("DATA: ") }?.let { remarks ->
-            runCatching { json.decodeFromString<List<BuyCropLot>>(remarks.substringAfter("DATA: ").trim()) }.getOrNull()
-        }.orEmpty()
+        val parsed = ReceiptLotParser.buyLots(entry.remarks, entry.grossPaisa)
         return parsed.ifEmpty {
             listOf(
                 BuyCropLot(
