@@ -10,6 +10,7 @@ from app.schemas.entries import (
     LendEntryCreate, LendEntryResponse,
     LendSettlementCreate, LendSettlementResponse,
     ExpenseEntryCreate, ExpenseEntryResponse,
+    SixREntryCreate, SixREntryResponse,
 )
 
 class SyncPushRequest(BaseModel):
@@ -22,6 +23,7 @@ class SyncPushRequest(BaseModel):
     lend_entries: List[LendEntryCreate] = Field(default_factory=list, max_length=100)
     lend_settlements: List[LendSettlementCreate] = Field(default_factory=list, max_length=100)
     expense_entries: List[ExpenseEntryCreate] = Field(default_factory=list, max_length=100)
+    six_r_entries: List[SixREntryCreate] = Field(default_factory=list, max_length=100)
 
 class SyncPushResponse(BaseModel):
     success: bool = True
@@ -34,6 +36,7 @@ class SyncPushResponse(BaseModel):
     synced_lend_entries: List[str] = []
     synced_lend_settlements: List[str] = []
     synced_expense_entries: List[str] = []
+    synced_six_r_entries: List[str] = []
     conflicts: List[str] = []
     server_sync_time: int
     server_seq: int = 0
@@ -51,4 +54,5 @@ class SyncPullResponse(BaseModel):
     lend_entries: List[LendEntryResponse] = []
     lend_settlements: List[LendSettlementResponse] = []
     expense_entries: List[ExpenseEntryResponse] = []
+    six_r_entries: List[SixREntryResponse] = []
     server_sync_time: int
