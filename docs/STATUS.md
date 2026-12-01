@@ -43,7 +43,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
-| `cursor/otp-0005-dedupe-a5dd` | this PR | Cursor cloud (Grok 4.7) | Restores `0004_auth_otp` and adds `0005_webhook_dedupe` so a database already at 0004 gets the dedupe table and family backfill. Bad phones are 400. Pytest 350 passed, 1 skipped. |
+| `cursor/otp-0005-dedupe-a5dd` | [#77](https://github.com/Iamvive/MandiSamiti/pull/77) | Cursor cloud (Grok 4.7) | Restores `0004_auth_otp` and adds `0005_webhook_dedupe` so a database already at 0004 gets the dedupe table and family backfill. Bad phones are 400. Pytest 350 passed, 1 skipped. |
 | `feature/otp-login` | — | Claude Code | Holds OTP S1 to S3 (#66, #70, #69, #74, #76) and `main` at `6c0c8c8`. Not on `main`, not deployed. S4 and the app screens not built. `OTP_MODE` stays `off`. |
 | `cursor/otp-s1-followups-a5dd` | [#76](https://github.com/Iamvive/MandiSamiti/pull/76) | Cursor cloud (Grok 4.7) | Merged to `feature/otp-login` on 2026-12-01. Follow-ups after #69: webhook dedupe on `0004_auth_otp`, bound refresh requires `device_id`, family backfill, check-phone 410 before the body, static OTP refused on staging and prod. Pytest 301 passed. |
 | `cursor/otp-s1-contract-a5dd` | [#69](https://github.com/Iamvive/MandiSamiti/pull/69) | Cursor cloud (Grok 4.7) | Merged to `feature/otp-login`. OTP login S1 contract and migration. |
