@@ -100,7 +100,7 @@ Phone10 = Annotated[str, BeforeValidator(normalize_phone)]
 
 
 class CheckPhoneRequest(BaseModel):
-    phone: str = Phone
+    phone: Phone10
 
 
 class CheckPhoneResponse(BaseModel):
@@ -108,7 +108,7 @@ class CheckPhoneResponse(BaseModel):
 
 
 class SignupRequest(BaseModel):
-    phone: str = Phone
+    phone: Phone10
     shop_name: str = Field(..., min_length=1, max_length=120)
     owner_name: str = Field(..., min_length=1, max_length=120)
     mandi_name: str = Field(..., min_length=1, max_length=120)
@@ -119,7 +119,7 @@ class SignupRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    phone: str = Phone
+    phone: Phone10
     mpin: str = Mpin
     # login_pass is required for an unknown device when OTP_MODE=required. Purpose new_device.
     login_pass: Optional[str] = None

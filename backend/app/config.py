@@ -192,9 +192,8 @@ class Settings(BaseSettings):
                     "0 is not a deployed setting."
                 )
         if self.OTP_STATIC_ENABLED:
-            logger.warning(
-                f"!!! OTP_STATIC_ENABLED=true in APP_ENV={self.APP_ENV}: every phone accepts the static OTP code. "
-                "Login security rests on the MPIN only. Switch to an SMS provider before paying shops. !!!"
+            raise ValueError(
+                f"OTP_STATIC_ENABLED must be false when APP_ENV={self.APP_ENV}."
             )
 
         sender = self.WHATSAPP_SENDER.lower()

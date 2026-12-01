@@ -9,7 +9,6 @@ import pytest
 
 from app.config import settings
 from app.core.whatsapp_webhook import DeliveryDeduper, parse_delivery_updates, signature_matches
-from app.api.v1.endpoints import webhooks as webhooks_module
 from app.api.v1.endpoints.webhooks import MAX_WEBHOOK_BYTES, get_deduper, get_delivery_hook
 from app.main import app
 
@@ -186,6 +185,22 @@ async def test_duplicate_status_is_idempotent_and_later_status_is_kept(client, w
     assert [(item.wamid, item.status) for item in hook.updates] == [
         ("wamid.SAME", "delivered"),
         ("wamid.SAME", "read"),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_out_of_order_statuses_are_both_kept(client, webhook_settings, hook):
+    read = _status_body(status="read", wamid="wamid.ORDER")
+    delivered = _status_body(status="delivered", wamid="wamid.ORDER")
+    first = await client.post(PATH, content=read, headers={"X-Hub-Signature-256": _sign(read)})
+    second = await client.post(PATH, content=delivered, headers={"X-Hub-Signature-256": _sign(delivered)})
+    again = await client.post(PATH, content=read, headers={"X-Hub-Signature-256": _sign(read)})
+    assert first.json() == {"received": 1}
+    assert second.json() == {"received": 1}
+    assert again.json() == {"received": 0}
+    assert [(item.wamid, item.status) for item in hook.updates] == [
+        ("wamid.ORDER", "read"),
+        ("wamid.ORDER", "delivered"),
     ]
 
 
@@ -428,6 +443,32 @@ def test_caddy_caps_only_the_webhook_path():
     assert "\n    request_body {\n" not in text
 
 
-def test_s1_todo_persists_status_before_side_effects():
-    text = Path(webhooks_module.__file__).read_text()
-    assert "TODO(S1): persist (wamid, status) before any side effects." in text
+@pytest.mark.asyncio
+async def test_dedupe_row_is_committed_before_the_hook(client, db_sessionmaker, webhook_settings):
+    from sqlalchemy import select
+    from app.models.whatsapp_webhook_dedupe import WhatsAppWebhookDedupe
+
+    class BoomHook:
+        def __init__(self):
+            self.calls = 0
+
+        def record(self, update) -> None:
+            self.calls += 1
+            raise RuntimeError("side effect failed")
+
+    boom = BoomHook()
+    app.dependency_overrides[get_delivery_hook] = lambda: boom
+    body = _status_body(status="sent", wamid="wamid.BEFORE")
+    with pytest.raises(RuntimeError, match="side effect failed"):
+        await client.post(PATH, content=body, headers={"X-Hub-Signature-256": _sign(body)})
+    assert boom.calls == 1
+    async with db_sessionmaker() as session:
+        row = (await session.execute(
+            select(WhatsAppWebhookDedupe).where(WhatsAppWebhookDedupe.wamid == "wamid.BEFORE")
+        )).scalar_one()
+        assert row.status == "sent"
+    quiet = ListHook()
+    app.dependency_overrides[get_delivery_hook] = lambda: quiet
+    again = await client.post(PATH, content=body, headers={"X-Hub-Signature-256": _sign(body)})
+    assert again.status_code == 200 and again.json() == {"received": 0}
+    assert quiet.updates == []
