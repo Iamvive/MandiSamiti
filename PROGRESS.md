@@ -1902,3 +1902,22 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Discovered root cause of "लॉगिन नहीं हुआ": eMandi portal requires a 2-factor SMS OTP modal (`/Account/CheckOTP`). Native login form submits username, password, captcha and times out waiting for password field to disappear while portal is awaiting OTP.
 - Next: Vivek opens "पोर्टल" to complete portal login + SMS OTP; then resume dry run (fill to review, fee comparison, confirm dialog, draft row check, light + dark mode).
 
+
+## 2026-12-01 13:00 IST, Antigravity: eMandi 6R dry run pre-final check on Redmi d93c743 (Light + Dark)
+- Build: staging debug (`feat/emandi-6r-phase3`, HEAD `5b3cf92`, dry run ON). Vivek completed portal login (captcha + SMS OTP) in "पोर्टल" webview.
+- Verified on device:
+  - Receipt entry points ("6R जारी करें" on #4, #6) and Home count ("बाकी 6R: 1" after creating test buy #7: 10 bags, 5.00 Qtl गेहूं @ ₹2,500/Q).
+  - Sheet prefill, `navigationBarsPadding()` above nav bar, reused variety (`Dara`) and grade (`FAQ`) marked "पिछली बार से / From last time".
+  - Variety picker fetched 12 live varieties for गेहूँ from the portal (`Dara` through `Chandausi`).
+  - Portal min/max rate alert on #4 (₹1,234/Q) and #6 (₹2,000/Q) caught cleanly by `FillStateMachine` ("रुक गया", `फिर भरें` / `शीट बदलें` / `पोर्टल देखें`).
+  - Fill to Review on #7 (₹2,500/Q): `6R प्रपत्र समीक्षा` with crop/variety, seller, weight, rate, fee comparison (`₹12,500` gross, `₹125` mandi fee, `₹62.50` cess, `₹187.50` total), and live captcha image.
+  - Confirm dialog (`6R जारी करें?` with "ड्राई रन: कुछ जमा नहीं होगा") -> `हाँ` -> `ड्राई रन पूरा` ("Dry run complete"); portal Save never tapped; row #7 stayed draft in `बाकी 6R`.
+  - Pending list verified for today (`01/12/2026` showing #7) and earlier date (`27/11/2026` showing #4, #3, #2).
+  - Settings dry-run switch verified ON by default; warning dialog ("6R ड्राई रन बंद करें?" / "बंद करने पर असली वाउचर बनेगा") verified and kept ON ("रहने दें").
+  - Light and Dark themes verified across Pending list, 6R sheet, and Review screen (including live captcha image) with clean contrast and no horizontal overflow. Temporary screenshots deleted.
+  - Logcat check (`adb logcat -d | grep -ciE "captcha|password|RequestVerificationToken"`): 8 hits total, all from Android `SaveUi` (2) and `AccessibilityNodeInfoDumper` (6); 0 hits from `com.appwork.mandisamiti.staging`.
+- Unverified / Open:
+  - Sync against staging (no 6R backend on staging yet).
+  - Sign-out then reopen portal login check; Check result (`SENT` -> `ISSUED` / `Not issued`) unreachable in dry run (unit-tested only); real portal filing not performed.
+  - Native `FillStateMachine.login` fails on `/Account/CheckOTP` modal (options reported to Vivek; no code changed).
+  - New requirement from Vivek: not all bills need 6R (or 9R); user must be able to choose which bills need 6R so unneeded bills do not inflate "बाकी 6R" and Pending list.
