@@ -425,16 +425,16 @@ class SellEntryFormState(
 
         // Labour on every sell slip is per quintal (farmer, customer and trader). 0 = rate not set.
         val labourRatePaisa = MandiMathEngine.parseRupeesToPaisa(labourPerQuintal.ifBlank { "0" })
+        val nominalLabour = if (labourRatePaisa > 0L) MandiMathEngine.grossAmountPaisa(totalWeight, labourRatePaisa) else 0L
 
-        if (labourRatePaisa > 0L) {
-            val nominalLabour = MandiMathEngine.grossAmountPaisa(totalWeight, labourRatePaisa)
-            val raw = gross + commissionPaisa + mandiShulkPaisa + nominalLabour
+        if (isBos) {
+            // Bill of Supply keeps exact 2-decimal paisa amounts with no rounding corrections.
+            labourPaisa = nominalLabour
+            totalReceivable = gross + commissionPaisa + mandiShulkPaisa + labourPaisa
+        } else if (labourRatePaisa > 0L) {
+            val raw = gross + commissionPaisa + nominalLabour
             totalReceivable = (raw + 50L).floorDiv(100L) * 100L
             labourPaisa = nominalLabour + (totalReceivable - raw)
-        } else if (isBos) {
-            val raw = gross + commissionPaisa + mandiShulkPaisa
-            totalReceivable = (raw + 50L).floorDiv(100L) * 100L
-            labourPaisa = totalReceivable - raw
         } else {
             val raw = gross + commissionPaisa
             totalReceivable = (raw + 50L).floorDiv(100L) * 100L
