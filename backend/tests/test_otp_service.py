@@ -21,6 +21,9 @@ DEVICE = "device-abc12345"
 PURPOSES = ("signup", "new_device", "forgot_mpin", "legacy_reset")
 OTP_PEPPER = "test-otp-pepper-" + "o" * 32
 EVENT_PEPPER = "test-event-pepper-" + "e" * 32
+# Spelled out here, not imported, so the tests pin the contract's key format.
+PHONE_KEY = hmac_sha256_hex(OTP_PEPPER, "phone:" + PHONE)
+OTHER_DEVICE = "other-device-999"
 DOWN = {"detail": {"code": "OTP_DELIVERY_UNAVAILABLE", "message": "try again shortly"}}
 
 
@@ -49,8 +52,8 @@ async def _request(client, phone=PHONE, purpose="signup", device_id=DEVICE, head
     return await client.post(f"{URL}/request", json=body, headers=headers)
 
 
-async def _verify(client, code, phone=PHONE, purpose="signup"):
-    body = {"phone": phone, "purpose": purpose, "code": code, "device_id": DEVICE}
+async def _verify(client, code, phone=PHONE, purpose="signup", device_id=DEVICE):
+    body = {"phone": phone, "purpose": purpose, "code": code, "device_id": device_id}
     return await client.post(f"{URL}/verify", json=body)
 
 
@@ -58,6 +61,10 @@ async def _issue(client, sender, phone=PHONE, purpose="signup") -> str:
     response = await _request(client, phone=phone, purpose=purpose)
     assert response.status_code == 202, response.text
     return sender.sent[-1][1]
+
+
+def _live_key(purpose: str, device_id: str = DEVICE) -> str:
+    return f"otp:{purpose}:{PHONE_KEY}:{device_id}"
 
 
 def _wrong(code: str) -> str:
@@ -100,14 +107,14 @@ async def test_request_stores_only_the_hmac(client, sender, redis):
     assert response.json() == {"resend_after_s": 60, "expires_in_s": 300}
     [(phone, code)] = sender.sent
     assert phone == PHONE and len(code) == 6 and code.isdigit()
-    key = f"otp:signup:{PHONE}"
+    key = _live_key("signup")
     assert await redis.hgetall(key) == {
-        "code_hmac": hmac_sha256_hex(OTP_PEPPER, code), "fails": "0", "wamid": "wamid.fake.1",
+        "code_hmac": hmac_sha256_hex(OTP_PEPPER, f"{PHONE}:signup:{code}"), "fails": "0", "wamid": "wamid.fake.1",
     }
     assert 0 < await redis.ttl(key) <= 300
-    assert 0 < await redis.ttl(f"otp_cooldown:{PHONE}") <= 60
+    assert 0 < await redis.ttl(f"otp_cooldown:{PHONE_KEY}") <= 60
     for name, window in (
-        (f"otp_phone_15m:{PHONE}", 900), (f"otp_phone_1h:{PHONE}", 3600), (f"otp_phone_1d:{PHONE}", 86400),
+        (f"otp_phone_15m:{PHONE_KEY}", 900), (f"otp_phone_1h:{PHONE_KEY}", 3600), (f"otp_phone_1d:{PHONE_KEY}", 86400),
         (f"otp_device_1h:{DEVICE}", 3600), (f"otp_device_1d:{DEVICE}", 86400), ("otp_global_1d", 86400),
     ):
         assert await redis.get(name) == "1", name
@@ -134,29 +141,29 @@ async def test_resend_inside_the_cooldown_is_refused(client, sender, redis):
     assert response.status_code == 429
     detail = response.json()["detail"]
     assert detail["code"] == "OTP_RATE_LIMITED" and 0 < detail["retry_after_s"] <= 60
-    assert len(sender.sent) == 1 and await redis.get(f"otp_phone_15m:{PHONE}") == "1"
+    assert len(sender.sent) == 1 and await redis.get(f"otp_phone_15m:{PHONE_KEY}") == "1"
 
 
 @pytest.mark.asyncio
 async def test_phone_window_counts_across_purposes(client, sender, redis):
     for purpose in PURPOSES[:3]:
         await _issue(client, sender, purpose=purpose)
-        await redis.delete(f"otp_cooldown:{PHONE}")
+        await redis.delete(f"otp_cooldown:{PHONE_KEY}")
     refused = await _request(client, purpose="legacy_reset")
     assert refused.status_code == 429 and refused.json()["detail"]["code"] == "OTP_RATE_LIMITED"
     assert 60 < refused.json()["detail"]["retry_after_s"] <= 900
     # A refused request spends nothing and leaves no cooldown behind.
-    assert await redis.get(f"otp_phone_15m:{PHONE}") == "3"
-    assert await redis.get(f"otp_phone_1h:{PHONE}") == "3"
-    assert await redis.exists(f"otp_cooldown:{PHONE}") == 0
+    assert await redis.get(f"otp_phone_15m:{PHONE_KEY}") == "3"
+    assert await redis.get(f"otp_phone_1h:{PHONE_KEY}") == "3"
+    assert await redis.exists(f"otp_cooldown:{PHONE_KEY}") == 0
     assert len(sender.sent) == 3
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("key, cap, ttl, code", [
-    (f"otp_phone_15m:{PHONE}", 3, 900, "OTP_RATE_LIMITED"),
-    (f"otp_phone_1h:{PHONE}", 5, 3600, "OTP_RATE_LIMITED"),
-    (f"otp_phone_1d:{PHONE}", 10, 86400, "OTP_RATE_LIMITED"),
+    (f"otp_phone_15m:{PHONE_KEY}", 3, 900, "OTP_RATE_LIMITED"),
+    (f"otp_phone_1h:{PHONE_KEY}", 5, 3600, "OTP_RATE_LIMITED"),
+    (f"otp_phone_1d:{PHONE_KEY}", 10, 86400, "OTP_RATE_LIMITED"),
     (f"otp_device_1h:{DEVICE}", 5, 3600, "OTP_DEVICE_RATE_LIMITED"),
     (f"otp_device_1d:{DEVICE}", 10, 86400, "OTP_DEVICE_RATE_LIMITED"),
     ("otp_ip_1h:" + hmac_sha256_hex(EVENT_PEPPER, "203.0.113.5"), 30, 3600, "OTP_RATE_LIMITED"),
@@ -166,7 +173,7 @@ async def test_each_limit(client, sender, redis, key, cap, ttl, code):
     headers = {"X-Forwarded-For": "203.0.113.5"}
     await redis.set(key, cap - 1, ex=ttl)
     assert (await _request(client, headers=headers)).status_code == 202
-    await redis.delete(f"otp_cooldown:{PHONE}")
+    await redis.delete(f"otp_cooldown:{PHONE_KEY}")
     refused = await _request(client, headers=headers)
     assert refused.status_code == 429, refused.text
     assert refused.json()["detail"]["code"] == code
@@ -177,7 +184,7 @@ async def test_each_limit(client, sender, redis, key, cap, ttl, code):
 
 @pytest.mark.asyncio
 async def test_the_longest_wait_is_the_one_reported(client, sender, redis):
-    await redis.set(f"otp_phone_15m:{PHONE}", 3, ex=900)
+    await redis.set(f"otp_phone_15m:{PHONE_KEY}", 3, ex=900)
     await redis.set(f"otp_device_1d:{DEVICE}", 10, ex=50_000)
     detail = (await _request(client)).json()["detail"]
     assert detail["code"] == "OTP_DEVICE_RATE_LIMITED" and detail["retry_after_s"] > 900
@@ -233,15 +240,15 @@ async def test_delivery_failure_is_503_with_one_attempt(client, redis, monkeypat
     response = await _request(client)
     assert response.status_code == 503 and response.json() == DOWN
     assert down.calls == 1
-    assert await redis.exists(f"otp:signup:{PHONE}") == 0
+    assert await redis.exists(_live_key("signup")) == 0
     # Meta may have accepted it, so the send is still counted.
-    assert await redis.get(f"otp_phone_15m:{PHONE}") == "1"
+    assert await redis.get(f"otp_phone_15m:{PHONE_KEY}") == "1"
 
 
 @pytest.mark.asyncio
 async def test_a_failed_resend_keeps_the_earlier_code(client, sender, redis, monkeypatch):
     code = await _issue(client, sender)
-    await redis.delete(f"otp_cooldown:{PHONE}")
+    await redis.delete(f"otp_cooldown:{PHONE_KEY}")
     monkeypatch.setattr(otp_service, "whatsapp_sender_from_settings", lambda: _DownSender("timeout"))
     assert (await _request(client)).status_code == 503
     assert (await _verify(client, code)).status_code == 200
@@ -299,7 +306,7 @@ async def test_account_table(client, sender, redis, db_sessionmaker, account, re
     response = await _verify(client, code, purpose=requested)
     assert response.status_code == status, response.text
     # The code is spent whatever the account answer is.
-    assert await redis.exists(f"otp:{requested}:{PHONE}") == 0
+    assert await redis.exists(_live_key(requested)) == 0
     if status != 200:
         assert response.json() == {"detail": {"code": result}}
         assert await redis.keys("auth_pass:*") == []
@@ -328,7 +335,7 @@ async def test_wrong_codes_count_down_then_lock(client, sender, redis, db_sessio
     if registered:
         await _add_user(db_sessionmaker, get_password_hash("4826"))
     code = await _issue(client, sender, purpose="forgot_mpin")
-    key = f"otp:forgot_mpin:{PHONE}"
+    key = _live_key("forgot_mpin")
     for left in (4, 3, 2, 1):
         response = await _verify(client, _wrong(code), purpose="forgot_mpin")
         assert response.status_code == 401
@@ -367,9 +374,9 @@ async def test_a_code_is_bound_to_its_purpose_and_phone(client, sender):
 async def test_a_new_code_replaces_the_old_one_and_resets_attempts(client, sender, redis):
     first = await _issue(client, sender)
     await _verify(client, _wrong(first))
-    await redis.delete(f"otp_cooldown:{PHONE}")
+    await redis.delete(f"otp_cooldown:{PHONE_KEY}")
     second = await _issue(client, sender)
-    assert await redis.hget(f"otp:signup:{PHONE}", "fails") == "0"
+    assert await redis.hget(_live_key("signup"), "fails") == "0"
     if first != second:
         assert (await _verify(client, first)).json()["detail"]["code"] == "OTP_INVALID"
     assert (await _verify(client, second)).status_code == 200
@@ -390,3 +397,45 @@ async def test_concurrent_guesses_cannot_outrun_the_lock(client, sender):
     codes = sorted(r.json()["detail"]["code"] for r in responses)
     assert codes == ["OTP_EXPIRED"] * 15 + ["OTP_INVALID"] * 4 + ["OTP_LOCKED"]
     assert (await _verify(client, code)).status_code == 401
+
+
+# --- a code belongs to the device that asked for it ---
+
+@pytest.mark.asyncio
+async def test_another_device_cannot_burn_a_live_code(client, sender, redis):
+    code = await _issue(client, sender)
+    for _ in range(settings.OTP_MAX_ATTEMPTS):
+        response = await _verify(client, _wrong(code), device_id=OTHER_DEVICE)
+        assert response.json() == {"detail": {"code": "OTP_EXPIRED"}}
+    assert await redis.hget(_live_key("signup"), "fails") == "0"
+    assert await redis.exists(_live_key("signup", OTHER_DEVICE)) == 0
+    assert (await _verify(client, code)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_the_right_code_from_another_device_is_expired(client, sender):
+    code = await _issue(client, sender)
+    response = await _verify(client, code, device_id=OTHER_DEVICE)
+    assert response.json() == {"detail": {"code": "OTP_EXPIRED"}}
+    assert (await _verify(client, code)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_another_devices_request_keeps_the_owners_code(client, sender, redis):
+    first = await _issue(client, sender)
+    await redis.delete(f"otp_cooldown:{PHONE_KEY}")
+    assert (await _request(client, device_id=OTHER_DEVICE)).status_code == 202
+    second = sender.sent[-1][1]
+    assert (await _verify(client, first)).status_code == 200
+    assert (await _verify(client, second, device_id=OTHER_DEVICE)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_no_redis_key_holds_the_raw_phone(client, sender, redis):
+    code = await _issue(client, sender)
+    await _verify(client, _wrong(code))
+    keys = await redis.keys("*")
+    assert _live_key("signup") in keys
+    assert [key for key in keys if PHONE in key] == []
+    assert (await _verify(client, code)).status_code == 200
+    assert [key for key in await redis.keys("*") if PHONE in key] == []
