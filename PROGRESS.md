@@ -2137,3 +2137,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Still open: a try with a valid pass is bounded by the phone lock (10) only; a pass is not tied to the OTP device; an old rotated token can clear device trust again; `SESSION_DAYS=0` is not refused on staging or prod.
 - Unverified: row locking on Postgres, real Redis, real WhatsApp, device, deploy.
 - Next: Vivek approves the push and a PR to `feature/otp-login`.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 pushed, PR #83 opened
+- Changed: with Vivek's yes, pushed `claude/otp-s4` and opened https://github.com/Iamvive/MandiSamiti/pull/83 into `feature/otp-login`.
+- Evidence: before the push, from `backend/`, pytest 403 passed, 1 skipped; one head `0006_six_r_other_serials`; a pattern scan of added lines found no secrets.
+- Unverified: Postgres, real Redis, real WhatsApp, device, deploy, client address behind Docker.
+- Next: Vivek decides on the open review points and the merge.
