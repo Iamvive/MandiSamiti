@@ -1,4 +1,5 @@
 import os
+import re
 import tempfile
 from alembic import command
 from alembic.config import Config
@@ -278,7 +279,7 @@ def test_0005_webhook_dedupe_and_family_backfill_on_postgres():
     if not url:
         import pytest
         pytest.skip("TEST_POSTGRES_URL is unset; the suite runs this migration on SQLite")
-    sync_url = url.replace("+asyncpg", "+psycopg2").replace("+psycopg", "+psycopg2")
+    sync_url = re.sub(r"\+(asyncpg|psycopg)\b", "+psycopg2", url)
     _assert_0005_upgrade_and_downgrade(url, sync_url)
 
 

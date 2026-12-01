@@ -410,6 +410,12 @@
       "description": "OTP slice S4 backend: single-use passes, device trust, refresh reuse revokes the family, mpin/reset, logout everywhere, auth_events, and a 30 day session with OTP_MODE not off",
       "status": "failing",
       "evidence": "2026-12-01 17:43 IST (Claude Code, Sonnet 5.5), local branch claude/otp-s4: backend pytest 401 passed, 1 skipped, one alembic head 0006_six_r_other_serials. SQLite and fakeredis only. Same day, parallel MPIN guess fix: 403 passed, 1 skipped. Failing until Postgres, real Redis, real WhatsApp, device and deploy are verified. Not pushed. 2026-12-01: pushed, open as PR #83 into feature/otp-login after a rerun (403 passed, 1 skipped). Not merged or deployed. Same day: pass bound to the OTP device_id, 407 passed, 1 skipped. Same day: a replay clears trust only when it ends a live session, 409 passed, 1 skipped. Same day: prod and staging refuse SESSION_DAYS=0, 412 passed, 1 skipped. 2026-12-01: PR #83 merged into feature/otp-login (37d99ce). Not deployed."
+    },
+    {
+      "id": "migration-0005-postgres-url",
+      "description": "The Postgres 0005 migration test builds a valid sync URL from TEST_POSTGRES_URL",
+      "status": "passing",
+      "evidence": "2026-12-01 20:27 IST (Claude Code, Sonnet 5.5), branch claude/migration-0005-url from feature/otp-login (79773d6): on Postgres 16, tests/test_migrations.py -k postgres gave 1 failed before the fix and 1 passed after. Full backend run on SQLite: 412 passed, 1 skipped. Local commit, not pushed."
     }
   ]
 }

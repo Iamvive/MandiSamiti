@@ -6,6 +6,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-12-01 | Claude Code (Sonnet 5.5) | Local branch `claude/migration-0005-url`: Postgres 0005 migration test URL fixed, passes on Postgres 16. Backend pytest 412 passed, 1 skipped (SQLite). Not pushed. |
 | 2026-12-01 | Claude Code (Sonnet 5.5) | Merged PR #83 (OTP S4) into `feature/otp-login` (`37d99ce`) on Vivek's yes. Not on `main`, not deployed. |
 | 2026-12-01 | Claude Code (Sonnet 5.5) | PR #83: prod and staging refuse `SESSION_DAYS=0`. Pytest 412 passed, 1 skipped (SQLite). Not merged, not deployed. |
 | 2026-12-01 | Claude Code (Sonnet 5.5) | PR #83: a refresh replay removes device trust only when it ends a live session. Pytest 409 passed, 1 skipped (SQLite). Not merged, not deployed. |
