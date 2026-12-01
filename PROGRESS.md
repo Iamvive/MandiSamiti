@@ -2096,3 +2096,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Read from `main` (`4676137`), not run: `0001_baseline` creates `shop_profiles` without a guard, so `alembic upgrade head` should fail on this database. `stamp 0001_baseline` would skip the missing baseline tables. `deploy_prod.sh` runs no migration and `backend/app` has no `create_all`.
 - Unverified: columns of the 5 existing tables against the baseline, row counts, backups, Postgres upgrade, deploy.
 - Next: do not deploy `main` to production until a migration path for this database is planned and tested on a copy.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): production is unreleased
+- Changed: records only. Vivek: production was never released to end users; the pilot runs on staging.
+- Decision: replaces the "plan a migration path and test it on a copy" next step above. At first release: back up, start from an empty database, run `alembic upgrade head`. Wiping the database needs Vivek's yes.
+- Unverified: row counts in the prod database, staging database columns, deploy.
+- Next: check the staging database (read only) for `six_r_entries.other_serials`.

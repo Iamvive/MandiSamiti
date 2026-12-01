@@ -171,7 +171,7 @@ select column_name from information_schema.columns
 | `0003` or later, no column | Deploy only code that includes `0006`. |
 | `0008_udhaar_fields` | Stamp `0001_baseline` first (`backend/migrations/README.md`). |
 
-**Result, 2026-12-01 (read only):** none of the rows above apply. Production has no `alembic_version` table and no `six_r_entries`; it holds only `cash_transactions`, `deals`, `parties`, `shop_profiles`, `users`. The `other_serials` bug does not affect it, but it needs its own migration path before any deploy (see `PROGRESS.md`).
+**Result, 2026-12-01 (read only):** none of the rows above apply. Production has no `alembic_version` table and no `six_r_entries`; it holds only `cash_transactions`, `deals`, `parties`, `shop_profiles`, `users`. Production was never released to end users (Vivek, 2026-12-01), so at first release it starts from an empty database; no data migration (see `PROGRESS.md`).
 
 ## Unverified
 

@@ -403,7 +403,7 @@
       "id": "prod-db-migration-readiness",
       "description": "The production database can be upgraded to the schema main needs without losing data",
       "status": "failing",
-      "evidence": "2026-12-01 (Claude Code, Sonnet 5.5), read-only check of mandisamiti_prod: no alembic_version table, only cash_transactions, deals, parties, shop_profiles, users; no six_r_entries. From main (4676137), not run: 0001_baseline would fail on existing shop_profiles, stamping it would skip missing tables, and deploy_prod.sh runs no migration. Column comparison, backups and an upgrade on a copy are not done."
+      "evidence": "2026-12-01 (Claude Code, Sonnet 5.5), read-only check of mandisamiti_prod: no alembic_version table, only cash_transactions, deals, parties, shop_profiles, users; no six_r_entries. From main (4676137), not run: 0001_baseline would fail on existing shop_profiles, stamping it would skip missing tables, and deploy_prod.sh runs no migration. Column comparison, backups and an upgrade on a copy are not done. Later the same day Vivek confirmed prod was never released (pilot is on staging), so no data-preserving upgrade is planned: back up and start from an empty database at first release. Failing until that is done."
     }
   ]
 }
