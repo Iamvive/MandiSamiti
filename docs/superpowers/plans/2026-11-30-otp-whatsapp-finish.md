@@ -5,7 +5,7 @@ Status: outline. Expand each slice into task steps before building it. API and d
 ## Where it stands
 | Slice | What | State |
 | --- | --- | --- |
-| S1 | Contract, schemas, migration `0004_auth_otp`, `OTP_MODE` | PR #69, review fixes pushed (`9cacc1e`) |
+| S1 | Contract, schemas, migration `0004_auth_otp`, `OTP_MODE` | Merged as #69, then #76. Dedupe and family backfill are `0005_webhook_dedupe` because `0004` had already landed |
 | S3 | WhatsApp Cloud API sender and signed webhook | On `feature/otp-login` (#66, #70). Never called Meta live |
 | S2 | Code storage, rate limits, pass token, `otp/request` and `otp/verify` | Built on `claude/otp-s2-request-verify`, tests with the fake sender, not pushed |
 | S4 | Pass checks, device trust, refresh reuse, `mpin/reset`, logout everywhere, `auth_events` | Not built |

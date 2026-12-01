@@ -259,6 +259,14 @@ async def test_check_phone_required_with_no_body_is_410(client, monkeypatch):
     retired = await client.post(f"{URL}/check-phone")
     assert retired.status_code == 410
     assert retired.json()["detail"] == {"code": "CHECK_PHONE_RETIRED"}
+    for content, content_type in ((b"not-json", "text/plain"), (b"{", "application/json")):
+        bad = await client.post(
+            f"{URL}/check-phone",
+            content=content,
+            headers={"content-type": content_type},
+        )
+        assert bad.status_code == 410
+        assert bad.json()["detail"] == {"code": "CHECK_PHONE_RETIRED"}
 
 
 @pytest.mark.asyncio

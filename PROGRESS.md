@@ -1920,3 +1920,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: backend pytest 342 passed on Python 3.11; `alembic heads` shows `0004_auth_otp` only. Kotlin not rerun: every file outside `backend/`, `docs/`, `FEATURES.json` and `PROGRESS.md` is identical to `main` (`6c0c8c8`), whose tree matches `7376af4` (875 JVM tests, 0 failures).
 - Unverified: real Redis, real WhatsApp send, device or app, staging. Not deployed.
 - Next: Vivek approves the push. Then review #76 and plan the remaining OTP fixes before S4.
+
+## 2026-12-01 14:42 IST, Claude Code (Sonnet 5.5): `0005_webhook_dedupe` upgrades a database that already has the table (#77)
+- Changed: `0005` creates `whatsapp_webhook_dedupe` and its `created_at` index only when missing. The #76 edit of `0004` made the table on some databases, and `0005` failed there with "table already exists".
+- Evidence: new test failed with that error before the fix. After it, `tests/test_migrations.py` 5 passed, 1 skipped; backend pytest 351 passed, 1 skipped on Python 3.11; one Alembic head `0005_webhook_dedupe`.
+- Unverified: Postgres (`TEST_POSTGRES_URL` unset), any real database, staging. Not merged or deployed.
+- Next: Vivek approves the merge of #77.
