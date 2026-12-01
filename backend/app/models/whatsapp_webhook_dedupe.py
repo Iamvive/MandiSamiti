@@ -15,4 +15,4 @@ class WhatsAppWebhookDedupe(Base):
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     wamid = Column(String, nullable=False)
     status = Column(String(32), nullable=False)
-    created_at = Column(BigInteger, nullable=False, default=lambda: int(time.time() * 1000))
+    created_at = Column(BigInteger, nullable=False, index=True, default=lambda: int(time.time() * 1000))

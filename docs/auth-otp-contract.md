@@ -182,7 +182,7 @@ Existing body, plus optional `signup_pass` and optional `device_id`.
 
 | Mode | Rule |
 | --- | --- |
-| `off` | Pass is ignored. Legacy hash reset stays as it is today. |
+| `off` | Pass is ignored. An existing phone, including a legacy or null hash, is refused. Signup does not change the MPIN. |
 | `optional` | S4 checks `signup_pass` when it is present (purpose `signup`, same phone, single use). A missing pass still creates a new account. An existing phone is refused. |
 | `required` | `signup_pass` and `device_id` are required. Purpose must be `signup`. An existing phone, legacy hash included, is refused. |
 
@@ -230,7 +230,9 @@ Body: `refresh_token`, optional `device_id`.
 
 S1 stores `device_id` and `family_id` on the new row. If the row or the token claim has a `device_id`, the request must send that same `device_id`. Omitting it is 401 `DEVICE_MISMATCH` and does not rotate or unbind the token. A token with no device id may still omit it.
 
-`0004_auth_otp` backfills one family id onto every refresh row that lacks one. `0003_six_r_entries` already owns revision 0003, so this stays on 0004. On rotate, S1 writes that family id onto the revoked row as well as the child, including when the revoked row's `family_id` was null. Reuse of the old jti therefore revokes the live family.
+`0005_webhook_dedupe` backfills one new family id onto every refresh row whose `family_id` is null. `0004_auth_otp` already shipped without that backfill, so a database stamped at 0004 only gets it by upgrading to 0005. On rotate, the server writes the child's family id onto the revoked row when that row's `family_id` was null, so a later reuse of that jti revokes the live child.
+
+S4 note: a refresh that was already rotated before 0005 has a null family on both the revoked parent and the live child. The backfill gives each of those rows its own UUID, so they do not become one family. Reuse of that old parent does not revoke the child. Only a rotation after the stamp code shares one family.
 
 An expired token is `INVALID_REFRESH`. S4 does not mint a replacement. The client calls login.
 
@@ -306,9 +308,9 @@ Migration `0004_auth_otp` revises `0003_six_r_entries`. Downgrade drops the new 
 | Table | Columns |
 | --- | --- |
 | `users` | `phone_verified_at` BigInteger, null. Set when OTP proves the phone. |
-| `refresh_tokens` | `device_id`, `family_id`, `last_used_at`, `revoked_reason`. All null on old rows. |
+| `refresh_tokens` | `device_id`, `family_id`, `last_used_at`, `revoked_reason`. `0004` adds the columns null. `0005` sets a family id on every row that still has a null `family_id`. `device_id`, `last_used_at`, and `revoked_reason` stay null on rows that never set them. |
 | `devices` | `id`, `user_id`, `device_id`, `created_at`, `last_seen_at`, `last_login_at`, `mpin_fail_count` (default 0), `trusted_at`, `otp_required_at`, `revoked_at`, `revoked_reason`, `app_version`. Unique `(user_id, device_id)`. S4 increments `mpin_fail_count` on a wrong MPIN, resets it to 0 on success, and at 5 sets `otp_required_at`. |
-| `whatsapp_webhook_dedupe` | `id`, `wamid`, `status`, `created_at`. Unique `(wamid, status)`. The webhook commits this row before the delivery hook. A conflict skips the hook. Added on `0004_auth_otp` because `0003` is the 6R migration. |
+| `whatsapp_webhook_dedupe` | `id`, `wamid`, `status`, `created_at` (indexed for a later purge). Unique `(wamid, status)`. Created by `0005_webhook_dedupe`, not by editing `0004`. The webhook commits this row before the delivery hook. A conflict skips the hook. |
 | `auth_events` | `id`, `user_id` null, `phone_hash`, `event`, `purpose`, `channel`, `wamid`, `status`, `error_code`, `ip_hash`, `device_id`, `app_version`, `created_at`. |
 
 `revoked_reason` is one of `rotated`, `logout`, `reuse`, `forgot_mpin`, `legacy_reset`, `logout_everywhere`. `forgot_mpin`, `legacy_reset`, and `logout_everywhere` each mean every token for that user. `reuse` means that device's family.

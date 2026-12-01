@@ -1,6 +1,8 @@
 import asyncio
 import logging
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
@@ -50,6 +52,24 @@ if settings.BACKEND_CORS_ORIGINS:
         allow_headers=["*"],
     )
 app.add_middleware(RequestContextMiddleware)
+
+_PHONE_VALIDATION_PATHS = {
+    "/api/v1/auth/check-phone",
+    "/api/v1/auth/signup",
+    "/api/v1/auth/login",
+}
+
+
+@app.exception_handler(RequestValidationError)
+async def phone_validation_is_400(request: Request, exc: RequestValidationError):
+    """Bad phones on the login routes are 400 INVALID_PHONE. Other fields stay 422."""
+    if request.url.path in _PHONE_VALIDATION_PATHS:
+        for err in exc.errors():
+            loc = err.get("loc") or ()
+            if "phone" in loc or "INVALID_PHONE" in str(err.get("msg") or ""):
+                return JSONResponse(status_code=400, content={"detail": "INVALID_PHONE"})
+    return await request_validation_exception_handler(request, exc)
+
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
 # Explicit mounting of billing router at /api/v1/billing

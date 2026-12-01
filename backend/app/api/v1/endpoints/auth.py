@@ -121,11 +121,11 @@ async def check_phone(request: Request, db: AsyncSession = Depends(get_db)):
     try:
         payload = await request.json()
     except Exception:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="INVALID_PHONE")
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="INVALID_PHONE")
     try:
         req = CheckPhoneRequest.model_validate(payload)
     except ValidationError:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="INVALID_PHONE")
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="INVALID_PHONE")
     phone = _clean_phone(req.phone)
     user = await _user_for_phone(db, phone)
     # Any row counts, including a legacy hash, a null hash, and an inactive account.

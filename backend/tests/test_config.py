@@ -103,6 +103,14 @@ def test_dev_allows_empty_whatsapp_sender():
     assert Settings(_env_file=None).WHATSAPP_SENDER == ""
 
 
+def test_compose_files_do_not_set_static_otp():
+    root = Path(__file__).resolve().parents[1]
+    compose_files = list(root.glob("docker-compose*.yml"))
+    assert compose_files
+    for path in compose_files:
+        assert "OTP_STATIC_ENABLED" not in path.read_text(), path.name
+
+
 def test_staging_files_set_app_env_and_do_not_default_sender_to_fake():
     staging_env = Path(".env.staging.example").read_text()
     compose = Path("docker-compose.staging.yml").read_text()

@@ -7,7 +7,6 @@ secret are never logged, and neither is the recipient phone.
 import hashlib
 import hmac
 import logging
-from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -16,7 +15,6 @@ from app.core.whatsapp_sender import kind_for_meta_code
 logger = logging.getLogger(__name__)
 
 KNOWN_STATUSES = frozenset({"sent", "delivered", "read", "failed"})
-DEDUPE_LIMIT = 4096
 
 
 @dataclass(frozen=True)
@@ -46,30 +44,6 @@ class LoggingDeliveryHook:
             update.error_code if update.error_code is not None else "-",
             update.error_kind or "-",
         )
-
-
-class DeliveryDeduper:
-    """First (wamid, status) wins. A later status for the same wamid still records.
-
-    Memory is capped. A restart forgets the set.
-    TODO(S1): persist (wamid, status) before any side effects. This set is process
-    memory only. A hook that sends, writes, or alerts must run only after that
-    row is committed.
-    """
-
-    def __init__(self, max_keys: int = DEDUPE_LIMIT) -> None:
-        self._seen: OrderedDict[tuple[str, str], None] = OrderedDict()
-        self.max_keys = max_keys
-
-    def first_time(self, wamid: str, status: str) -> bool:
-        key = (wamid, status)
-        if key in self._seen:
-            self._seen.move_to_end(key)
-            return False
-        self._seen[key] = None
-        while len(self._seen) > self.max_keys:
-            self._seen.popitem(last=False)
-        return True
 
 
 def _digest_equal(left: bytes, right: bytes) -> bool:
