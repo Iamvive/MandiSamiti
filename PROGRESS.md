@@ -2071,3 +2071,15 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Found, from #78 and on `main`: `other_serials` was added by editing `0003_six_r_entries`. A SQLite database upgraded to `0003` with the earlier file and then to head has no `other_serials` column. A fix needs a new revision; a second head must be avoided between `main` and this branch.
 - Unverified: Postgres, any server database state, 6R sync against such a database, device, deploy.
 - Next: Vivek approves the push to `feature/otp-login`; decide the migration fix.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): `other_serials` migration bug, plan only
+- Changed: added `docs/superpowers/plans/2026-12-01-six-r-other-serials-migration.md`. No product code.
+- Evidence (SQLite, scratch copy of `dab29e7`): `0003` from `52ab941` then upgrade to head left no `other_serials`; a prototype `0006_six_r_other_serials` added it. The planned test gave 1 failed without `0006`, and `test_migrations.py` 6 passed, 1 skipped with it.
+- Unverified: Postgres, server databases (staging history on `docs/6r-staging-sync` implies the column exists), device, deploy.
+- Next: Vivek approves the plan; implement on a branch from `feature/otp-login`.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): migration `0006_six_r_other_serials`
+- Changed: new `backend/migrations/versions/0006_six_r_other_serials.py` adds `six_r_entries.other_serials` when missing; its downgrade keeps the column. One test in `backend/tests/test_migrations.py`. `0001` to `0005` unchanged. Branch `claude/otp-0006-six-r-other-serials` from `feature/otp-login` (`dab29e7`).
+- Evidence: the new test failed before the migration (`no such column: other_serials`, 1 failed, 5 passed, 1 skipped); after it, backend pytest 369 passed, 1 skipped; one Alembic head `0006_six_r_other_serials`.
+- Unverified: Postgres, server databases, device, deploy. `main` has no fix until the OTP branch merges; check production with the plan's read-only query before any deploy.
+- Next: Vivek approves the push, then the merge into `feature/otp-login`.

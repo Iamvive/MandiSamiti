@@ -313,3 +313,37 @@ def test_baseline_udhaar_defaults_on_insert():
     finally:
         if os.path.exists(db_path):
             os.remove(db_path)
+
+
+def test_0006_adds_other_serials_to_a_database_stamped_before_the_0003_edit():
+    """#78 added other_serials by editing 0003, so a database already past 0003 never got it."""
+    from sqlalchemy import text
+
+    row = dict.fromkeys(
+        ("id", "shop_id", "status", "buy_entry_id", "lot_id", "farmer_id", "trade_mandi",
+         "seller_details", "seller_mobile", "district", "crop_name", "crop_code",
+         "variety_code", "variety_name", "grade_code"), "x")
+    row.update(dict.fromkeys(("weight_grams", "rate_paisa_per_quintal", "mandi_fee_paisa", "cess_paisa"), 0))
+
+    with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+        db_path = tmp.name
+    try:
+        cfg = _alembic_config(f"sqlite+aiosqlite:///{db_path}")
+        command.upgrade(cfg, "0005_webhook_dedupe")
+        eng = create_engine(f"sqlite:///{db_path}")
+        with eng.begin() as conn:
+            conn.execute(text("ALTER TABLE six_r_entries DROP COLUMN other_serials"))
+            conn.execute(text(
+                f"INSERT INTO six_r_entries ({', '.join(row)}) VALUES ({', '.join(':' + k for k in row)})"
+            ), row)
+        eng.dispose()
+        command.upgrade(cfg, "head")
+        eng = create_engine(f"sqlite:///{db_path}")
+        with eng.connect() as conn:
+            assert conn.execute(text("SELECT id, other_serials FROM six_r_entries")).all() == [("x", "")]
+        eng.dispose()
+        command.downgrade(cfg, "0005_webhook_dedupe")
+        command.upgrade(cfg, "head")
+    finally:
+        if os.path.exists(db_path):
+            os.remove(db_path)
