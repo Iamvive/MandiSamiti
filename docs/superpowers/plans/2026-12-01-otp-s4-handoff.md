@@ -67,12 +67,12 @@ Done:
 - A pass works only on the device that did the OTP (`backend/app/core/auth_pass.py`).
 - A replay removes device trust only when it ends a live session (`backend/app/core/session_revoke.py`).
 - Vivek decided to leave the valid pass limit as it is: the phone lock (10 in 24 hours) is the only bound.
-- Backend pytest 409 passed, 1 skipped. One head `0006_six_r_other_serials`.
+- Staging and prod refuse `SESSION_DAYS=0` (`backend/app/config.py`). No review point is left.
+- Backend pytest 412 passed, 1 skipped. One head `0006_six_r_other_serials`.
 
-Open, one question at a time:
+Open:
 
-1. `SESSION_DAYS=0` is not refused on staging or prod. This is the last review point. Ask Vivek whether to fix it in PR #83. The check would sit with the other deployed-environment checks in `backend/app/config.py`.
-2. Vivek's yes or no on merging PR #83.
+1. Vivek's yes or no on merging PR #83.
 
 Unverified: Postgres, real Redis, real WhatsApp, device, deploy, client IP behind Docker.
 

@@ -2169,3 +2169,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Changed: Vivek decided to keep the phone lock (10 tries in 24 hours) as the only bound for a try with a valid pass. No code change. Handoff rewritten for the next session.
 - Evidence: decision given in session. Last full run, from `backend/`: pytest 409 passed, 1 skipped.
 - Next: decide on `SESSION_DAYS=0` on staging and prod, then the merge of PR #83.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 refuses SESSION_DAYS=0 on staging and prod
+- Changed: `SESSION_DAYS` joined `DEPLOYED_NONZERO_SETTINGS` in `backend/app/config.py`. Staging and prod now refuse 0 in every `OTP_MODE`; a negative value is refused in all environments. Contract table and handoff updated.
+- Evidence: three new tests in `tests/test_config.py` failed first. From `backend/`, pytest 412 passed, 1 skipped; one head `0006_six_r_other_serials`.
+- Unverified: Postgres, real Redis, real WhatsApp, device, deploy, client IP behind Docker.
+- Next: Vivek decides on merging PR #83.
