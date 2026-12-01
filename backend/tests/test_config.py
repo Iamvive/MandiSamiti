@@ -198,3 +198,31 @@ def test_deployed_env_refuses_otp_mode_until_s4(env, mode):
             AUTH_EVENT_PEPPER=secrets.token_hex(32),
             OTP_PEPPER=secrets.token_hex(32),
         )
+
+
+_OTP_DEPLOY_NAMES = ("OTP_MODE", "AUTH_EVENT_PEPPER", "OTP_PEPPER", "TRUSTED_PROXY_IPS")
+
+
+def test_staging_compose_passes_the_otp_settings():
+    compose = Path("docker-compose.staging.yml").read_text()
+    for line in (
+        "- OTP_MODE=${OTP_MODE:-off}",
+        "- AUTH_EVENT_PEPPER=${AUTH_EVENT_PEPPER:-}",
+        "- OTP_PEPPER=${OTP_PEPPER:-}",
+        "- TRUSTED_PROXY_IPS=${TRUSTED_PROXY_IPS:-127.0.0.1,::1}",
+    ):
+        assert line in compose
+
+
+@pytest.mark.parametrize("filename", [".env.staging.example", ".env.prod.example"])
+def test_env_examples_list_the_otp_settings_with_empty_peppers(filename):
+    lines = Path(filename).read_text().splitlines()
+    for name in _OTP_DEPLOY_NAMES:
+        assert any(line.startswith(f"{name}=") for line in lines), name
+    assert "OTP_MODE=off" in lines
+    assert "AUTH_EVENT_PEPPER=" in lines and "OTP_PEPPER=" in lines
+
+
+def test_prod_example_leaves_static_otp_off():
+    lines = Path(".env.prod.example").read_text().splitlines()
+    assert "OTP_STATIC_ENABLED=false" in lines
