@@ -2005,7 +2005,6 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Unverified: Dark theme on Redmi `d93c743` (`cmd uimode night yes` / `ui_night_mode 2` did not switch MIUI dark mode), Check result in non-dry-run, real 6R filing.
 - Next: Vivek to review findings, approve pushing `docs/6r-staging-sync`, and decide on `needs_6r_ids` sync + `SettingsScreen`/CheckOTP fixes.
 
-
 ## 2026-12-01 20:10 IST, Antigravity (Gemini 4 Hydrogen): Exclude Same-Day Full-Paid Sell Slips from Galla Rokad into Day-End Mohari
 - **Problem**: When a sell parchi created on the current date was paid in full on the same day, its `JAMA_RECEIVED` cash transaction was added to Galla Rokad (`todayCashInPaisa` and `inHandCashDrawerPaisa`), double-counting it alongside Day-End Mohari.
 - **Solution**:
@@ -2022,3 +2021,11 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
     - Confirmed `TraderSlipCashSettlementSheet` displayed `मोहरी आवक (दिन के अंत में हिसाब) (₹):`, `"आज की पूरी चुकता पर्ची मोहरी में गिनी जाएगी, गल्ला रोकड़ में नहीं जुड़ेगी।"`, and `₹2,031 मोहरी आवक दर्ज करें →` (`sell_settle_sheet.png`).
     - Confirmed Galla Rokad remained at `-₹2,005` (`रोकड़: ₹0 • क्रेडिट: ₹12,310`), Jama side displayed `मोहरी बिक्री (असल)` `+₹2,000` with `मोहरी` badge, and the `#2` cash row carried the `मोहरी` badge (`galla_after.png`).
 - **Unverified**: Dark theme on device for the new Jama-side `मोहरी बिक्री (असल)` row and `TraderSlipCashSettlementSheet` Mohari banner.
+
+## 2026-12-01 20:15 IST, Claude Code (Sonnet 5.5): mixed `/sync/push` on Postgres
+- Changed: `sync_push` flushes after parties, deals and lend entries, so parents are inserted before child rows. Autoflush is off and the child models declare no `relationship()`. One commit at the end stays. New `backend/tests/test_sync_push_fk.py`.
+- Evidence (SQLite, foreign keys on): 7 failed and 2 passed before the fix, 9 passed after. Backend pytest 204 passed (195 before).
+- Evidence (PostgreSQL 16, Docker): 8 mixed pushes with autoflush off went from 7 failing to all passing. A temporary copy of the new tests gave 9 passed. Full suite without the new file: 195 passed with foreign key checks off; with checks on, 20 failed, 171 passed, 4 errors, the same list before and after (tests that seed no parent rows).
+- The new test file uses a SQLite `PRAGMA` and does not run against Postgres as written.
+- Not done: the Postgres 0005 migration test URL fix. That test is on `feature/otp-login` and `claude/otp-s4`, not on `main`.
+- Unverified: not pushed, merged or deployed. No app or device check.
