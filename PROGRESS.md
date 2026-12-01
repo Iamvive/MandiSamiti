@@ -1867,10 +1867,27 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
   - `./gradlew :composeApp:assembleStagingDebug` BUILD SUCCESSFUL; `unzip -l .../composeApp-staging-debug.apk | grep emandi/engine.js` verified asset presence.
 - Unverified: Live device fill and captcha check on Redmi `d93c743` (requires Vivek's live login session); real portal submit forbidden by limits; review findings 1 and 2 to be addressed before Task 11.
 
+### 2026-11-30 Claude Code (Sonnet 5.5): review fix on PR #67
+- Done: `normalizePhoneDigits` drops a leading `91` only from a 12-digit number, so `91234567890` stays `9123456789`. Merged `origin/main` (`a24889e`) and resolved `docs/STATUS.md`.
+- Verify: `./gradlew jvmTest` exit 0; `cd backend && PYTHONPATH=. pytest` 191 passed. No device check, not deployed.
+- Next: Vivek decides the merge. Check what production runs before the backend deploy.
+
+## 2026-12-01 12:40 IST, Claude Code (Sonnet 5.5): merged `origin/main` (`addf401`) for PR #67
+
+- Changed: resolved the `PROGRESS.md` conflict, keeping both sides.
+- Evidence: backend pytest 191 passed; `./gradlew jvmTest` exit 0, 860 JVM tests, 0 failures.
+- Unverified: device check, staging, deploy. Pushed as `dffea60` and merged into `main` as `e00bc17` on 2026-12-01.
 
 ## 2026-12-01 12:40 IST, Claude Code (Sonnet 5.5): merged `origin/main` (`addf401`) for PR #71
 
 - Changed: moved the PR parser changes into `core-domain` (`ReceiptLotParser.kt`), kept `LOT_DETAIL_UNAVAILABLE` beside the typealias in `composeApp`, and removed conflict markers that were already committed in `PROGRESS.md` on this branch.
 - Evidence: backend pytest 178 passed; `./gradlew jvmTest :composeApp:compileStagingDebugKotlinAndroid` exit 0, 870 JVM tests, 0 failures.
-- Unverified: device check, staging, deploy. Merge commit is local on `claude/pr71-merge-main`, not pushed.
+- Unverified: device check, staging, deploy. Pushed as `9cb2560`. #71 not merged into `main`.
+- Next: Vivek approves the push to the PR branch, then the merge.
+
+## 2026-12-01 12:55 IST, Claude Code (Sonnet 5.5): merged `origin/main` (`e00bc17`) for PR #71
+
+- Changed: merged `main` after #67 landed; resolved `PROGRESS.md` and `docs/STATUS.md`, keeping both sides; corrected the earlier push status lines.
+- Evidence: backend pytest 191 passed; `./gradlew cleanJvmTest jvmTest :composeApp:compileStagingDebugKotlinAndroid --no-build-cache` exit 0, 875 JVM tests, 0 failures, 0 errors.
+- Unverified: device check, staging, deploy. #71 not merged into `main`.
 - Next: Vivek approves the push to the PR branch, then the merge.

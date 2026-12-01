@@ -59,11 +59,12 @@ import com.appwork.mandisamiti.ui.theme.MandiRedPayable
 import com.appwork.mandisamiti.ui.theme.MandiSurface
 import com.appwork.mandisamiti.ui.theme.MandiSurfaceElevated
 import com.appwork.mandisamiti.ui.theme.MandiTextMuted
+import com.appwork.mandisamiti.support.MandiSupport
 import com.appwork.mandisamiti.ui.theme.MandiTextPrimary
 import com.appwork.mandisamiti.ui.theme.MandiTextSecondary
 
-const val MANDI_SUPPORT_PHONE = "+919368299074"
-const val MANDI_SUPPORT_WHATSAPP = "919368299074"
+const val MANDI_SUPPORT_PHONE = MandiSupport.PHONE_E164
+val MANDI_SUPPORT_WHATSAPP: String = MandiSupport.whatsAppDigits
 const val MANDI_SUPPORT_EMAIL = "appworkd@gmail.com"
 const val DEFAULT_WHATSAPP_UPGRADE_MESSAGE = "Hello MandiSamiti Support, I want to upgrade my shop account."
 const val DEFAULT_WHATSAPP_UPGRADE_MESSAGE_HI = "नमस्ते मंडीसमिति सहायता, मैं अपनी दुकान का खाता अपग्रेड कराना चाहता हूँ।"

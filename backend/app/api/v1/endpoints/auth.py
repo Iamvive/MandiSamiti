@@ -1,5 +1,8 @@
+import hashlib
 import re
+import secrets
 import time
+import unicodedata
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select, update
@@ -22,7 +25,7 @@ from app.config import settings
 
 router = APIRouter()
 
-PHONE_RE = re.compile(r"^[6-9]\d{9}$")
+PHONE_RE = re.compile(r"^[6-9]\d{9}$", re.ASCII)
 MAX_MPIN_FAILS_PER_PHONE = 10
 PHONE_LOCK_S = 86400
 
@@ -32,12 +35,28 @@ def _unauthorized(detail="INVALID_MPIN"):
 
 
 def _clean_phone(raw: str) -> str:
-    phone = raw.strip().replace(" ", "")
+    """NFKC, then every decimal digit to ASCII, then the 10-digit mobile form."""
+    text = unicodedata.normalize("NFKC", raw)
+    chars: list[str] = []
+    for ch in text:
+        if ch.isspace():
+            continue
+        if unicodedata.category(ch) == "Nd":
+            chars.append(str(unicodedata.digit(ch)))
+        else:
+            chars.append(ch)
+    phone = "".join(chars)
     if phone.startswith("+91"):
         phone = phone[3:]
+    elif phone.startswith("91") and len(phone) == 12:
+        phone = phone[2:]
     if not PHONE_RE.match(phone):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="INVALID_PHONE")
     return phone
+
+
+async def _user_for_phone(db: AsyncSession, phone: str) -> User | None:
+    return (await db.execute(select(User).where(User.phone_number == phone))).scalars().first()
 
 
 async def _issue_session(db: AsyncSession, user: User, shop: ShopProfile) -> AuthSession:
@@ -58,51 +77,44 @@ def _is_bcrypt(mpin_hash: str | None) -> bool:
     return bool(mpin_hash) and mpin_hash.startswith("$2")
 
 
-def _legacy_reset_allowed(user: User) -> bool:
-    """Only an active OWNER may re-set a legacy MPIN; staff re-onboarding comes with the roles feature."""
-    return bool(user.is_active) and user.role == "OWNER"
+def _account_exists() -> HTTPException:
+    # Same shape as the other auth codes, and nothing beyond it: no shop, name, or hash.
+    return HTTPException(status.HTTP_409_CONFLICT, detail={"code": "ACCOUNT_EXISTS"})
 
 
-def _account_disabled() -> HTTPException:
-    return _unauthorized({"code": "ACCOUNT_DISABLED"})
+def _legacy_sha256_matches(plain: str, stored: str) -> bool:
+    """Unsalted SHA-256 hex of the PIN, the hash older accounts still have."""
+    if len(stored) != 64:
+        return False
+    try:
+        int(stored, 16)
+    except ValueError:
+        return False
+    digest = hashlib.sha256(plain.encode("utf-8")).hexdigest()
+    return secrets.compare_digest(digest, stored.lower())
 
 
-async def _reset_legacy_user(db: AsyncSession, user: User, req: SignupRequest) -> AuthSession:
-    """Legacy (SHA-256 / missing) hash: set a bcrypt MPIN in place and KEEP the shop_id so server data stays attached."""
-    if not _legacy_reset_allowed(user):
-        raise _account_disabled()
-    user.mpin_hash = await run_in_threadpool(get_password_hash, req.mpin)
-    user.name = req.owner_name
-    shop = None
-    if user.shop_id:
-        shop = (await db.execute(select(ShopProfile).where(ShopProfile.id == user.shop_id))).scalars().first()
-    if shop is None:
-        shop = ShopProfile(id=user.shop_id or str(uuid.uuid4()), phone_number=user.phone_number, shop_name=req.shop_name)
-        db.add(shop)
-        user.shop_id = shop.id
-    shop.shop_name = req.shop_name
-    shop.owner_name = req.owner_name
-    shop.mandi_name = req.mandi_name
-    await db.flush()
-    return await _issue_session(db, user, shop)
+def _pin_matches(plain: str, stored: str | None) -> bool:
+    if not stored:
+        return False
+    if _is_bcrypt(stored):
+        return verify_password(plain, stored)
+    return _legacy_sha256_matches(plain, stored)
 
 
 @router.post("/check-phone", response_model=CheckPhoneResponse)
 async def check_phone(req: CheckPhoneRequest, db: AsyncSession = Depends(get_db)):
     phone = _clean_phone(req.phone)
-    user = (await db.execute(select(User).where(User.phone_number == phone))).scalars().first()
-    is_new = user is None or not _is_bcrypt(user.mpin_hash)
-    return CheckPhoneResponse(is_new_user=is_new)
+    user = await _user_for_phone(db, phone)
+    return CheckPhoneResponse(is_new_user=user is None)
 
 
 @router.post("/signup", response_model=AuthSession)
 async def signup(req: SignupRequest, db: AsyncSession = Depends(get_db)):
     phone = _clean_phone(req.phone)
-    existing = (await db.execute(select(User).where(User.phone_number == phone))).scalars().first()
+    existing = await _user_for_phone(db, phone)
     if existing:
-        if _is_bcrypt(existing.mpin_hash):
-            raise HTTPException(status.HTTP_409_CONFLICT, detail="PHONE_EXISTS")
-        return await _reset_legacy_user(db, existing, req)
+        raise _account_exists()
     shop = ShopProfile(
         id=str(uuid.uuid4()), shop_name=req.shop_name, owner_name=req.owner_name,
         mandi_name=req.mandi_name, phone_number=phone,
@@ -118,7 +130,7 @@ async def signup(req: SignupRequest, db: AsyncSession = Depends(get_db)):
         await db.flush()
     except IntegrityError:
         await db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, detail="PHONE_EXISTS")
+        raise _account_exists()
     return await _issue_session(db, user, shop)
 
 
@@ -132,11 +144,11 @@ async def login(req: LoginRequest, db: AsyncSession = Depends(get_db), redis=Dep
     if current_fails >= MAX_MPIN_FAILS_PER_PHONE:
         raise _unauthorized({"code": "ACCOUNT_LOCKED"})
 
-    user = (await db.execute(select(User).where(User.phone_number == phone))).scalars().first()
+    user = await _user_for_phone(db, phone)
     if not user or not user.is_active or not user.mpin_hash:
         raise _unauthorized({"code": "MPIN_INVALID", "attempts_left": max(0, MAX_MPIN_FAILS_PER_PHONE - current_fails)})
 
-    is_valid = await run_in_threadpool(verify_password, req.mpin, user.mpin_hash)
+    is_valid = await run_in_threadpool(_pin_matches, req.mpin, user.mpin_hash)
     if not is_valid:
         user_fails = await redis.incr(fail_key)
         await redis.expire(fail_key, PHONE_LOCK_S, nx=True)

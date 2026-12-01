@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Security
@@ -59,6 +60,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -83,8 +86,15 @@ import com.appwork.mandisamiti.ui.theme.MandiPrimaryAction
 import com.appwork.mandisamiti.ui.theme.MandiPrimaryActionText
 import com.appwork.mandisamiti.ui.theme.MandiSurface
 import com.appwork.mandisamiti.ui.theme.MandiSurfaceElevated
+import com.appwork.mandisamiti.generated.resources.Res
+import com.appwork.mandisamiti.generated.resources.auth_account_exists_call
+import com.appwork.mandisamiti.generated.resources.auth_account_exists_login
+import com.appwork.mandisamiti.generated.resources.auth_account_exists_message
+import com.appwork.mandisamiti.generated.resources.auth_account_exists_whatsapp
+import com.appwork.mandisamiti.support.MandiSupport
 import com.appwork.mandisamiti.ui.theme.MandiTextPrimary
 import com.appwork.mandisamiti.ui.theme.MandiTextSecondary
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun RegisterScreen(
@@ -214,7 +224,9 @@ fun RegisterScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                if (uiState.generalErrorMessage != null && uiState.step != AuthStep.ENTER_MPIN) {
+                if (uiState.accountAlreadyRegistered) {
+                    AccountExistsCard(onLogin = viewModel::goToExistingLogin)
+                } else if (uiState.generalErrorMessage != null && uiState.step != AuthStep.ENTER_MPIN) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp),
@@ -291,6 +303,60 @@ private fun AuthCard(content: @Composable () -> Unit) {
 }
 
 @Composable
+private fun AccountExistsCard(onLogin: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    Card(
+        modifier = Modifier.fillMaxWidth().testTag("account-exists-card"),
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = MandiRedLight),
+        border = CardDefaults.outlinedCardBorder().copy(
+            brush = androidx.compose.ui.graphics.SolidColor(MandiRedBorder)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = stringResource(Res.string.auth_account_exists_message),
+                color = MandiRedText,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.testTag("account-exists-message")
+            )
+            AuthActionButton(
+                text = stringResource(Res.string.auth_account_exists_login),
+                enabled = true,
+                isLoading = false,
+                onClick = onLogin,
+                leadingIcon = Icons.Default.Lock,
+                modifier = Modifier.testTag("account-exists-login")
+            )
+            AuthActionButton(
+                text = stringResource(Res.string.auth_account_exists_whatsapp),
+                enabled = true,
+                isLoading = false,
+                onClick = { uriHandler.openUri(MandiSupport.whatsAppUri()) },
+                leadingIcon = Icons.AutoMirrored.Filled.Chat,
+                containerColor = MandiSurfaceElevated,
+                contentColor = MandiTextPrimary,
+                modifier = Modifier.testTag("account-exists-whatsapp")
+            )
+            AuthActionButton(
+                text = stringResource(Res.string.auth_account_exists_call),
+                enabled = true,
+                isLoading = false,
+                onClick = { uriHandler.openUri(MandiSupport.callUri()) },
+                leadingIcon = Icons.Default.Phone,
+                containerColor = MandiSurfaceElevated,
+                contentColor = MandiTextPrimary,
+                modifier = Modifier.testTag("account-exists-call")
+            )
+        }
+    }
+}
+
+@Composable
 private fun AuthActionButton(
     text: String,
     enabled: Boolean,
@@ -299,7 +365,8 @@ private fun AuthActionButton(
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
     containerColor: Color = MandiPrimaryAction,
-    contentColor: Color = MandiPrimaryActionText
+    contentColor: Color = MandiPrimaryActionText,
+    modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
     val active = enabled && !isLoading
@@ -310,7 +377,7 @@ private fun AuthActionButton(
             onClick()
         },
         enabled = active,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(50.dp),
         shape = RoundedCornerShape(10.dp),
