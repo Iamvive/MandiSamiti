@@ -2243,3 +2243,11 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: `gh pr view 87` reports `MERGED`. `git diff ag/otp-app origin/feature/otp-login` is empty, so the base has the same files as the tested `a9f848e`.
 - Not run: no tests or build after the merge. Nothing deployed.
 - Next: OTP app screens plan, Task 0 step 2 onward.
+
+## 2026-12-01 23:30 IST, Claude Code (Sonnet 5.5): OTP app screens plan, Tasks 0 and 0A
+- Vivek asked Claude Code, not Antigravity, to build this plan.
+- Changed: unsynced 6R rows now count as pending and block a shop switch; a shop profile edit no longer clears the server mark; sign-in restores that mark from the real session; signing in again keeps local profile edits and shop settings. `LOCAL_OFFLINE_TOKEN` replaces two string literals.
+- Evidence: baseline at `42f0183` 890 JVM and 155 debug unit tests, 0 failures. The 3 new `AuthRepositoryTest` tests failed before the fix. After it `./gradlew jvmTest testDebugUnitTest :composeApp:assembleStagingDebug` succeeded: 893 JVM and 155 debug unit tests, 0 failures.
+- Flaky: `DayClosingSheetTest.shortGapOfTenRupeesOpensReasonPicker` failed once in the first full run (`NoSuchElementException`), then passed 3 times alone and in the second full run.
+- Unverified: no device check. Not pushed.
+- Next: Task 1.

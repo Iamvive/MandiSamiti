@@ -3,6 +3,7 @@ package com.appwork.mandisamiti.data.auth
 import com.appwork.mandisamiti.data.repository.OfflineFirstCashTransactionRepository
 import com.appwork.mandisamiti.data.repository.OfflineFirstPartyRepository
 import com.appwork.mandisamiti.data.repository.OfflineFirstShopProfileRepository
+import com.appwork.mandisamiti.data.repository.OfflineFirstSixRRepository
 import com.appwork.mandisamiti.database.AppDatabase
 import com.appwork.mandisamiti.database.createTestDatabase
 import com.appwork.mandisamiti.domain.model.CashTransaction
@@ -10,6 +11,8 @@ import com.appwork.mandisamiti.domain.model.Party
 import com.appwork.mandisamiti.domain.model.PartyType
 import com.appwork.mandisamiti.domain.model.ShopProfile
 import com.appwork.mandisamiti.domain.model.TransactionType
+import com.appwork.mandisamiti.domain.sixr.Form6Draft
+import kotlinx.datetime.LocalDate
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -62,6 +65,53 @@ class AuthRepositoryTest {
         parties.saveParty(
             Party(id = "p1", shopId = id, name = "R", village = "V", partyType = PartyType.FARMER, createdAt = 1L, updatedAt = 1L)
         )
+    }
+
+    @Test
+    fun editedProfileOfTheSignedInShop_stillBlocksAShopSwitch() = runTest {
+        val f = fixture("shop-2")
+        // An older app version saved the profile with sync_status = 0 after an edit.
+        f.seedShopWithPendingCash("shop-1", profileSyncStatus = 0L, scope = this)
+        f.store.save(Session("shop-1", "a", "r"))
+
+        assertEquals(AuthError.UnsyncedOtherShop, f.repo.login("pass", "1234").exceptionOrNull())
+        assertEquals(1, f.db.appDatabaseQueries.getPendingSyncTransactions().executeAsList().size)
+    }
+
+    @Test
+    fun unsyncedSixR_countsAsPending_andBlocksAShopSwitch() = runTest {
+        val f = fixture("shop-2")
+        f.shops.saveShopProfile(
+            ShopProfile(id = "shop-1", shopName = "Other", ownerName = "O", mandiName = "M", phoneNumber = "9", pinHash = "", createdAt = 1L, updatedAt = 1L, syncStatus = 1)
+        )
+        OfflineFirstSixRRepository(f.db).saveDraft(
+            "shop-1",
+            Form6Draft("buy-1", "lot-1", "farmer-1", "", LocalDate(2026, 11, 30), "", "", "", "", "", "", "", "", 1L, 1L),
+        )
+
+        assertEquals(1L, f.db.appDatabaseQueries.getPendingSyncCount().executeAsOne())
+        assertEquals(1L, f.db.appDatabaseQueries.getPendingEntryCount().executeAsOne())
+        assertEquals(AuthError.UnsyncedOtherShop, f.repo.login("pass", "1234").exceptionOrNull())
+    }
+
+    @Test
+    fun reLogin_keepsLocalProfileEditsAndSettings() = runTest {
+        val f = fixture("shop-1")
+        f.shops.saveShopProfile(
+            ShopProfile(id = "shop-1", shopName = "मेरा नाम", ownerName = "O", mandiName = "M", shopNumber = "12", phoneNumber = "9837000000", pinHash = "",
+                defaultMonthlyInterestRate = 3.0, isSoundEnabled = false, createdAt = 5L, updatedAt = 5L, syncStatus = 1, address = "ब्लॉक बी")
+        )
+
+        assertTrue(f.repo.login("9837000000", "1234").isSuccess)
+
+        val p = f.db.appDatabaseQueries.getShopProfile().executeAsOne()
+        assertEquals("मेरा नाम", p.shop_name)
+        assertEquals("12", p.shop_number)
+        assertEquals(3.0, p.default_monthly_interest_rate)
+        assertEquals(0L, p.is_sound_enabled)
+        assertEquals("ब्लॉक बी", p.address)
+        assertEquals(5L, p.created_at)
+        assertEquals(1L, p.sync_status)
     }
 
     @Test

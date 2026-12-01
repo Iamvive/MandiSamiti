@@ -2,6 +2,9 @@ package com.appwork.mandisamiti.data.auth
 
 data class Session(val shopId: String, val accessToken: String, val refreshToken: String)
 
+/** Placeholder session for a shop that never signed in to a server. It is never locked. */
+const val LOCAL_OFFLINE_TOKEN = "local_offline"
+
 interface SessionStore {
     fun current(): Session?
     fun save(session: Session)

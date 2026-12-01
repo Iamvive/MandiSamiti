@@ -42,8 +42,8 @@ refused session on a signed-in phone         ──► locked ENTER_MPIN, entrie
 
 ### Task 0: Base and baseline
 
-- [ ] **Step 1: Confirm PR #87 is merged.** Run `gh pr view 87 --json state`. Expected `MERGED`. If it is `OPEN`, **STOP** and ask Vivek to merge it (merge commit, not squash).
-- [ ] **Step 2: Update the branch.**
+- [x] **Step 1: Confirm PR #87 is merged.** Run `gh pr view 87 --json state`. Expected `MERGED`. If it is `OPEN`, **STOP** and ask Vivek to merge it (merge commit, not squash).
+- [x] **Step 2: Update the branch.**
 
 ```bash
 cd /Users/appworx/Desktop/ms-otp-app-wt
@@ -51,14 +51,14 @@ git fetch origin
 git merge --ff-only origin/feature/otp-login || git merge origin/feature/otp-login
 ```
 
-- [ ] **Step 3: Give the worktree its SDK path** (gitignored, do not copy other keys):
+- [x] **Step 3: Give the worktree its SDK path** (gitignored, do not copy other keys):
 
 ```bash
 grep '^sdk.dir=' /Users/appworx/Desktop/Vivek-K/projects/MandiSamiti/local.properties > local.properties
 ```
 
-- [ ] **Step 4: Baseline.** Run `./gradlew jvmTest testDebugUnitTest`. Expected `BUILD SUCCESSFUL`, 890 JVM tests, 0 failures.
-- [ ] **Step 5: Commit this plan.**
+- [x] **Step 4: Baseline.** Run `./gradlew jvmTest testDebugUnitTest`. Expected `BUILD SUCCESSFUL`, 890 JVM tests, 0 failures.
+- [x] **Step 5: Commit this plan.**
 
 ```bash
 git add docs/superpowers/plans/2026-12-01-otp-app-screens.md
@@ -77,7 +77,7 @@ These three faults are in the app today (Fix 2, Fix 3, Fix 7). Finish and commit
 - Modify: `composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/settings/SettingsScreen.kt`, `composeApp/src/androidMain/.../MainActivity.kt`
 - Modify tests: `AuthRepositoryTest.kt`, `SettingsShopProfileEditTest.kt`
 
-- [ ] **Step 1: Failing tests.** Add to `AuthRepositoryTest`:
+- [x] **Step 1: Failing tests.** Add to `AuthRepositoryTest`:
 
 ```kotlin
     @Test
@@ -130,8 +130,8 @@ These three faults are in the app today (Fix 2, Fix 3, Fix 7). Finish and commit
 
 Imports: `OfflineFirstSixRRepository`, `com.appwork.mandisamiti.domain.sixr.Form6Draft`, `kotlinx.datetime.LocalDate`.
 
-- [ ] **Step 2: Run** `./gradlew :core-data:jvmTest`. Expected: the three new tests fail.
-- [ ] **Step 3 (Fix 3): count 6R rows.** In `AppDatabase.sq` add one line to each of these four queries:
+- [x] **Step 2: Run** `./gradlew :core-data:jvmTest`. Expected: the three new tests fail.
+- [x] **Step 3 (Fix 3): count 6R rows.** In `AppDatabase.sq` add one line to each of these four queries:
 
 | Query | Add |
 | --- | --- |
@@ -142,7 +142,7 @@ Imports: `OfflineFirstSixRRepository`, `com.appwork.mandisamiti.domain.sixr.Form
 
 Put each line first in its query: right after `SELECT (`, or after `SELECT COUNT(*) FROM (` for `getPendingEntryCount`. These are query changes only, so no `.sqm` migration.
 
-- [ ] **Step 4 (Fix 2): a profile edit must not unmark a server shop.**
+- [x] **Step 4 (Fix 2): a profile edit must not unmark a server shop.**
 
 In `SettingsScreen.kt` delete the line `syncStatus = 0` from the `currentProfile.copy(...)` call. Nothing pushes the shop profile, so that flag only means "this shop came from the server".
 
@@ -171,7 +171,7 @@ const val LOCAL_OFFLINE_TOKEN = "local_offline"
 
 In `SettingsShopProfileEditTest` remove `syncStatus = 0` from the edited copy and assert that `syncStatus` stays `1`.
 
-- [ ] **Step 5 (Fix 7): re-login keeps the local profile.** Replace `adopt` in `AuthRepository.kt` (imports `kotlinx.coroutines.NonCancellable`, `kotlinx.coroutines.flow.first`):
+- [x] **Step 5 (Fix 7): re-login keeps the local profile.** Replace `adopt` in `AuthRepository.kt` (imports `kotlinx.coroutines.NonCancellable`, `kotlinx.coroutines.flow.first`):
 
 ```kotlin
     // NonCancellable: a wipe without the profile and session that follow it leaves the phone half switched.
@@ -226,8 +226,8 @@ In `SettingsShopProfileEditTest` remove `syncStatus = 0` from the edited copy an
     }
 ```
 
-- [ ] **Step 6: Run** `./gradlew jvmTest testDebugUnitTest :composeApp:assembleStagingDebug`. Expected `BUILD SUCCESSFUL`.
-- [ ] **Step 7: Commit** `fix(auth): keep unsynced entries and shop settings across sign-ins`.
+- [x] **Step 6: Run** `./gradlew jvmTest testDebugUnitTest :composeApp:assembleStagingDebug`. Expected `BUILD SUCCESSFUL`.
+- [x] **Step 7: Commit** `fix(auth): keep unsynced entries and shop settings across sign-ins`.
 
 ---
 

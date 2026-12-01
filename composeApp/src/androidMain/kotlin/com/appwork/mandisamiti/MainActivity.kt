@@ -33,7 +33,7 @@ class MainActivity : ComponentActivity() {
         if (sessionStore.current() == null) {
             val existingShop = database.appDatabaseQueries.getShopProfile().executeAsOneOrNull()
             if (existingShop != null) {
-                sessionStore.save(com.appwork.mandisamiti.data.auth.Session(existingShop.id, "local_offline", "local_offline"))
+                sessionStore.save(com.appwork.mandisamiti.data.auth.Session(existingShop.id, com.appwork.mandisamiti.data.auth.LOCAL_OFFLINE_TOKEN, com.appwork.mandisamiti.data.auth.LOCAL_OFFLINE_TOKEN))
             }
         }
         val authApi = AuthApi(mandiHttpClient(), apiBaseUrl)

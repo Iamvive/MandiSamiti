@@ -48,8 +48,7 @@ class SettingsShopProfileEditTest {
             address = "दुकान नं. 12, ब्लॉक बी, मंडी प्रांगण",
             gstin = "09AAAAA0000A1Z5",
             licenceNo = "MANDI-LIC-2026-42",
-            updatedAt = 2000L,
-            syncStatus = 0
+            updatedAt = 2000L
         )
         repo.saveShopProfile(updated)
 
@@ -61,7 +60,7 @@ class SettingsShopProfileEditTest {
         assertEquals("दुकान नं. 12, ब्लॉक बी, मंडी प्रांगण", loadedUpdated?.address)
         assertEquals("09AAAAA0000A1Z5", loadedUpdated?.gstin)
         assertEquals("MANDI-LIC-2026-42", loadedUpdated?.licenceNo)
-        assertEquals(0, loadedUpdated?.syncStatus, "Sync status must be reset to 0 for local edits")
+        assertEquals(1, loadedUpdated?.syncStatus, "A local edit keeps the server mark")
     }
 
     @Test

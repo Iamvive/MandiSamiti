@@ -26,6 +26,11 @@ class LocalDataWiper(private val database: AppDatabase) {
         }
     }
 
+    /** Restores the server mark that older profile edits cleared. */
+    fun markServerShop(shopId: String) {
+        database.appDatabaseQueries.markServerShop(shopId)
+    }
+
     /** True if any profile or any party/deal/cash/etc. row belongs to a shop other than [shopId]. */
     fun hasDataOutsideShop(shopId: String): Boolean =
         database.appDatabaseQueries.countForeignRows(shopId).executeAsOne() > 0

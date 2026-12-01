@@ -216,8 +216,7 @@ fun SettingsScreen(
                                 address = editAddress.trim().ifBlank { null },
                                 gstin = editGstin.trim().uppercase().ifBlank { null },
                                 licenceNo = editLicenceNo.trim().ifBlank { null },
-                                updatedAt = kotlinx.datetime.Clock.System.now().toEpochMilliseconds(),
-                                syncStatus = 0
+                                updatedAt = kotlinx.datetime.Clock.System.now().toEpochMilliseconds()
                             )
                             onSaveShopProfile(updated)
                             showEditShopProfileDialog = false
