@@ -13,7 +13,11 @@ _REUSE_REASONS = ("rotated", "reuse")
 
 
 async def revoke_family_on_reuse(db: AsyncSession, jti: str, ip: str | None) -> bool:
-    """False when this jti was not rotated away. Otherwise revoke its family and commit."""
+    """False when this jti was not rotated away. Otherwise revoke its family and commit.
+
+    Device trust goes only when the replay ends a live session, so replaying an old token
+    again cannot remove trust earned by a later OTP. Every replay writes an event.
+    """
     row = (await db.execute(
         select(RefreshToken)
         .where(RefreshToken.jti == jti)
@@ -23,13 +27,18 @@ async def revoke_family_on_reuse(db: AsyncSession, jti: str, ip: str | None) -> 
         return False
     now = int(time.time() * 1000)
     user = await db.get(User, row.user_id)
+    ended = 0
     if row.family_id:
-        await db.execute(
+        ended = (await db.execute(
             update(RefreshToken)
-            .where(RefreshToken.family_id == row.family_id, RefreshToken.revoked_at.is_(None))
+            .where(
+                RefreshToken.family_id == row.family_id,
+                RefreshToken.revoked_at.is_(None),
+                RefreshToken.expires_at > now,
+            )
             .values(revoked_at=now, revoked_reason="reuse")
-        )
-    if row.device_id:
+        )).rowcount
+    if ended and row.device_id:
         await db.execute(
             update(Device)
             .where(Device.user_id == row.user_id, Device.device_id == row.device_id)

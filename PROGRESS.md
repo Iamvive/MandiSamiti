@@ -2156,3 +2156,11 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Still open: a try with a valid pass is bounded by the phone lock (10) only; an old rotated token can clear device trust again; `SESSION_DAYS=0` is not refused on staging or prod.
 - Unverified: Postgres, real Redis, real WhatsApp, device, deploy.
 - Next: Vivek decides on the remaining review points and the merge.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 repeat replay keeps new trust
+- Changed: with Vivek's yes, a refresh replay clears device trust only when it revokes a live, unexpired token in that family. It still answers 401 `REFRESH_REUSE` and writes `refresh_reuse` every time. Contract updated.
+- Evidence: two new tests failed first. From `backend/`, pytest 409 passed, 1 skipped; one head `0006_six_r_other_serials`.
+- Effect: a replay after the family's session has ended (logout or expiry) leaves trust in place.
+- Still open: a try with a valid pass is bounded by the phone lock (10) only; `SESSION_DAYS=0` is not refused on staging or prod.
+- Unverified: Postgres, real Redis, real WhatsApp, device, deploy.
+- Next: Vivek decides on the remaining review points and the merge.

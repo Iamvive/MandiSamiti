@@ -517,3 +517,32 @@ async def test_optional_mode_pass_needs_the_device_id(client, sender, monkeypatc
     token = await _verified_pass(client, sender)
     response = await client.post(f"{URL}/signup", json=_signup_body(signup_pass=token))
     assert _code(response) == (401, "PASS_INVALID")
+
+
+@pytest.mark.asyncio
+async def test_later_replay_does_not_remove_new_trust(client, redis, db_sessionmaker):
+    first = (await _signup(client, redis))["refresh_token"]
+    assert (await _refresh(client, first)).status_code == 200
+    assert _code(await _refresh(client, first)) == (401, "REFRESH_REUSE")
+    token = await _pass(redis, "new_device")
+    fresh = (await _login(client, login_pass=token)).json()["refresh_token"]
+
+    assert _code(await _refresh(client, first)) == (401, "REFRESH_REUSE")
+    device = await _device(db_sessionmaker)
+    assert device.trusted_at and device.otp_required_at is None
+    assert (await _refresh(client, fresh)).status_code == 200
+    assert (await _login(client)).status_code == 200
+    assert (await _event_names(db_sessionmaker)).count("refresh_reuse") == 2
+
+
+@pytest.mark.asyncio
+async def test_replay_with_only_an_expired_session_keeps_trust(client, redis, db_sessionmaker):
+    first = (await _signup(client, redis))["refresh_token"]
+    assert (await _refresh(client, first)).status_code == 200
+    async with db_sessionmaker() as session:
+        await session.execute(
+            update(RefreshToken).where(RefreshToken.revoked_at.is_(None)).values(expires_at=1)
+        )
+        await session.commit()
+    assert _code(await _refresh(client, first)) == (401, "REFRESH_REUSE")
+    assert (await _device(db_sessionmaker)).trusted_at

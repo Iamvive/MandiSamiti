@@ -39,13 +39,13 @@ sequenceDiagram
     API->>API: revoke that device's token family
     API->>API: auth_event refresh_reuse
     API-->>Device: 401 REFRESH_REUSE
-    Note over Device: Next login on this device is OTP plus MPIN
+    Note over Device: If a live session ended, next login on this device is OTP plus MPIN
 ```
 
 ## Decisions applied
 
 - OTP is required for signup, a new device (OTP and MPIN), forgot-MPIN, and a legacy-PIN reset. A known device sends MPIN only, while its trust window is open.
-- With `OTP_MODE` not `off`, a session ends 30 days after sign-in (`SESSION_DAYS`), and rotation keeps that end. `off` keeps 90 days. The refresh JWT still expires after 90 days. Refresh tokens rotate on use and are bound to a device id. Reuse revokes that device's family and clears trust on that device. Forgot-MPIN, legacy reset, and logout-everywhere each revoke every refresh token for the user and clear `trusted_at` on every device.
+- With `OTP_MODE` not `off`, a session ends 30 days after sign-in (`SESSION_DAYS`), and rotation keeps that end. `off` keeps 90 days. The refresh JWT still expires after 90 days. Refresh tokens rotate on use and are bound to a device id. Reuse revokes that device's family. It clears trust on that device only when it ends a live session. Forgot-MPIN, legacy reset, and logout-everywhere each revoke every refresh token for the user and clear `trusted_at` on every device.
 - An expired refresh is not replaced. The client calls login and passes a fresh MPIN. The server does not mint a refresh on its own.
 - Access, refresh, and pass tokens carry `kid` in the JWT header and in the payload. Key rotation itself is slice S0. S1 still verifies with the single `SECRET_KEY`.
 - `auth_events` stores phone and IP as HMAC-SHA256 with `AUTH_EVENT_PEPPER`. Retention is 180 days. The purge job is a later slice. The table never stores an OTP or an MPIN.
@@ -98,7 +98,7 @@ Anything else is OTP plus MPIN when `OTP_MODE=required`.
 | 30 days since `trusted_at` | Trust has ended. S4 clears `trusted_at` when it enforces this. The next login is OTP plus MPIN in `required`. |
 | A pass is used on this device | Also clear `revoked_at` and `revoked_reason`. |
 | Refresh token expires | Return `INVALID_REFRESH`. Do not mint a new refresh. The client calls `POST /login` and passes a fresh MPIN. OTP is required only when the device is no longer known. |
-| Refresh-token reuse | Revoke that device's family (`revoked_reason` `reuse`). Clear `trusted_at` on that device and set `otp_required_at`. Write `auth_event` `refresh_reuse`. |
+| Refresh-token reuse | Revoke that device's family (`revoked_reason` `reuse`). If that ended a live token, clear `trusted_at` on that device and set `otp_required_at`. Always write `auth_event` `refresh_reuse`. |
 | Forgot-MPIN | Revoke every refresh token for the user (`revoked_reason` `forgot_mpin`). Clear `trusted_at` on every device. Then issue a new session for the device that finished the reset, and set `trusted_at` and `last_login_at` on that device only. |
 | Legacy reset | Same as forgot-MPIN, with `revoked_reason` `legacy_reset`. Every existing refresh token is revoked. `trusted_at` is cleared on every device, then set again only on the device that completed the reset. |
 | Logout everywhere | Revoke every refresh token (`revoked_reason` `logout_everywhere`). Clear `trusted_at` on every device. No new session. |
@@ -245,14 +245,14 @@ An expired token is `INVALID_REFRESH`. S4 does not mint a replacement. The clien
 
 With `OTP_MODE` not `off`, the refresh row's `expires_at` is at most `SESSION_DAYS` (30) after sign-in, and a rotation keeps the parent's end. A token issued under `off` gets at most 30 days from its first rotation after the switch.
 
-S4, when the presented jti is already revoked with reason `rotated` or `reuse`: revoke every live token in that `family_id`, clear `trusted_at` on that device, set `otp_required_at`, write `auth_event` `refresh_reuse`, and return 401 `REFRESH_REUSE`. A token revoked with `logout`, `forgot_mpin`, `legacy_reset`, or `logout_everywhere` stays 401 `INVALID_REFRESH`. A double-submitted refresh can look like reuse. The app should send one refresh at a time.
+S4, when the presented jti is already revoked with reason `rotated` or `reuse`: revoke every live token in that `family_id`, write `auth_event` `refresh_reuse`, and return 401 `REFRESH_REUSE`. If at least one live, unexpired token was revoked, also clear `trusted_at` on that device and set `otp_required_at`. A later replay of the same family changes nothing on the device, so trust from a new OTP stays. A token revoked with `logout`, `forgot_mpin`, `legacy_reset`, or `logout_everywhere` stays 401 `INVALID_REFRESH`. A double-submitted refresh can look like reuse. The app should send one refresh at a time.
 
 | HTTP | code | When |
 | --- | --- | --- |
 | 400 | `DEVICE_ID_REQUIRED` | Mode `required` and `device_id` is missing. S4. |
 | 401 | `INVALID_REFRESH` | Bad, expired, or logged-out token. `off` returns a string detail. Otherwise `{"detail": {"code": "INVALID_REFRESH"}}` for the cases that are not reuse. |
 | 401 | `DEVICE_MISMATCH` | `{"detail": {"code": "DEVICE_MISMATCH"}}`. S1 implements this. |
-| 401 | `REFRESH_REUSE` | Family revoked. Next login on that device is OTP plus MPIN. S4. |
+| 401 | `REFRESH_REUSE` | Family revoked. If that ended a live session, the next login on that device is OTP plus MPIN. S4. |
 
 ### POST `/mpin/reset`
 
