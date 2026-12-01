@@ -245,6 +245,8 @@ async def test_legacy_disabled_or_non_owner_signup_refuses_without_changing_acco
     "９８７６５１２３４５",
     "९८७६५१२३४५",
     "+91 ९८７६５ १２３４５",
+    "٩٨٧٦٥١٢٣٤٥",
+    "+91 ٩٨٧٦٥ ١٢٣٤٥",
 ])
 @pytest.mark.asyncio
 async def test_signup_same_number_other_forms_is_409_and_hash_unchanged(client, db_sessionmaker, raw):
@@ -305,3 +307,35 @@ async def test_legacy_sha256_login_locks_after_too_many_wrong_pins(client, db_se
     locked = await login(client, "4826")
     assert locked.status_code == 401 and locked.json()["detail"] == {"code": "ACCOUNT_LOCKED"}
     assert await _stored_account(db_sessionmaker) == before
+
+
+@pytest.mark.asyncio
+async def test_lockout_counter_is_shared_across_phone_forms(client):
+    await signup(client)
+    forms = [
+        "+91 98765 12345",
+        "98765 12345",
+        "９８７６５１２３４５",
+        "९८७६५१२३४５",
+        "٩٨٧٦٥١٢٣٤٥",
+        "+91 ٩٨٧٦٥ ١٢٣٤٥",
+        "91 9876512345",
+        "+919876512345",
+        "9876512345",
+        "９８７６５ １２３４５",
+    ]
+    for n, raw in enumerate(forms, start=1):
+        r = await client.post(f"{URL}/login", json={"phone": raw, "mpin": "0000"})
+        assert r.status_code == 401, r.text
+        if n < 10:
+            assert r.json()["detail"] == {"code": "MPIN_INVALID", "attempts_left": 10 - n}
+        else:
+            assert r.json()["detail"] == {"code": "ACCOUNT_LOCKED"}
+    still = await client.post(f"{URL}/login", json={"phone": "+91 98765 12345", "mpin": "4826"})
+    assert still.status_code == 401 and still.json()["detail"] == {"code": "ACCOUNT_LOCKED"}
+    from app.main import app
+    from app.core.redis_client import get_redis
+    redis = app.dependency_overrides[get_redis]()
+    assert await redis.get("mpin_fail:9876512345") == "10"
+    keys = await redis.keys("mpin_fail:*")
+    assert keys == ["mpin_fail:9876512345"]
