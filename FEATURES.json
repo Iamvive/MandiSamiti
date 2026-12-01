@@ -398,6 +398,12 @@
       "description": "The prod deploy sync skips virtualenvs and env files and exits cleanly, and a test fails if an exclude flag is glued to the next one",
       "status": "failing",
       "evidence": "2026-12-01 (Claude Code, Sonnet 5.5), branch claude/fix-deploy-prod-excludes: the tightened test failed on deploy_prod.sh before the fix; after it, backend pytest 195 passed. The script's rsync flags run between dummy folders (openrsync): exit 0, venv skipped, destination-only file deleted. Env-file exclusion checked by the argument test only. Failing until a dry run against the server is reviewed."
+    },
+    {
+      "id": "prod-db-migration-readiness",
+      "description": "The production database can be upgraded to the schema main needs without losing data",
+      "status": "failing",
+      "evidence": "2026-12-01 (Claude Code, Sonnet 5.5), read-only check of mandisamiti_prod: no alembic_version table, only cash_transactions, deals, parties, shop_profiles, users; no six_r_entries. From main (4676137), not run: 0001_baseline would fail on existing shop_profiles, stamping it would skip missing tables, and deploy_prod.sh runs no migration. Column comparison, backups and an upgrade on a copy are not done."
     }
   ]
 }

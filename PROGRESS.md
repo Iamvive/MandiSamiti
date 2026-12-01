@@ -2089,3 +2089,10 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: on `deb9180`, backend pytest 369 passed, 1 skipped (SQLite); one Alembic head `0006_six_r_other_serials`. GitHub showed no checks on the PR.
 - Unverified: Postgres, server databases, device, deploy. Not on `main`.
 - Next: before any deploy of `main`, run the read-only production query in `docs/superpowers/plans/2026-12-01-six-r-other-serials-migration.md`.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): production database check (read only)
+- Changed: nothing on the server. Queries ran with `default_transaction_read_only=on`, with Vivek's yes.
+- Evidence: `mandisamiti_prod` (the database `DATABASE_URL` in the prod API points at) has no `alembic_version` table and 5 tables: `cash_transactions`, `deals`, `parties`, `shop_profiles`, `users`. No `six_r_entries`. `/opt/mandisamiti-prod` has no `migrations/versions`. Containers created 2026-09-30.
+- Read from `main` (`4676137`), not run: `0001_baseline` creates `shop_profiles` without a guard, so `alembic upgrade head` should fail on this database. `stamp 0001_baseline` would skip the missing baseline tables. `deploy_prod.sh` runs no migration and `backend/app` has no `create_all`.
+- Unverified: columns of the 5 existing tables against the baseline, row counts, backups, Postgres upgrade, deploy.
+- Next: do not deploy `main` to production until a migration path for this database is planned and tested on a copy.

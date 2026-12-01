@@ -147,7 +147,7 @@ Expected: 369 passed, 1 skipped; one head, `0006_six_r_other_serials`.
 
 - [x] **Step 6: Record evidence** in `PROGRESS.md`, `FEATURES.json` and `docs/STATUS.md`, with Postgres, server state, device and deploy listed as unverified.
 
-- [ ] **Step 7: Commit locally, then ask Vivek before pushing**
+- [x] **Step 7: Commit locally, then ask Vivek before pushing** (2026-12-01: `8efc4a4`, merged as #82 `deb9180`)
 
 ```bash
 git add backend/migrations/versions/0006_six_r_other_serials.py backend/tests/test_migrations.py PROGRESS.md FEATURES.json docs/STATUS.md docs/superpowers/plans/2026-12-01-six-r-other-serials-migration.md
@@ -171,6 +171,8 @@ select column_name from information_schema.columns
 | `0003` or later, no column | Deploy only code that includes `0006`. |
 | `0008_udhaar_fields` | Stamp `0001_baseline` first (`backend/migrations/README.md`). |
 
+**Result, 2026-12-01 (read only):** none of the rows above apply. Production has no `alembic_version` table and no `six_r_entries`; it holds only `cash_transactions`, `deals`, `parties`, `shop_profiles`, `users`. The `other_serials` bug does not affect it, but it needs its own migration path before any deploy (see `PROGRESS.md`).
+
 ## Unverified
 
-Postgres (no local server or Docker), every server database, device, deploy.
+Postgres (no local server or Docker), the staging database, device, deploy.
