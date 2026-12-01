@@ -380,6 +380,12 @@
       "description": "OTP slice S2 backend: otp/request and otp/verify store only code_hmac, enforce every contract limit, send through the configured WhatsApp sender, answer the same for registered and unknown numbers, 503 on delivery failure, and mint a purpose-scoped pass. 501 while OTP_MODE=off",
       "status": "passing",
       "evidence": "2026-11-30 (Claude Code, Sonnet 5.5), branch claude/otp-s2-request-verify: `cd backend && PYTHONPATH=. pytest` 341 passed on Python 3.11 (baseline 296; 8 old OtpService tests replaced by 53 route tests in tests/test_otp_service.py). Concurrency tests failed when the atomic verify was removed, then passed restored. Fake sender and fakeredis only: no real Redis, no Meta send, no device check, not pushed or deployed. Follow-up the same day: Sentry stack locals turned off, 342 passed. 2026-12-01: merged into feature/otp-login (108ba66) with main 6c0c8c8; pytest 342 passed."
+    },
+    {
+      "id": "otp-0005-dedupe-migration",
+      "description": "Migration 0005_webhook_dedupe upgrades a database at either version of 0004_auth_otp, with or without the webhook dedupe table, and keeps existing rows.",
+      "status": "failing",
+      "evidence": "2026-12-01 14:42 IST (Claude Code, Sonnet 5.5), branch cursor/otp-0005-dedupe-a5dd: backend pytest 351 passed, 1 skipped; the new-0004 test failed before the fix. SQLite only. Unverified: Postgres upgrade, staging."
     }
   ]
 }

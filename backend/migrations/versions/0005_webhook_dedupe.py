@@ -23,20 +23,23 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.create_table(
-        "whatsapp_webhook_dedupe",
-        sa.Column("id", sa.String(), nullable=False),
-        sa.Column("wamid", sa.String(), nullable=False),
-        sa.Column("status", sa.String(length=32), nullable=False),
-        sa.Column("created_at", sa.BigInteger(), nullable=False),
-        sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("wamid", "status", name="uq_whatsapp_webhook_dedupe_wamid_status"),
-    )
+    # The #76 edit of 0004 created this table (no index) on some databases. Keep it and its rows.
+    if not sa.inspect(op.get_bind()).has_table("whatsapp_webhook_dedupe"):
+        op.create_table(
+            "whatsapp_webhook_dedupe",
+            sa.Column("id", sa.String(), nullable=False),
+            sa.Column("wamid", sa.String(), nullable=False),
+            sa.Column("status", sa.String(length=32), nullable=False),
+            sa.Column("created_at", sa.BigInteger(), nullable=False),
+            sa.PrimaryKeyConstraint("id"),
+            sa.UniqueConstraint("wamid", "status", name="uq_whatsapp_webhook_dedupe_wamid_status"),
+        )
     op.create_index(
         "ix_whatsapp_webhook_dedupe_created_at",
         "whatsapp_webhook_dedupe",
         ["created_at"],
         unique=False,
+        if_not_exists=True,
     )
     bind = op.get_bind()
     rows = bind.execute(sa.text("SELECT jti FROM refresh_tokens WHERE family_id IS NULL")).fetchall()

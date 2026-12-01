@@ -237,6 +237,42 @@ def test_0005_webhook_dedupe_and_family_backfill_on_sqlite():
             os.remove(db_path)
 
 
+def test_0005_keeps_a_dedupe_table_the_edited_0004_already_made():
+    """The #76 edit of 0004 created the table without the index. 0005 must upgrade that database."""
+    from sqlalchemy import text
+
+    with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+        db_path = tmp.name
+    try:
+        cfg = _alembic_config(f"sqlite+aiosqlite:///{db_path}")
+        command.upgrade(cfg, "0004_auth_otp")
+        eng = create_engine(f"sqlite:///{db_path}")
+        with eng.begin() as conn:
+            conn.execute(text(
+                "CREATE TABLE whatsapp_webhook_dedupe ("
+                "id VARCHAR NOT NULL PRIMARY KEY, wamid VARCHAR NOT NULL, "
+                "status VARCHAR(32) NOT NULL, created_at BIGINT NOT NULL, "
+                "CONSTRAINT uq_whatsapp_webhook_dedupe_wamid_status UNIQUE (wamid, status))"
+            ))
+            conn.execute(text(
+                "INSERT INTO whatsapp_webhook_dedupe VALUES ('row-1', 'wamid.OLD', 'sent', 1)"
+            ))
+        eng.dispose()
+        command.upgrade(cfg, "head")
+        eng = create_engine(f"sqlite:///{db_path}")
+        index_names = {idx["name"] for idx in inspect(eng).get_indexes("whatsapp_webhook_dedupe")}
+        assert "ix_whatsapp_webhook_dedupe_created_at" in index_names
+        with eng.connect() as conn:
+            rows = conn.execute(text("SELECT id FROM whatsapp_webhook_dedupe")).scalars().all()
+        assert rows == ["row-1"]
+        eng.dispose()
+        command.downgrade(cfg, "0004_auth_otp")
+        command.upgrade(cfg, "head")
+    finally:
+        if os.path.exists(db_path):
+            os.remove(db_path)
+
+
 def test_0005_webhook_dedupe_and_family_backfill_on_postgres():
     url = os.environ.get("TEST_POSTGRES_URL")
     if not url:
