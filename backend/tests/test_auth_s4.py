@@ -158,3 +158,102 @@ async def test_signup_consumes_the_pass_once(client, redis, db_sessionmaker):
 async def test_optional_mode_signup_without_pass_still_works(client, monkeypatch):
     monkeypatch.setattr(settings, "OTP_MODE", "optional")
     assert (await client.post(f"{URL}/signup", json=_signup_body())).status_code == 200
+
+
+async def _login(client, device_id=DEVICE, mpin="1234", **extra):
+    body = {"phone": PHONE, "mpin": mpin, "device_id": device_id, **extra}
+    return await client.post(f"{URL}/login", json=body)
+
+
+async def _device(db_sessionmaker, device_id=DEVICE) -> Device:
+    return next(d for d in await _rows(db_sessionmaker, Device) if d.device_id == device_id)
+
+
+async def _set_device(db_sessionmaker, **values):
+    async with db_sessionmaker() as session:
+        device = (await session.execute(select(Device).where(Device.device_id == DEVICE))).scalar_one()
+        for name, value in values.items():
+            setattr(device, name, value)
+        await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_signup_device_is_known(client, redis, db_sessionmaker):
+    await _signup(client, redis)
+    device = await _device(db_sessionmaker)
+    assert device.trusted_at and device.last_login_at
+    assert (await _login(client)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_new_device_needs_pass_then_mpin(client, redis, db_sessionmaker):
+    await _signup(client, redis)
+    assert _code(await _login(client, OTHER)) == (401, "PASS_REQUIRED")
+    token = await _pass(redis, "new_device")
+    assert (await _login(client, OTHER, login_pass=token)).status_code == 200
+    assert (await _device(db_sessionmaker, OTHER)).trusted_at
+    assert (await _login(client, OTHER)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_unknown_phone_answers_like_a_new_device(client):
+    assert _code(await _login(client)) == (401, "PASS_REQUIRED")
+
+
+@pytest.mark.asyncio
+async def test_wrong_mpin_keeps_the_pass(client, redis):
+    await _signup(client, redis)
+    token = await _pass(redis, "new_device")
+    assert _code(await _login(client, OTHER, mpin="0000", login_pass=token)) == (401, "MPIN_INVALID")
+    assert (await _login(client, OTHER, login_pass=token)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_fifth_wrong_mpin_forces_otp(client, redis, db_sessionmaker):
+    await _signup(client, redis)
+    for _ in range(4):
+        await _login(client, mpin="0000")
+    assert (await _device(db_sessionmaker)).otp_required_at is None
+    await _login(client, mpin="0000")
+    assert (await _device(db_sessionmaker)).otp_required_at
+    assert _code(await _login(client)) == (401, "PASS_REQUIRED")
+    token = await _pass(redis, "new_device")
+    assert (await _login(client, login_pass=token)).status_code == 200
+    device = await _device(db_sessionmaker)
+    assert device.mpin_fail_count == 0 and device.otp_required_at is None
+
+
+@pytest.mark.asyncio
+async def test_fifth_wrong_mpin_burns_the_pass(client, redis):
+    await _signup(client, redis)
+    token = await _pass(redis, "new_device")
+    for _ in range(5):
+        await _login(client, OTHER, mpin="0000", login_pass=token)
+    assert _code(await _login(client, OTHER, login_pass=token)) == (401, "PASS_USED")
+
+
+@pytest.mark.asyncio
+async def test_success_resets_the_fail_count(client, redis, db_sessionmaker):
+    await _signup(client, redis)
+    await _login(client, mpin="0000")
+    assert (await _device(db_sessionmaker)).mpin_fail_count == 1
+    assert (await _login(client)).status_code == 200
+    assert (await _device(db_sessionmaker)).mpin_fail_count == 0
+
+
+@pytest.mark.asyncio
+async def test_trust_ends_after_180_days(client, redis, db_sessionmaker):
+    await _signup(client, redis)
+    old = (await _device(db_sessionmaker)).last_login_at - 181 * 86_400_000
+    await _set_device(db_sessionmaker, last_login_at=old)
+    assert _code(await _login(client)) == (401, "PASS_REQUIRED")
+    assert (await _device(db_sessionmaker)).trusted_at is None
+
+
+@pytest.mark.asyncio
+async def test_optional_mode_mpin_only_login_does_not_trust(client, monkeypatch, db_sessionmaker):
+    monkeypatch.setattr(settings, "OTP_MODE", "optional")
+    assert (await client.post(f"{URL}/signup", json=_signup_body(device_id=DEVICE))).status_code == 200
+    assert (await _login(client, OTHER)).status_code == 200
+    for row in await _rows(db_sessionmaker, Device):
+        assert row.trusted_at is None and row.last_login_at

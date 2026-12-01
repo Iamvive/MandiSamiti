@@ -518,7 +518,7 @@ async def signup(
 - Consumes: `pass_for_route`, `consume_pass`, `discard_pass`, `add_event`.
 - Produces: `find_device(db, user_id, device_id) -> Device | None`; `get_or_create_device(db, user, device_id) -> Device`; `is_known(device, now_ms) -> bool`; `expire_trust(device, now_ms) -> bool`; `trust(device, now_ms)`; `logged_in(device, now_ms)`; `record_failed_mpin(db, device) -> bool` (true on the failure that reaches the limit).
 
-- [ ] **Step 1: Write the failing tests** (append)
+- [x] **Step 1: Write the failing tests** (append)
 
 ```python
 async def _login(client, device_id=DEVICE, mpin="1234", **extra):
@@ -620,9 +620,9 @@ async def test_optional_mode_mpin_only_login_does_not_trust(client, monkeypatch,
         assert row.trusted_at is None and row.last_login_at
 ```
 
-- [ ] **Step 2: Run and see them fail** (no device rows exist).
+- [x] **Step 2: Run and see them fail** (no device rows exist).
 
-- [ ] **Step 3: Create `backend/app/core/device_trust.py`**
+- [x] **Step 3: Create `backend/app/core/device_trust.py`**
 
 ```python
 """Device rows and the known-device rule from docs/auth-otp-contract.md. Callers commit."""
@@ -722,7 +722,7 @@ async def record_failed_mpin(db: AsyncSession, device: Device) -> bool:
     return device.mpin_fail_count == limit
 ```
 
-- [ ] **Step 4: Add the signup device row.** In `signup`, before `add_event`:
+- [x] **Step 4: Add the signup device row.** In `signup`, before `add_event`:
 
 ```python
     if req.device_id:
@@ -734,7 +734,7 @@ async def record_failed_mpin(db: AsyncSession, device: Device) -> bool:
         db.add(device)
 ```
 
-- [ ] **Step 5: Rewrite `login`.** Import `Device` from `app.models.device`, `discard_pass` from `app.core.auth_pass`, and `expire_trust, find_device, get_or_create_device, is_known, logged_in, record_failed_mpin, trust` from `app.core.device_trust`.
+- [x] **Step 5: Rewrite `login`.** Import `Device` from `app.models.device`, `discard_pass` from `app.core.auth_pass`, and `expire_trust, find_device, get_or_create_device, is_known, logged_in, record_failed_mpin, trust` from `app.core.device_trust`.
 
 ```python
 @router.post("/login", response_model=AuthSession)
@@ -801,9 +801,9 @@ async def login(
     return await _issue_session(db, user, shop, device_id=req.device_id)
 ```
 
-- [ ] **Step 6: Run** the same three files as Task 2. Expected: all pass.
+- [x] **Step 6: Run** the same three files as Task 2. Expected: all pass.
 
-- [ ] **Step 7: Commit** `feat(otp): device trust and new-device login`
+- [x] **Step 7: Commit** `feat(otp): device trust and new-device login`
 
 ---
 

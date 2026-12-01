@@ -10,14 +10,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 from app.database import get_db
 from app.models.user import User, ShopProfile
+from app.models.device import Device
 from app.models.refresh_token import RefreshToken
 from app.schemas.auth import (
     CheckPhoneRequest, CheckPhoneResponse, SignupRequest, LoginRequest,
     RefreshRequest, LogoutRequest, AuthSession, ShopOut, RefreshResponse,
 )
 from app.core.auth_events import add_event
-from app.core.auth_pass import consume_pass, pass_for_route, require_device_id
+from app.core.auth_pass import consume_pass, discard_pass, pass_for_route, require_device_id
 from app.core.client_ip import request_ip
+from app.core.device_trust import (
+    expire_trust, find_device, get_or_create_device, is_known, logged_in,
+    record_failed_mpin, trust,
+)
 from app.core.phone import clean_phone
 from app.core.security import (
     create_access_token, create_refresh_token, decode_token,
@@ -165,6 +170,13 @@ async def signup(
     except IntegrityError:
         await db.rollback()
         raise _account_exists()
+    if req.device_id:
+        now = int(time.time() * 1000)
+        device = Device(user_id=user.id, device_id=req.device_id)
+        if jti:
+            trust(device, now)
+        logged_in(device, now)
+        db.add(device)
     add_event(
         db, "signup", phone=phone, ip=request_ip(request),
         user_id=user.id, device_id=req.device_id,
@@ -173,7 +185,11 @@ async def signup(
 
 
 @router.post("/login", response_model=AuthSession)
-async def login(req: LoginRequest, db: AsyncSession = Depends(get_db), redis=Depends(get_redis)):
+async def login(
+    req: LoginRequest, request: Request,
+    db: AsyncSession = Depends(get_db), redis=Depends(get_redis),
+):
+    require_device_id(req.device_id)
     phone = _clean_phone(req.phone)
 
     # Check if account is already locked
@@ -183,13 +199,36 @@ async def login(req: LoginRequest, db: AsyncSession = Depends(get_db), redis=Dep
         raise _unauthorized({"code": "ACCOUNT_LOCKED"})
 
     user = await _user_for_phone(db, phone)
-    if not user or not user.is_active or not user.mpin_hash:
+    usable = bool(user and user.is_active and user.mpin_hash)
+    now = int(time.time() * 1000)
+    device = None
+    if usable and req.device_id:
+        device = await find_device(db, user.id, req.device_id)
+        if device and settings.OTP_MODE != "off" and expire_trust(device, now):
+            await db.commit()
+    # An unknown phone is never a known device, so both get the same answer.
+    jti = await pass_for_route(
+        redis, req.login_pass, phone=phone, purposes=("new_device",),
+        needed=not is_known(device, now),
+    )
+
+    event = dict(phone=phone, ip=request_ip(request), device_id=req.device_id)
+    if not usable:
+        add_event(db, "login_failed", user_id=user.id if user else None, **event)
+        await db.commit()
         raise _unauthorized({"code": "MPIN_INVALID", "attempts_left": max(0, MAX_MPIN_FAILS_PER_PHONE - current_fails)})
+
+    if req.device_id and device is None:
+        device = await get_or_create_device(db, user, req.device_id)
 
     is_valid = await run_in_threadpool(_pin_matches, req.mpin, user.mpin_hash)
     if not is_valid:
         user_fails = await redis.incr(fail_key)
         await redis.expire(fail_key, PHONE_LOCK_S, nx=True)
+        if device and await record_failed_mpin(db, device) and jti:
+            await discard_pass(redis, jti)
+        add_event(db, "login_failed", user_id=user.id, **event)
+        await db.commit()
         if user_fails >= MAX_MPIN_FAILS_PER_PHONE:
             raise _unauthorized({"code": "ACCOUNT_LOCKED"})
         raise _unauthorized({"code": "MPIN_INVALID", "attempts_left": max(0, MAX_MPIN_FAILS_PER_PHONE - user_fails)})
@@ -198,6 +237,14 @@ async def login(req: LoginRequest, db: AsyncSession = Depends(get_db), redis=Dep
     shop = (await db.execute(select(ShopProfile).where(ShopProfile.id == user.shop_id))).scalars().first()
     if not shop:
         raise _unauthorized()
+    if jti:
+        await consume_pass(redis, jti)
+        user.phone_verified_at = now
+    if device:
+        if jti:
+            trust(device, now)
+        logged_in(device, now)
+    add_event(db, "login", user_id=user.id, **event)
     return await _issue_session(db, user, shop, device_id=req.device_id)
 
 
