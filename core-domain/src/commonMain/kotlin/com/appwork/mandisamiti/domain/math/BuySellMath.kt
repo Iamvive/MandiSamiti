@@ -88,6 +88,9 @@ object BuySellMath {
             // Tulai is same as labour: no separate tulak charge
             val labour = MandiMathEngine.grossAmountPaisa(grams, input.sellLabourPaisaPerQuintal)
             val raw = gross + arat + shulk + labour
+            if (bos) {
+                return SellMathResult(grams, gross, arat, 0L, shulk, raw, raw - input.receivedPaisa, labour)
+            }
             val total = (raw + PAISA_PER_RUPEE / 2).floorDiv(PAISA_PER_RUPEE) * PAISA_PER_RUPEE
             return SellMathResult(grams, gross, arat, 0L, shulk, total, total - input.receivedPaisa, labour + (total - raw))
         }

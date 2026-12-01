@@ -65,6 +65,19 @@ class DayCloseCreditBuyTest {
         ))
         // Two credit purchases (nothing paid in cash), one of them adjusting an older advance.
         val buys = listOf(buy(today, advance = 0, paid = 0), buy(today + 1, advance = 200_000, paid = 0))
+        // Each unpaid buy slip records its unpaid balance as Credit Jama (BOOK_ENTRY JAMA_RECEIVED).
+        cashRepo.recordTransaction(CashTransaction(
+            id = "credit-1", shopId = "shop-1", partyId = "farmer-1", transactionType = TransactionType.JAMA_RECEIVED,
+            amountPaisa = 1_500_000, paymentMode = com.appwork.mandisamiti.domain.model.PaymentMode.BOOK_ENTRY,
+            transactionDate = today, createdAt = today, updatedAt = today,
+            sourceEntryType = "BUY_CREDIT", sourceEntryId = buys[0].id,
+        ))
+        cashRepo.recordTransaction(CashTransaction(
+            id = "credit-2", shopId = "shop-1", partyId = "farmer-1", transactionType = TransactionType.JAMA_RECEIVED,
+            amountPaisa = 1_300_000, paymentMode = com.appwork.mandisamiti.domain.model.PaymentMode.BOOK_ENTRY,
+            transactionDate = today + 1, createdAt = today + 1, updatedAt = today + 1,
+            sourceEntryType = "BUY_CREDIT", sourceEntryId = buys[1].id,
+        ))
 
         val viewModel = DailyRegisterViewModel(
             shopId = "shop-1", cashRepository = cashRepo, partyRepository = partyRepo,
@@ -72,12 +85,12 @@ class DayCloseCreditBuyTest {
             buyRepository = FakeBuyRepo(buys),
             viewModelScope = backgroundScope, clock = clock, timeZone = TimeZone.of("Asia/Kolkata"),
         )
-        val state = viewModel.uiState.first { it.bahiDayPage != null && it.openingCashPaisa == 700_000L }
+        val state = viewModel.uiState.first { it.bahiDayPage != null && it.openingCashPaisa == 700_000L && it.todayCreditInPaisa == 2_800_000L }
 
-        val page = state.bahiDayPage!!
-        assertEquals(700_000L, state.inHandCashDrawerPaisa)
-        assertTrue(page.isBalanced, "false अंतर of ${page.differencePaisa} paisa from credit buys")
-        assertEquals(700_000L, page.leftTotalPaisa)
-        assertEquals(700_000L, page.rightTotalPaisa)
+        // Opening (700_000) + Credit Jama (2_800_000) - Mohari Buy (3_000_000) = 500_000
+        assertEquals(500_000L, state.inHandCashDrawerPaisa)
+        assertEquals(3_000_000L, state.totalNaamePaisa)
+        assertEquals(3_500_000L, state.totalJamaSidePaisa)
+        assertEquals(3_500_000L, state.totalNameSidePaisa)
     }
 }

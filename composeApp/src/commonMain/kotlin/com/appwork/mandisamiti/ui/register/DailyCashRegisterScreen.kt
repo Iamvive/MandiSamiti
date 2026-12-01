@@ -191,7 +191,7 @@ fun DailyCashRegisterScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var pendingDeleteTxId by remember { mutableStateOf<String?>(null) }
     val visibleTransactions = uiState.todayTransactions.filter {
-        it.transaction.transactionType in drawerMovementTypes
+        it.transaction.transactionType in drawerMovementTypes && !it.isMohari
     }
 
     val jamaList = remember(visibleTransactions) {
@@ -672,20 +672,24 @@ fun DailyCashRegisterScreen(
                         val mohariPaisa = uiState.mohariBuyAsalPaisa
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = if (isEnglish) "Total out (cash)" else "कुल नामे (नकद)",
+                                text = if (mohariPaisa > 0L) {
+                                    if (isEnglish) "Cash Out + Mohari" else "नकद + मोहरी नामे"
+                                } else {
+                                    if (isEnglish) "Total out (cash)" else "कुल नामे (नकद)"
+                                },
                                 fontSize = 10.sp,
                                 color = MandiTextSecondary
                             )
                             Text(
-                                text = "−₹${MandiMathEngine.paisaToRupeesString(uiState.todayCashOutPaisa)}",
+                                text = "−₹${MandiMathEngine.paisaToRupeesString(uiState.totalNaamePaisa)}",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MandiRedPayable
                             )
                             if (mohariPaisa > 0L) {
                                 Text(
-                                    text = if (isEnglish) "Mohari: ₹${MandiMathEngine.paisaToRupeesString(mohariPaisa)}"
-                                           else "मोहरी: ₹${MandiMathEngine.paisaToRupeesString(mohariPaisa)}",
+                                    text = if (isEnglish) "Cash: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCashOutPaisa)} • Mohari: ₹${MandiMathEngine.paisaToRupeesString(mohariPaisa)}"
+                                           else "रोकड़: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCashOutPaisa)} • मोहरी: ₹${MandiMathEngine.paisaToRupeesString(mohariPaisa)}",
                                     fontSize = 9.sp,
                                     color = MandiAmberDark
                                 )

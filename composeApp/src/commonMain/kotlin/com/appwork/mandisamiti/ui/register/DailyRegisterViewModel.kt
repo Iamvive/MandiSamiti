@@ -140,8 +140,11 @@ data class DailyRegisterUiState(
     val totalJamaSidePaisa: Long
         get() = openingCashPaisa + todayCashInPaisa + todayCreditInPaisa
 
+    val totalNaamePaisa: Long
+        get() = todayCashOutPaisa + mohariBuyAsalPaisa
+
     val totalNameSidePaisa: Long
-        get() = todayCashOutPaisa + effectiveClosingCashPaisa
+        get() = totalNaamePaisa + effectiveClosingCashPaisa
 
     val isNegativeCash: Boolean
         get() = inHandCashDrawerPaisa < 0L
@@ -453,8 +456,8 @@ class DailyRegisterViewModel(
         val shopName = profile?.shopName ?: "मंडी आढ़त"
         val mandiLocation = profile?.mandiName ?: "मंडी समिति"
         val opening = MandiMathEngine.paisaToRupeesString(_uiState.value.openingCashPaisa)
-        val cashIn = MandiMathEngine.paisaToRupeesString(_uiState.value.todayCashInPaisa)
-        val cashOut = MandiMathEngine.paisaToRupeesString(_uiState.value.todayCashOutPaisa)
+        val cashIn = MandiMathEngine.paisaToRupeesString(_uiState.value.todayCashInPaisa + _uiState.value.todayCreditInPaisa)
+        val cashOut = MandiMathEngine.paisaToRupeesString(_uiState.value.totalNaamePaisa)
         val closing = MandiMathEngine.paisaToRupeesString(_uiState.value.inHandCashDrawerPaisa)
         val txnCount = _uiState.value.todayTransactions.size
 

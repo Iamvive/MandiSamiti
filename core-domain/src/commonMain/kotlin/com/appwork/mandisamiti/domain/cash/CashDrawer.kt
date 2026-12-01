@@ -15,11 +15,18 @@ import kotlinx.datetime.toLocalDateTime
 
 data class DayWindow(val startMs: Long, val endMs: Long)
 
-data class DrawerSummary(val openingPaisa: Long, val cashInPaisa: Long, val cashOutPaisa: Long) {
-    val closingPaisa: Long get() = openingPaisa + cashInPaisa - cashOutPaisa
+data class DrawerSummary(
+    val openingPaisa: Long,
+    val cashInPaisa: Long,
+    val cashOutPaisa: Long,
+    val creditInPaisa: Long = 0L,
+    val mohariBuyPaisa: Long = 0L,
+) {
+    val closingPaisa: Long
+        get() = openingPaisa + cashInPaisa + creditInPaisa - cashOutPaisa - mohariBuyPaisa
 }
 
-/** The physical galla: only live CASH entries move money in or out of the drawer. */
+/** The physical galla: live CASH entries plus Credit Jama minus Day-End Mohari buy. */
 object CashDrawer {
 
     fun dayWindow(now: Instant, timeZone: TimeZone): DayWindow {
@@ -41,9 +48,8 @@ object CashDrawer {
     }
 
     /**
-     * In Mandi accounting, a buy slip created on the current date that is fully paid
-     * is accounted for in Day-End Mohari (procurement settlement) and does not deduct
-     * physical currency from the daily cash drawer (Galla Rokad).
+     * In Mandi accounting, same-day buy slip cash payments (full or partial) are part of
+     * Day-End Mohari (procurement settlement) and are not counted separately in Cash Out (Naame).
      */
     fun isMohariBuyTransaction(
         tx: CashTransaction,
@@ -53,7 +59,6 @@ object CashDrawer {
         if (tx.sourceEntryType != "BUY" || tx.sourceEntryId == null) return false
         val buy = buysById[tx.sourceEntryId] ?: return false
         if (buy.isVoid || buy.isKhaate || buy.netPayablePaisa <= 0L) return false
-        if (buy.paidPaisa < buy.netPayablePaisa) return false
         return isSameDay(buy.entryDate, tx.transactionDate, timeZone)
     }
 
@@ -95,21 +100,45 @@ object CashDrawer {
         var opening = 0L
         var cashIn = 0L
         var cashOut = 0L
+        var creditIn = 0L
+        var mohariBuy = 0L
         transactions
-            .filter { it.paymentMode == PaymentMode.CASH && !it.isVoid && !it.isDeleted }
-            .filterNot { buysById.isNotEmpty() && isMohariBuyTransaction(it, buysById, timeZone) }
-            .filterNot { sellsById.isNotEmpty() && isMohariSellTransaction(it, sellsById, timeZone) }
+            .filter { !it.isVoid && !it.isDeleted }
             .forEach { tx ->
-                val signed = when (tx.transactionType) {
-                    TransactionType.JAMA_RECEIVED, TransactionType.INTEREST_RECEIVED -> tx.amountPaisa
-                    TransactionType.UDHAR_GIVEN -> -tx.amountPaisa
-                    TransactionType.INTEREST_ADDED, TransactionType.DISCOUNT_GIVEN -> 0L
-                }
-                when {
-                    tx.transactionDate < window.startMs -> opening += signed
-                    tx.transactionDate < window.endMs -> if (signed >= 0) cashIn += signed else cashOut -= signed
+                when (tx.paymentMode) {
+                    PaymentMode.CASH -> {
+                        if (buysById.isNotEmpty() && isMohariBuyTransaction(tx, buysById, timeZone)) return@forEach
+                        if (sellsById.isNotEmpty() && isMohariSellTransaction(tx, sellsById, timeZone)) return@forEach
+                        val signed = when (tx.transactionType) {
+                            TransactionType.JAMA_RECEIVED, TransactionType.INTEREST_RECEIVED -> tx.amountPaisa
+                            TransactionType.UDHAR_GIVEN -> -tx.amountPaisa
+                            TransactionType.INTEREST_ADDED, TransactionType.DISCOUNT_GIVEN -> 0L
+                        }
+                        when {
+                            tx.transactionDate < window.startMs -> opening += signed
+                            tx.transactionDate < window.endMs -> if (signed >= 0) cashIn += signed else cashOut -= signed
+                        }
+                    }
+                    PaymentMode.BOOK_ENTRY -> {
+                        if (tx.transactionType == TransactionType.JAMA_RECEIVED) {
+                            when {
+                                tx.transactionDate < window.startMs -> opening += tx.amountPaisa
+                                tx.transactionDate < window.endMs -> creditIn += tx.amountPaisa
+                            }
+                        }
+                    }
+                    else -> Unit
                 }
             }
-        return DrawerSummary(opening, cashIn, cashOut)
+        buys
+            .filter { !it.isVoid }
+            .forEach { buy ->
+                val asal = (buy.grossPaisa - buy.commissionPaisa - buy.labourPaisa).coerceAtLeast(0L)
+                when {
+                    buy.entryDate < window.startMs -> opening -= asal
+                    buy.entryDate < window.endMs -> mohariBuy += asal
+                }
+            }
+        return DrawerSummary(opening, cashIn, cashOut, creditIn, mohariBuy)
     }
 }

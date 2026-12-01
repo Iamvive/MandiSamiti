@@ -32,6 +32,38 @@ const val MAX_BAGS = 9_999L
 const val MAX_BAG_WEIGHT_KG = 999L
 const val MAX_RATE_RUPEES = 100_000L
 
+/** Keeps digits and at most one decimal point with up to [maxDecimals] decimal places (for Bill of Supply rates). */
+fun filterDecimalRateInput(
+    input: String,
+    maxIntDigits: Int = 6,
+    maxDecimals: Int = 2,
+): String {
+    val sb = StringBuilder()
+    var seenDot = false
+    var intCount = 0
+    var decCount = 0
+    for (ch in input) {
+        when {
+            ch.isDigit() -> {
+                if (!seenDot) {
+                    if (intCount < maxIntDigits) {
+                        sb.append(ch)
+                        intCount++
+                    }
+                } else if (decCount < maxDecimals) {
+                    sb.append(ch)
+                    decCount++
+                }
+            }
+            ch == '.' && !seenDot && maxDecimals > 0 -> {
+                sb.append(ch)
+                seenDot = true
+            }
+        }
+    }
+    return sb.toString()
+}
+
 data class SellLotValidation(
     val bagsError: String?,
     val weightError: String?,
@@ -63,7 +95,7 @@ class SellLotItemState(
     val rateValidation: ValidationResult
         get() = MandiValidators.validatePositiveNumber(ratePerQuintal, "भाव")
 
-    fun validate(): SellLotValidation {
+    fun validate(allowDecimalRate: Boolean = false): SellLotValidation {
         val bagsVal = MandiValidators.validatePositiveNumber(bags, "बोरी संख्या")
         val weightVal = MandiValidators.validatePositiveNumber(weightPerBagKg, "वजन/बोरी")
         val rateVal = MandiValidators.validatePositiveNumber(ratePerQuintal, "भाव")
@@ -71,13 +103,25 @@ class SellLotItemState(
         val bagGrams = MandiMathEngine.parseKgToGrams(weightPerBagKg.ifBlank { "0" })
         val extraGrams = MandiMathEngine.parseKgToGrams(extraWeightKg.ifBlank { "0" })
         val ratePaisa = MandiMathEngine.parseRupeesToPaisa(ratePerQuintal.ifBlank { "0" })
+        val cleanRate = ratePerQuintal.trim()
+        val rateDecimalDigits = cleanRate.substringAfter('.', "").length
 
         val bagsError = bagsVal.errorOrNull
             ?: if ((bags.toLongOrNull() ?: 0L) > MAX_BAGS) "बोरी संख्या अधिकतम $MAX_BAGS" else null
         val weightError = weightVal.errorOrNull
             ?: if (bagGrams % 1000L != 0L || bagGrams > MAX_BAG_WEIGHT_KG * 1000L) "वजन/बोरी पूरे किलो में, अधिकतम $MAX_BAG_WEIGHT_KG" else null
         val rateError = rateVal.errorOrNull
-            ?: if (ratePaisa % 100L != 0L || ratePaisa > MAX_RATE_RUPEES * 100L) "भाव पूरे रुपये में, अधिकतम $MAX_RATE_RUPEES" else null
+            ?: if (allowDecimalRate) {
+                when {
+                    cleanRate.count { it == '.' } > 1 -> "भाव सही दर्ज करें"
+                    rateDecimalDigits > 2 -> "भाव अधिकतम 2 दशमलव स्थान तक दर्ज करें"
+                    ratePaisa <= 0L -> "भाव शून्य से अधिक होना चाहिए"
+                    ratePaisa > MAX_RATE_RUPEES * 100L -> "भाव अधिकतम $MAX_RATE_RUPEES"
+                    else -> null
+                }
+            } else {
+                if (ratePaisa % 100L != 0L || ratePaisa > MAX_RATE_RUPEES * 100L) "भाव पूरे रुपये में, अधिकतम $MAX_RATE_RUPEES" else null
+            }
         val extraError = extraVal.errorOrNull
             ?: if (bagGrams > 0L && extraGrams >= bagGrams) "अतिरिक्त वजन बोरी के वजन से कम होना चाहिए" else null
 
@@ -381,16 +425,16 @@ class SellEntryFormState(
 
         // Labour on every sell slip is per quintal (farmer, customer and trader). 0 = rate not set.
         val labourRatePaisa = MandiMathEngine.parseRupeesToPaisa(labourPerQuintal.ifBlank { "0" })
+        val nominalLabour = if (labourRatePaisa > 0L) MandiMathEngine.grossAmountPaisa(totalWeight, labourRatePaisa) else 0L
 
-        if (labourRatePaisa > 0L) {
-            val nominalLabour = MandiMathEngine.grossAmountPaisa(totalWeight, labourRatePaisa)
-            val raw = gross + commissionPaisa + mandiShulkPaisa + nominalLabour
+        if (isBos) {
+            // Bill of Supply keeps exact 2-decimal paisa amounts with no rounding corrections.
+            labourPaisa = nominalLabour
+            totalReceivable = gross + commissionPaisa + mandiShulkPaisa + labourPaisa
+        } else if (labourRatePaisa > 0L) {
+            val raw = gross + commissionPaisa + nominalLabour
             totalReceivable = (raw + 50L).floorDiv(100L) * 100L
             labourPaisa = nominalLabour + (totalReceivable - raw)
-        } else if (isBos) {
-            val raw = gross + commissionPaisa + mandiShulkPaisa
-            totalReceivable = (raw + 50L).floorDiv(100L) * 100L
-            labourPaisa = totalReceivable - raw
         } else {
             val raw = gross + commissionPaisa
             totalReceivable = (raw + 50L).floorDiv(100L) * 100L
@@ -445,7 +489,11 @@ class SellEntryFormState(
             isRequired = (billMode == BillMode.BILL_OF_SUPPLY && partyKind == SellPartyKind.MERCHANT)
         )
 
-    fun validateLots(): List<SellLotValidation> = lots.map { it.validate() }
+    /** Bill of Supply allows decimal rates up to 2 decimal places; Normal and Khaate slips require whole rupees. */
+    val allowDecimalRate: Boolean
+        get() = !isKhaate && billMode == BillMode.BILL_OF_SUPPLY && partyKind == SellPartyKind.MERCHANT
+
+    fun validateLots(): List<SellLotValidation> = lots.map { it.validate(allowDecimalRate = allowDecimalRate) }
 
     fun validationReason(
         clock: Clock = Clock.System,
@@ -515,7 +563,9 @@ class SellEntryFormState(
         val firstLot = preview.lots.firstOrNull()
         val singleBags = preview.totalBags
         val singleWeightPerBag = if (preview.totalBags > 0) preview.totalWeightGrams / preview.totalBags else 50_000L
-        val effectiveRate = if (preview.totalWeightGrams > 0) {
+        val effectiveRate = if (preview.lots.size == 1 && firstLot != null) {
+            firstLot.ratePaisaPerQuintal
+        } else if (preview.totalWeightGrams > 0) {
             (preview.grossPaisa * 100_000L) / preview.totalWeightGrams
         } else {
             firstLot?.ratePaisaPerQuintal ?: 0L
