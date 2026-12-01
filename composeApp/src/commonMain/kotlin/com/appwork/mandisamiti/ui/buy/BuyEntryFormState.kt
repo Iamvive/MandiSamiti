@@ -138,10 +138,12 @@ data class AggregatedBuyPreview(
 }
 
 class BuyEntryFormState(
-    tradeSettings: TradeSettings? = null
+    tradeSettings: TradeSettings? = null,
+    needsSixR: Boolean = false,
 ) {
     /** Spare crop booked to the hidden khaate party: no party, commission, labour or payment. */
     var isKhaate by mutableStateOf(false)
+    var needsSixR by mutableStateOf(needsSixR)
     var farmerName by mutableStateOf("")
     var selectedFarmerId: String? by mutableStateOf(null)
     var phone by mutableStateOf("")
@@ -605,6 +607,7 @@ class BuyEntryFormState(
 
     fun populateFrom(entry: BuyEntry) {
         isKhaate = entry.isKhaate
+        if (entry.isKhaate) needsSixR = false
         selectedFarmerId = entry.farmerId
         farmerName = entry.farmerId
         phone = entry.vehicleNumber ?: ""
@@ -644,6 +647,7 @@ class BuyEntryFormState(
         lots.clear()
         lots.add(
             BuyLotItemState(
+                id = entry.id, // the id SixRLots gives this lot, so its 6R still matches after the edit
                 initialCropName = entry.commodityId,
                 initialBags = if (entry.bagsCount > 0) entry.bagsCount.toString() else "",
                 initialWeightPerBagKg = if (entry.weightPerBagGrams > 0) MandiMathEngine.paisaToInputString(entry.weightPerBagGrams / 10) else "50",

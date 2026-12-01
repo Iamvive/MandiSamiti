@@ -219,6 +219,7 @@ class SixREntryCreate(BaseModel):
     mandi_fee_paisa: int = 0
     cess_paisa: int = 0
     serial_number: Optional[str] = None
+    other_serials: str = ""  # further 6Rs filed for the same lot, comma separated
     sent_at: Optional[int] = None
     issued_at: Optional[int] = None
     revision: int = 1

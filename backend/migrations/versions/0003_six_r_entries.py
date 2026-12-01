@@ -30,6 +30,7 @@ def upgrade() -> None:
         *[sa.Column(name, sa.String(), nullable=False) for name in TEXT_COLUMNS],
         *[sa.Column(name, sa.BigInteger(), nullable=False) for name in AMOUNT_COLUMNS],
         sa.Column("serial_number", sa.String(), nullable=True),
+        sa.Column("other_serials", sa.String(), server_default="", nullable=False),
         sa.Column("sent_at", sa.BigInteger(), nullable=True),
         sa.Column("issued_at", sa.BigInteger(), nullable=True),
         sa.Column("revision", sa.Integer(), nullable=True),

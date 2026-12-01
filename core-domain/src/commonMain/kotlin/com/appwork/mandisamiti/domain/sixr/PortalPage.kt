@@ -10,6 +10,9 @@ interface PortalPage {
     suspend fun currentPath(): String?
     /** Returns the targets that are missing, as "name" or "name=option". */
     suspend fun check(targets: List<PortalTarget>): List<String>
+
+    /** True only when the page has finished loading and has no control called [name]. False when unreadable. */
+    suspend fun loadedWithout(name: String): Boolean
     /** Sets a control found by name and fires input, change and blur. A radio is clicked. */
     suspend fun set(name: String, value: String): Boolean
     suspend fun options(name: String): List<PortalOption>

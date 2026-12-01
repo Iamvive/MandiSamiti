@@ -93,6 +93,12 @@ fun HomeScreen(
     onNavigateToBuyReceipt: (String) -> Unit = {},
     onNavigateToSellReceipt: (String) -> Unit = {},
     onNavigateToQuotaPlans: () -> Unit = {},
+    pendingSixRCount: Int = 0,
+    onOpenPendingSixR: () -> Unit = {},
+    sixRDryRun: Boolean = true,
+    onSixRDryRunChange: (Boolean) -> Unit = {},
+    emandiUsername: String = "",
+    onEmandiUsernameChange: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
@@ -216,7 +222,9 @@ fun HomeScreen(
                             onNavigateToSettings = { viewModel.selectTab(NavigationTab.SETTINGS) },
                             onPhoneNeeded = promptAddPhone,
                             needsLogin = needsLogin,
-                            isEnglish = uiState.isEnglish
+                            isEnglish = uiState.isEnglish,
+                            pendingSixRCount = pendingSixRCount,
+                            onOpenPendingSixR = onOpenPendingSixR
                         )
                     }
 
@@ -283,7 +291,11 @@ fun HomeScreen(
                             onUpdateTradeSettings = { viewModel.updateTradeSettings(it) },
                             onSaveShopProfile = { viewModel.updateShopProfile(it) },
                             onSyncClick = onSyncClick,
-                            isSyncing = isSyncing
+                            isSyncing = isSyncing,
+                            sixRDryRun = sixRDryRun,
+                            onSixRDryRunChange = onSixRDryRunChange,
+                            emandiUsername = emandiUsername,
+                            onEmandiUsernameChange = onEmandiUsernameChange
                         )
                     }
                 }

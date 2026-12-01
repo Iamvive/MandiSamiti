@@ -40,6 +40,8 @@ data class SixRRecord(
     val updatedAt: Long = 0L,
     val revision: Long = 1L,
     val isDeleted: Boolean = false,
+    /** Further serials filed for the same lot. Not empty means the portal holds more than one voucher. */
+    val otherSerials: List<String> = emptyList(),
 )
 
 /** One row per lot, so two phones cannot create two rows for the same lot. */
@@ -73,9 +75,15 @@ data class PendingSixRItem(val entry: BuyEntry, val lot: BuyCropLot, val record:
 object PendingSixR {
     /**
      * Lots still without an issued 6R. [date] filters by purchase date (IST).
-     * SENT lots are listed on every date, even when the purchase was voided later.
+     * Only entries in [requiredEntryIds] appear before filing; SENT lots are listed on every date,
+     * even when the purchase was voided later.
      */
-    fun compute(entries: List<BuyEntry>, records: List<SixRRecord>, date: LocalDate): List<PendingSixRItem> {
+    fun compute(
+        entries: List<BuyEntry>,
+        records: List<SixRRecord>,
+        date: LocalDate,
+        requiredEntryIds: Set<String> = emptySet(),
+    ): List<PendingSixRItem> {
         val byId = records.filterNot { it.isDeleted }.associateBy { it.id }
         return entries.flatMap { entry ->
             SixRLots.of(entry).mapNotNull { lot ->
@@ -85,7 +93,7 @@ object PendingSixR {
                 val show = when (record?.status) {
                     SixRStatus.ISSUED -> false
                     SixRStatus.SENT -> true
-                    else -> onDate && !entry.isVoid && !entry.isKhaate
+                    else -> onDate && !entry.isVoid && !entry.isKhaate && entry.id in requiredEntryIds
                 }
                 if (show) PendingSixRItem(entry, lot, record) else null
             }

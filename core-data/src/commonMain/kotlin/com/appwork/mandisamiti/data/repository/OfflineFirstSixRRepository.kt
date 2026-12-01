@@ -2,6 +2,7 @@ package com.appwork.mandisamiti.data.repository
 
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
+import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.appwork.mandisamiti.database.AppDatabase
 import com.appwork.mandisamiti.database.SixREntity
 import com.appwork.mandisamiti.domain.repository.SixRRepository
@@ -72,8 +73,10 @@ class OfflineFirstSixRRepository(
         }
 
     override suspend fun markIssued(id: String, serial: String) =
-        change(id, setOf(SixRStatus.SENT)) { r, now ->
-            r.copy(status = SixRStatus.ISSUED, serialNumber = serial, issuedAt = now)
+        // ISSUED is allowed because a sync pull can issue the row while this phone is still filing it.
+        change(id, setOf(SixRStatus.SENT, SixRStatus.ISSUED)) { r, now ->
+            if (r.status == SixRStatus.SENT) r.copy(status = SixRStatus.ISSUED, serialNumber = serial, issuedAt = now)
+            else r.copy(otherSerials = (r.otherSerials + serial).distinct() - r.serialNumber.orEmpty())
         }
 
     override suspend fun returnToDraft(id: String) =
@@ -84,11 +87,42 @@ class OfflineFirstSixRRepository(
 
     override suspend fun isDryRun(): Boolean = get("dryRun") != "false"
     override suspend fun setDryRun(on: Boolean) = put("dryRun", on.toString())
+    override suspend fun emandiUsername(): String? = get(KEY_EMANDI_USERNAME)?.trim()?.ifBlank { null }
+    override suspend fun setEmandiUsername(username: String) = put(KEY_EMANDI_USERNAME, username.trim())
+    override fun observeRequiredSixREntryIds(): Flow<Set<String>> =
+        q.getSixRLocal(KEY_NEEDS_6R_IDS)
+            .asFlow()
+            .mapToOneOrNull(ioDispatcher)
+            .map(::parseRequiredIds)
+
+    override suspend fun setSixRRequired(entryId: String, required: Boolean) {
+        val clean = entryId.trim()
+        if (clean.isEmpty()) return
+        withContext(ioDispatcher) {
+            database.transaction {
+                val current = parseRequiredIds(q.getSixRLocal(KEY_NEEDS_6R_IDS).executeAsOneOrNull())
+                val updated = if (required) current + clean else current - clean
+                q.putSixRLocal(KEY_NEEDS_6R_IDS, updated.joinToString("\n"))
+            }
+        }
+    }
+
+    private fun parseRequiredIds(raw: String?): Set<String> =
+        raw.orEmpty()
+            .split('\n')
+            .mapNotNull { it.trim().takeIf(String::isNotEmpty) }
+            .toSet()
+
     override suspend fun cropCache(cropCode: String): CropCache? =
         get("crop:$cropCode")?.let { runCatching { json.decodeFromString<CropCache>(it) }.getOrNull() }
     override suspend fun saveCropCache(cropCode: String, cache: CropCache) = put("crop:$cropCode", json.encodeToString(cache))
     override suspend fun cachedFieldMap(): String? = get("fieldMap")
     override suspend fun saveFieldMap(json: String) = put("fieldMap", json)
+
+    private companion object {
+        const val KEY_EMANDI_USERNAME = "emandiUsername"
+        const val KEY_NEEDS_6R_IDS = "needs_6r_ids"
+    }
 }
 
 private fun SixREntity.toDomain() = SixRRecord(
@@ -97,6 +131,7 @@ private fun SixREntity.toDomain() = SixRRecord(
     trade_mandi, seller_details, seller_mobile, district, crop_name, crop_code, variety_code, variety_name,
     grade_code, weight_grams, rate_paisa_per_quintal, mandi_fee_paisa, cess_paisa, serial_number, sent_at,
     issued_at, created_at, updated_at, revision, is_deleted != 0L,
+    other_serials.split(',').filter { it.isNotBlank() },
 )
 
 private fun SixRRecord.toEntity() = SixREntity(
@@ -107,4 +142,5 @@ private fun SixRRecord.toEntity() = SixREntity(
     rate_paisa_per_quintal = ratePaisaPerQuintal, mandi_fee_paisa = mandiFeePaisa, cess_paisa = cessPaisa,
     serial_number = serialNumber, sent_at = sentAt, issued_at = issuedAt, created_at = createdAt,
     updated_at = updatedAt, revision = revision, is_deleted = if (isDeleted) 1L else 0L, sync_status = 0L,
+    other_serials = otherSerials.joinToString(","),
 )
