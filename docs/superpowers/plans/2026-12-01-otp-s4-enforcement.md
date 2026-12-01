@@ -1160,7 +1160,7 @@ The `(wamid, status)` pair is already persisted by `0005_webhook_dedupe`. This t
 **Interfaces:**
 - Produces: `record_delivery(db, wamid: str, status: str, error_code: int | None) -> None` (commits).
 
-- [ ] **Step 1: Write the failing test** (append; add `import hashlib, hmac, json` at the top)
+- [x] **Step 1: Write the failing test** (append; add `import hashlib, hmac, json` at the top)
 
 ```python
 async def _webhook(client, wamid, name, errors=None):
@@ -1187,9 +1187,9 @@ async def test_delivery_status_lands_on_the_request_event(client, sender, monkey
     assert row.status == "failed" and row.error_code == "131026"
 ```
 
-- [ ] **Step 2: Run and see it fail** (`status` is None).
+- [x] **Step 2: Run and see it fail** (`status` is None).
 
-- [ ] **Step 3: Add to `auth_events.py`** (imports: `from sqlalchemy import or_, update`)
+- [x] **Step 3: Add to `auth_events.py`** (imports: `from sqlalchemy import or_, update`)
 
 ```python
 _STATUS_ORDER = ("sent", "delivered", "read", "failed")
@@ -1212,15 +1212,15 @@ async def record_delivery(db: AsyncSession, wamid: str, status: str, error_code:
     await db.commit()
 ```
 
-- [ ] **Step 4: Call it.** In `webhooks.py`, right after `hook.record(update)`:
+- [x] **Step 4: Call it.** In `webhooks.py`, right after `hook.record(update)`:
 
 ```python
         await record_delivery(db, update.wamid, update.status, update.error_code)
 ```
 
-- [ ] **Step 5: Run** `... -m pytest tests/test_auth_s4.py tests/test_whatsapp_webhook.py -q`. Expected: all pass.
+- [x] **Step 5: Run** `... -m pytest tests/test_auth_s4.py tests/test_whatsapp_webhook.py -q`. Expected: all pass.
 
-- [ ] **Step 6: Commit** `feat(otp): keep WhatsApp delivery status on the request event`
+- [x] **Step 6: Commit** `feat(otp): keep WhatsApp delivery status on the request event`
 
 ---
 

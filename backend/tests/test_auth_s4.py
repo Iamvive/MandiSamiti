@@ -1,4 +1,8 @@
 """Slice S4: passes, device trust, refresh reuse, resets, and auth_events."""
+import hashlib
+import hmac
+import json
+
 import pytest
 import pytest_asyncio
 from sqlalchemy import select
@@ -357,3 +361,27 @@ async def test_logout_everywhere(client, redis, db_sessionmaker):
     again = await _pass(redis, "new_device")
     assert (await _login(client, login_pass=again)).status_code == 200
     assert (await _login(client)).status_code == 200
+
+
+async def _webhook(client, wamid, name, errors=None):
+    status_row = {"id": wamid, "status": name, **({"errors": errors} if errors else {})}
+    body = json.dumps({"entry": [{"changes": [{"value": {"statuses": [status_row]}}]}]}).encode()
+    signature = "sha256=" + hmac.new(b"test-app-secret", body, hashlib.sha256).hexdigest()
+    return await client.post(
+        "/api/v1/webhooks/whatsapp", content=body, headers={"x-hub-signature-256": signature},
+    )
+
+
+@pytest.mark.asyncio
+async def test_delivery_status_lands_on_the_request_event(client, sender, monkeypatch, db_sessionmaker):
+    monkeypatch.setattr(settings, "WHATSAPP_APP_SECRET", "test-app-secret")
+    await _otp(client, "request")
+    wamid = (await _rows(db_sessionmaker, AuthEvent))[0].wamid
+    for name in ("delivered", "sent"):  # Meta does not promise order
+        assert (await _webhook(client, wamid, name)).status_code == 200
+    row = (await _rows(db_sessionmaker, AuthEvent))[0]
+    assert row.status == "delivered" and row.error_code is None
+
+    await _webhook(client, wamid, "failed", errors=[{"code": 131026}])
+    row = (await _rows(db_sessionmaker, AuthEvent))[0]
+    assert row.status == "failed" and row.error_code == "131026"

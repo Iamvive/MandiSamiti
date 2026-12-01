@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.database import get_db
 from app.models.whatsapp_webhook_dedupe import WhatsAppWebhookDedupe
+from app.core.auth_events import record_delivery
 from app.core.whatsapp_webhook import (
     DeliveryHook,
     LoggingDeliveryHook,
@@ -100,6 +101,7 @@ async def whatsapp_statuses(
         if not await _claim_delivery(db, update.wamid, update.status):
             continue
         hook.record(update)
+        await record_delivery(db, update.wamid, update.status, update.error_code)
         received += 1
     return {"received": received}
 
