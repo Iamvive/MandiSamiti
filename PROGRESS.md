@@ -2251,3 +2251,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Flaky: `DayClosingSheetTest.shortGapOfTenRupeesOpensReasonPicker` failed once in the first full run (`NoSuchElementException`), then passed 3 times alone and in the second full run.
 - Unverified: no device check. Not pushed.
 - Next: Task 1.
+
+## 2026-12-01 23:31 IST, Claude Code (Sonnet 5.5): stopped during Task 1, Tasks 0 and 0A pushed
+- Vivek interrupted the work and asked to push what is done.
+- Pushed: `ag/otp-app` with the plan, Tasks 0 and 0A, and this entry. Added feature `auth-keep-unsynced-entries-on-sign-in`.
+- Task 1: steps 1 to 5 are written but uncommitted in `/Users/appworx/Desktop/ms-otp-app-wt` (14 files). The step 6 test and build run was stopped before it finished, so Task 1 is unverified.
+- Next: run Task 1 step 6, commit (step 7), then Tasks 2 to 9.

@@ -428,6 +428,12 @@
       "description": "main merged into feature/otp-login with backend and Kotlin unit tests passing on the merged code",
       "status": "passing",
       "evidence": "2026-12-01 21:06 IST (Claude Code, Sonnet 5.5), merge commit a9b0846 of origin/main 5d48365 into feature/otp-login 357462d: conflicts were in FEATURES.json, PROGRESS.md and docs/STATUS.md only. Backend pytest on SQLite 421 passed, 1 skipped (Postgres test, TEST_POSTGRES_URL unset). ./gradlew jvmTest testDebugUnitTest BUILD SUCCESSFUL: jvmTest 890 tests, 0 failures (composeApp 510, core-data 212, core-database 13, core-domain 155); core-domain testDebugUnitTest 155, 0 failures. Postgres suite, Android build, device and deploy checks not run."
+    },
+    {
+      "id": "auth-keep-unsynced-entries-on-sign-in",
+      "description": "Unsynced 6R rows count as pending and block a shop switch; a shop profile edit keeps the server mark; signing in again keeps local profile edits and shop settings",
+      "status": "passing",
+      "evidence": "2026-12-01 23:30 IST (Claude Code, Sonnet 5.5), branch ag/otp-app commit 638094c: 3 new AuthRepositoryTest tests failed before the fix. After it ./gradlew jvmTest testDebugUnitTest :composeApp:assembleStagingDebug succeeded with 893 JVM and 155 debug unit tests, 0 failures. DayClosingSheetTest.shortGapOfTenRupeesOpensReasonPicker failed once in the first full run, then passed 3 times alone and in the second full run. No device check."
     }
   ]
 }
