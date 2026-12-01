@@ -405,8 +405,8 @@ class SellEntryFormStateTest {
         assertEquals(19_243L, preview.commissionPaisa)
         // Mandi Shulk 1.5%: 19_243 paisa
         assertEquals(19_243L, preview.mandiShulkPaisa)
-        // Whole-rupee rounded total on origin/main BOS: (1_321_371 + 50) / 100 * 100 = 1_321_400 paisa
-        assertEquals(1_321_400L, preview.totalReceivablePaisa)
+        // Exact 2-decimal total on BOS: 1_282_885 + 19_243 + 19_243 = 1_321_371 paisa
+        assertEquals(1_321_371L, preview.totalReceivablePaisa)
 
         val entry = state.toSellEntry(shopId = "shop-bos")
         assertEquals(250_075L, entry.ratePaisaPerQuintal)

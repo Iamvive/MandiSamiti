@@ -2089,3 +2089,8 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - **Evidence**:
   - Added unit tests in `MandiMathEngineTest.kt`, `SellEntryFormStateTest.kt`, and `SellTransactionReceiptTest.kt`.
   - Ran `./gradlew :core-domain:jvmTest :composeApp:jvmTest --console=plain` on `fix/bill-two-decimal-weight-rate`: `BUILD SUCCESSFUL in 53s`.
+- **Device verification (`2026-12-02 01:37 IST`, `d93c743`, `stagingDebug`, light mode)**:
+  - Restored stashed `emandi_6r_9r_enabled` feature-flag files onto `main` (`584e49d8`, PR #89 merged) and updated `SellEntryFormStateTest.kt:409` to `1_321_371L` to match PR #89's exact 2-decimal BOS total.
+  - Ran `./gradlew :composeApp:jvmTest :composeApp:installStagingDebug --console=plain`: `BUILD SUCCESSFUL in 46s` (514 `composeApp` JVM tests passed; installed `composeApp-staging-debug.apk` on `Redmi Note 7 - 10`).
+  - Verified on `d93c743`: Dashboard (no `Pending 6R` card), Settings (no `eMandi 6R` group / `6R dry run` / `eMandi Username (6R & 9R)`), Buy Entry (no `Needs 6R` toggle, `वजन: 0.00 क्विंटल` shown), and Buy Receipt `#2` (no `Needs 6R` toggle or `SixRLotActions`).
+  - Unverified on device: Dark mode and toggling `EMANDI_6R_9R_ENABLED=True` on live staging backend.

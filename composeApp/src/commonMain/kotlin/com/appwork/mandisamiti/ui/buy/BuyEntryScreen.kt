@@ -115,6 +115,7 @@ fun BuyEntryScreen(
     parties: List<Party> = emptyList(),
     isEnglish: Boolean = false,
     initialPartyId: String? = null,
+    emandi6r9rEnabled: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var existingEntry by remember { mutableStateOf<BuyEntry?>(null) }
@@ -245,6 +246,7 @@ fun BuyEntryScreen(
         isDirty = isDirty,
         onDiscardRequest = { showDiscardDialog = true },
         onBack = onBack,
+        emandi6r9rEnabled = emandi6r9rEnabled,
         modifier = modifier
     )
 
@@ -375,6 +377,7 @@ fun BuyEntryScreenContent(
     isDirty: Boolean,
     onDiscardRequest: () -> Unit,
     onBack: () -> Unit,
+    emandi6r9rEnabled: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -1000,37 +1003,39 @@ fun BuyEntryScreenContent(
                 )
             }
 
-            // Opt-in 6R toggle (hidden when isKhaate is true)
-            MandiCard(
-                onClick = { formState.needsSixR = !formState.needsSixR },
-                padding = 14.dp,
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+            // Opt-in 6R toggle (hidden when isKhaate is true or feature flag is off)
+            if (emandi6r9rEnabled) {
+                MandiCard(
+                    onClick = { formState.needsSixR = !formState.needsSixR },
+                    padding = 14.dp,
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (isEnglish) "Needs 6R" else "6R ज़रूरी है",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MandiTextPrimary,
-                        )
-                        Text(
-                            text = if (isEnglish) "Show in Pending 6R list" else "बाकी 6R सूची में दिखाएं",
-                            fontSize = 12.sp,
-                            color = MandiTextSecondary,
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isEnglish) "Needs 6R" else "6R ज़रूरी है",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MandiTextPrimary,
+                            )
+                            Text(
+                                text = if (isEnglish) "Show in Pending 6R list" else "बाकी 6R सूची में दिखाएं",
+                                fontSize = 12.sp,
+                                color = MandiTextSecondary,
+                            )
+                        }
+                        Switch(
+                            checked = formState.needsSixR,
+                            onCheckedChange = { formState.needsSixR = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = MandiBtnSuccessFg,
+                                checkedTrackColor = MandiBtnSuccessBg,
+                            ),
                         )
                     }
-                    Switch(
-                        checked = formState.needsSixR,
-                        onCheckedChange = { formState.needsSixR = it },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = MandiBtnSuccessFg,
-                            checkedTrackColor = MandiBtnSuccessBg,
-                        ),
-                    )
                 }
             }
 
