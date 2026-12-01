@@ -6,7 +6,13 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-12-01 | Claude Code (Sonnet 5.5) | #76 reviewed and merged into `feature/otp-login`. Not on `main`, not deployed, no device check. Before a prod deploy set `OTP_STATIC_ENABLED=false`; `.env.prod.example` still says `true`. |
+| 2026-12-01 | Claude Code (Sonnet 5.5) | #69 (`e78c88e`) and #74 (`108ba66`) merged into `feature/otp-login`, then `main` (`6c0c8c8`) merged into it. Not on `main`, not deployed, no device check. |
+| 2026-12-01 | Claude Code (Sonnet 5.5) | #67 merged into `main` (`e00bc17`). `main` then merged into `cursor/receipt-lot-parser-reuse-74ae` (#71, merged later that day as `6c0c8c8`). Not deployed, no device check. |
+| 2026-11-30 | Claude Code (Sonnet 5.5) | `claude/otp-s2-request-verify` pushed and opened as PR #74 onto the #69 branch. Backend pytest 342 passed on `3e9f8bc`. Not merged or deployed. |
+| 2026-11-30 | Claude Code (Sonnet 5.5) | Branch `claude/otp-s2-request-verify`: OTP slice S2 built, backend pytest 341 passed, local commit only. |
 | 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/otp-s1-contract-a5dd`: Goat CTO trust and rate-limit rulings folded into the S1 contract and `0003_auth_otp`. `legacy_reset` revokes every token and clears device trust. Daily OTP cap default 500. |
+| 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/receipt-lot-parser-reuse-74ae`: lab slips stay lab slips, and a failed multi-lot load does not rewrite the ledger until a lot field changes. No Redmi check. |
 | 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/signup-refuse-existing-account-ab14`: signup refuses an existing phone and does not change the stored PIN. Check-phone treats any existing row as not new. Phone input is normalized before that check. Legacy SHA-256 login still verifies and locks. The owner accepted the account-exists copy. Support call and WhatsApp use one constant. Backend pytest 191 passed. `./gradlew jvmTest` 849 tests, 0 failures. No Redmi check. |
 | 2026-11-30 | Antigravity | Branch `docs/emandi-6r-spec` (since merged to main): eMandi 6R Phase 1 (Tasks 1 to 6) built and verified. Models, fee calc, field map, SQLDelight table & repo, sync engine integration, backend models, alembic migration 0003, and fieldmap endpoint. `./gradlew jvmTest` exit 0, pytest 178 passed. Staging deploy pending Vivek approval. `emandi-6r-autofill` failing. |
 | 2026-11-30 | Claude Code (Sonnet 5.5) | Branch `docs/emandi-6r-spec` (since merged to main): eMandi 6R spec approved and [plan](superpowers/plans/2026-11-30-emandi-6r.md) written for phases 1 to 3, then approved by Vivek. No code, no tests. `emandi-6r-autofill` failing. |
@@ -37,9 +43,11 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
-| `cursor/otp-s1-followups-a5dd` | [#76](https://github.com/Iamvive/MandiSamiti/pull/76) | Cursor cloud (Grok 4.7) | Follow-ups after #69: webhook dedupe on `0004_auth_otp`, bound refresh requires `device_id`, family backfill, check-phone 410 before the body, static OTP refused on staging and prod. Pytest 301 passed. |
+| `feature/otp-login` | — | Claude Code | Holds OTP S1 to S3 (#66, #70, #69, #74, #76) and `main` at `6c0c8c8`. Not on `main`, not deployed. S4 and the app screens not built. `OTP_MODE` stays `off`. |
+| `cursor/otp-s1-followups-a5dd` | [#76](https://github.com/Iamvive/MandiSamiti/pull/76) | Cursor cloud (Grok 4.7) | Merged to `feature/otp-login` on 2026-12-01. Follow-ups after #69: webhook dedupe on `0004_auth_otp`, bound refresh requires `device_id`, family backfill, check-phone 410 before the body, static OTP refused on staging and prod. Pytest 301 passed. |
 | `cursor/otp-s1-contract-a5dd` | [#69](https://github.com/Iamvive/MandiSamiti/pull/69) | Cursor cloud (Grok 4.7) | Merged to `feature/otp-login`. OTP login S1 contract and migration. |
-| `cursor/signup-refuse-existing-account-ab14` | this PR | Cursor cloud (Grok 4.7) | Signup returns `ACCOUNT_EXISTS` for a phone that already has an account and leaves the PIN hash, name, and shop unchanged. Check-phone says not new for any existing row. Phone forms are normalized. Legacy SHA-256 login still works and locks. App shows login plus WhatsApp and Call. The owner accepted the copy. Not deployed. No Redmi check. |
+| `cursor/receipt-lot-parser-reuse-74ae` | [#71](https://github.com/Iamvive/MandiSamiti/pull/71) | Cursor cloud (Grok 4.7) | Merged to `main` (`6c0c8c8`) on 2026-12-01. Lot checks on edit forms and stock. Unavailable-detail note. composeApp test fork. Not deployed. No device check. |
+| `cursor/signup-refuse-existing-account-ab14` | [#67](https://github.com/Iamvive/MandiSamiti/pull/67) | Cursor cloud (Grok 4.7) | Merged to `main` (`e00bc17`) on 2026-12-01. Signup returns `ACCOUNT_EXISTS` for a phone that already has an account and leaves the PIN hash, name, and shop unchanged. Check-phone says not new for any existing row. Phone forms are normalized. Legacy SHA-256 login still works and locks. App shows login plus WhatsApp and Call. The owner accepted the copy. Not deployed. No Redmi check. |
 | `docs/emandi-6r-spec` | — | Unassigned | Phase 1 (Tasks 1 to 6) and Task 7 capture (issued list parked) merged to main on 2026-11-30. Tasks 8 to 10 not started; no 6R screens yet. Backend not deployed. |
 | `cursor/receipt-lot-validation-74ae` | [#68](https://github.com/Iamvive/MandiSamiti/pull/68) | Cursor cloud (Grok 4.7) | Validated receipt-lot parser for buy and sell print and share. Blank shop phone test. No device check. |
 | `mgr/2-backend-only-harden-post-api-v` | — | Antigravity | Hardened `POST /api/v1/events` with rate limit and shop existence check. Backend pytest 178 passed (Claude Code, 2026-11-26). Merged to main by pull request; not deployed. |
@@ -169,15 +177,17 @@ Done on `cursor/signup-refuse-existing-account-ab14`: `POST /api/v1/auth/signup`
 
 Verify: `cd backend && pytest` (191 passed) and `./gradlew jvmTest` (849 tests, 0 failures). Not deployed. No Redmi `d93c743` check.
 
-Done on `cursor/receipt-lot-validation-74ae`: printed and shared lot lines come from `ReceiptLotParser`. A remarks suffix is used only when the JSON is within the size cap, every priced field is present, and the lot gross sums to the entry gross. Otherwise the slip stays one line from the ledger. `माल की कीमत` is the entry gross. WhatsApp hides `कुल राशि` only for a validated multi-lot slip. A blank shop phone does not print `मो.:`.
+Done on `cursor/receipt-lot-parser-reuse-74ae`: lab slips (lab value and base value, bags may be 0) pass the lot check and stay in lab mode on edit. If remarks lots fail validation, the form shows a flat line but does not rewrite gross, net, bags, weight, or remarks until a lot field changes, and that state is not an unsaved change. Stock still splits a valid sell `DATA` suffix by crop.
 
-Verify: `./gradlew jvmTest`. In this environment the shared test process deadlocks in the existing `DayClosingSheetTest` (not this change). The same suite with one process per test class is 855 tests, 0 failures (composeApp 500, core-domain 132, core-data 210, core-database 13). No Redmi `d93c743` check.
+Verify: `./gradlew jvmTest`. 863 tests, 0 failures (composeApp 508, core-domain 132, core-data 210, core-database 13). No Redmi `d93c743` check.
 
-PR #65 is on `main` (`bc497b7`).
+PR #68 is on `main` (`fedc81f`).
 
 Still open from earlier (not this branch): Parchi-to-Khata back navigation, committed `backend/mandi_backend.db`, compose secrets, static OTP, and pull-request CI.
 
 ### Claude
+
+2026-11-30, `claude/otp-s2-request-verify`: S2 built and tested with the fake sender (341 passed). Sentry stack locals are off (342 passed). Pushed as PR #74 (merged into `feature/otp-login` on 2026-12-01), no real Redis or WhatsApp run. Before S4 ships: check per-IP limits behind Docker.
 
 Done: 2026-11-18, Task 12. Udhaar direction, kind, receiver, and cash `lend_id` sync both ways (`0008_udhaar_fields`). Tests passed. Not deployed. `udhaar-sync-and-backend-schema` stays failing until Vivek deploys and a device sync is checked.
 
@@ -188,6 +198,10 @@ Done: 2026-11-26, deploy packaging fix on `fix/deploy-local-files`. Verify: `cd 
 Done: 2026-11-26, review fixes on `mgr/2-backend-only-harden-post-api-v`. Verify: `cd backend && pytest`. Accepted by Vivek and sent to main by pull request. Next: staging check.
 
 Done: 2026-11-30, eMandi 6R plan on `docs/emandi-6r-spec`. Vivek approved the plan and its six choices the same day. Next: Antigravity builds from the plan index, stopping after each phase. Vivek's yes is still needed for the portal page capture (Task 7), the staging deploy after Task 6, and any real filing.
+
+### Antigravity
+
+Done: 2026-11-30, eMandi 6R Phase 2 (Tasks 8 to 10) on branch `feat/emandi-6r-phase2-tasks8-10`. Applied `ReceiptLotParser` check to `SixRLots.of`. Created `PortalPage.kt` and `FillStateMachine.kt` (Task 8), `engine.js` asset and `PortalHost` with WebView and session clear (Task 9), and `SixRViewModel.kt`, `SixRScreen.kt`, `SixRLotActions.kt`, `Screen.SixR` route and `BuyTransactionReceiptScreen` entry point (Task 10). Verified with `./gradlew :core-domain:jvmTest :core-data:jvmTest :composeApp:compileKotlinJvm :composeApp:compileStagingDebugKotlinAndroid :composeApp:assembleStagingDebug`. APK verified to contain `assets/emandi/engine.js`. Next: Task 11 and Phase 3 (findings 1 and 2 to be resolved before Task 11).
 
 ### Codex
 
