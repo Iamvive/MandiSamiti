@@ -125,6 +125,9 @@ async def sync_push(
             db.add(new_party)
             synced_parties.append(p_id)
 
+    # autoflush is off and child models declare no relationship(): insert parents before their children.
+    await db.flush()
+
     # 2. Sync Deals (Strictly isolated by shop_id)
     for d_in in payload.deals:
         d_id = d_in.id
@@ -208,6 +211,8 @@ async def sync_push(
             )
             db.add(new_deal)
             synced_deals.append(d_id)
+
+    await db.flush()  # deals before their transactions
 
     # 3. Sync Cash Transactions (Strictly isolated by shop_id)
     for t_in in payload.transactions:
@@ -538,6 +543,8 @@ async def sync_push(
             )
             db.add(new_lend)
             synced_lends.append(l_id)
+
+    await db.flush()  # lend entries before their settlements
 
     # 8. Sync Lend Settlements
     for ls_in in payload.lend_settlements:

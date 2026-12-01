@@ -380,6 +380,12 @@
       "description": "The prod deploy sync skips virtualenvs and env files and exits cleanly, and a test fails if an exclude flag is glued to the next one",
       "status": "failing",
       "evidence": "2026-12-01 (Claude Code, Sonnet 5.5), branch claude/fix-deploy-prod-excludes: the tightened test failed on deploy_prod.sh before the fix; after it, backend pytest 195 passed. The script's rsync flags run between dummy folders (openrsync): exit 0, venv skipped, destination-only file deleted. Env-file exclusion checked by the argument test only. Failing until a dry run against the server is reviewed."
+    },
+    {
+      "id": "sync-push-mixed-kinds-postgres",
+      "description": "POST /sync/push accepts one request that holds a new parent row and its child rows (party with buy, sell, lend or deal; lend with settlement) on Postgres",
+      "status": "passing",
+      "evidence": "2026-12-01 20:15 IST (Claude Code, Sonnet 5.5), branch claude/sync-push-fk from origin/main 4676137, local only: sync_push now flushes after parties, deals and lend entries; the single commit at the end is unchanged. tests/test_sync_push_fk.py (SQLite, foreign keys on, autoflush off): 7 failed and 2 passed before the fix, 9 passed after. Backend pytest 204 passed (195 before). PostgreSQL 16 in Docker: the 8 mixed pushes with autoflush off went from 7 failing to all passing, and a temporary copy of the new tests, including the failed-push-saves-nothing guard, gave 9 passed. Full suite redirected to Postgres, without the new SQLite-only file: 195 passed with foreign key checks off; with checks on, 20 failed, 171 passed and 4 errors, the same test list before and after. Not pushed, not merged, not deployed."
     }
   ]
 }

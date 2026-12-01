@@ -2004,3 +2004,11 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
   - Product question: Per-parchi `needs_6r_ids` is stored only in `sixRLocalEntity` on the phone and does not sync across devices.
 - Unverified: Dark theme on Redmi `d93c743` (`cmd uimode night yes` / `ui_night_mode 2` did not switch MIUI dark mode), Check result in non-dry-run, real 6R filing.
 - Next: Vivek to review findings, approve pushing `docs/6r-staging-sync`, and decide on `needs_6r_ids` sync + `SettingsScreen`/CheckOTP fixes.
+
+## 2026-12-01 20:15 IST, Claude Code (Sonnet 5.5): mixed `/sync/push` on Postgres
+- Changed: `sync_push` flushes after parties, deals and lend entries, so parents are inserted before child rows. Autoflush is off and the child models declare no `relationship()`. One commit at the end stays. New `backend/tests/test_sync_push_fk.py`.
+- Evidence (SQLite, foreign keys on): 7 failed and 2 passed before the fix, 9 passed after. Backend pytest 204 passed (195 before).
+- Evidence (PostgreSQL 16, Docker): 8 mixed pushes with autoflush off went from 7 failing to all passing. A temporary copy of the new tests gave 9 passed. Full suite without the new file: 195 passed with foreign key checks off; with checks on, 20 failed, 171 passed, 4 errors, the same list before and after (tests that seed no parent rows).
+- The new test file uses a SQLite `PRAGMA` and does not run against Postgres as written.
+- Not done: the Postgres 0005 migration test URL fix. That test is on `feature/otp-login` and `claude/otp-s4`, not on `main`.
+- Unverified: not pushed, merged or deployed. No app or device check.
