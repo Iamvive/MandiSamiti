@@ -2181,3 +2181,10 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: GitHub reports MERGED at 2026-12-01T12:55:59Z. The merged tree has no diff against `5e25036`, whose backend run was 412 passed, 1 skipped.
 - Unverified: Postgres, real Redis, real WhatsApp, device, deploy, client IP behind Docker.
 - Next: integration checks on Postgres, real Redis, real WhatsApp and a device; the app screens slice.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 integration checks on Postgres and Redis
+- Changed: no product code. Installed Colima and Docker through Homebrew; containers `ms-otp-pg` (postgres:16-alpine) and `ms-otp-redis` (redis:7-alpine) on localhost, test data only.
+- Evidence: migrations up, down and up on Postgres with no drift; Postgres 0005 test passed; full suite on real stores 413 passed with foreign key triggers off (387 passed, 21 failed, 4 errors, 1 skipped with them on); 52 race and TTL probes passed. Normal suite 412 passed, 1 skipped.
+- Found: a mixed `/sync/push` fails on Postgres (`sync-push-mixed-kinds-postgres`, also on `main`; the app sends one kind per request). The Postgres 0005 test breaks on a `+asyncpg` URL. Many sync tests seed no parent rows.
+- Unverified: real WhatsApp, device, deploy, client IP behind Docker.
+- Next: Vivek to choose between the two fixes, the app screens slice and deploy preparation.

@@ -70,9 +70,17 @@ Done:
 - Staging and prod refuse `SESSION_DAYS=0` (`backend/app/config.py`). No review point is left.
 - Backend pytest 412 passed, 1 skipped. One head `0006_six_r_other_serials`.
 
-Open: ask Vivek what comes next (integration checks, the app screens slice or deploy preparation).
+Integration checks ran 2026-12-01 19:55 IST (details in `PROGRESS.md`). Vivek chose Colima and Docker. Containers `ms-otp-pg` (port 55432) and `ms-otp-redis` (port 56379) exist; start with `colima start`, then `docker start ms-otp-pg ms-otp-redis`. The harness was in a session scratchpad and may be gone.
 
-Unverified: Postgres, real Redis, real WhatsApp, device, deploy, client IP behind Docker.
+Open, not fixed:
+
+- Mixed `/sync/push` fails on Postgres with a foreign key error, on this branch and `main`. The app sends one kind per request, so it is not affected today.
+- `tests/test_migrations.py` Postgres test builds `+psycopg22` from a `+asyncpg` URL.
+- 20 tests and 4 test setups seed no parent rows, so they only pass on SQLite.
+
+After that, still open: the app screens slice and deploy preparation.
+
+Unverified: real WhatsApp, device, deploy, client IP behind Docker.
 
 Before a deploy: an env file with `DEVICE_TRUST_DAYS=180` overrides the new default of 30.
 

@@ -391,7 +391,7 @@
       "id": "otp-0005-dedupe-migration",
       "description": "Migration 0005_webhook_dedupe upgrades a database at either version of 0004_auth_otp, with or without the webhook dedupe table, and keeps existing rows.",
       "status": "failing",
-      "evidence": "2026-12-01 14:42 IST (Claude Code, Sonnet 5.5), branch cursor/otp-0005-dedupe-a5dd: backend pytest 351 passed, 1 skipped; the new-0004 test failed before the fix. SQLite only. Unverified: Postgres upgrade, staging. 2026-12-01: merged into feature/otp-login (df2d326), 351 passed, 1 skipped on that branch; not deployed."
+      "evidence": "2026-12-01 14:42 IST (Claude Code, Sonnet 5.5), branch cursor/otp-0005-dedupe-a5dd: backend pytest 351 passed, 1 skipped; the new-0004 test failed before the fix. SQLite only. Unverified: Postgres upgrade, staging. 2026-12-01: merged into feature/otp-login (df2d326), 351 passed, 1 skipped on that branch; not deployed. 2026-12-01 19:55 IST: test_0005_webhook_dedupe_and_family_backfill_on_postgres passed on local PostgreSQL 16.16 with a `+psycopg` URL. With `+asyncpg` the test itself fails: its chained replace builds `+psycopg22`. Staging still unverified."
     },
     {
       "id": "deploy-prod-sync-excludes",
@@ -409,7 +409,13 @@
       "id": "otp-s4-enforcement",
       "description": "OTP slice S4 backend: single-use passes, device trust, refresh reuse revokes the family, mpin/reset, logout everywhere, auth_events, and a 30 day session with OTP_MODE not off",
       "status": "failing",
-      "evidence": "2026-12-01 17:43 IST (Claude Code, Sonnet 5.5), local branch claude/otp-s4: backend pytest 401 passed, 1 skipped, one alembic head 0006_six_r_other_serials. SQLite and fakeredis only. Same day, parallel MPIN guess fix: 403 passed, 1 skipped. Failing until Postgres, real Redis, real WhatsApp, device and deploy are verified. Not pushed. 2026-12-01: pushed, open as PR #83 into feature/otp-login after a rerun (403 passed, 1 skipped). Not merged or deployed. Same day: pass bound to the OTP device_id, 407 passed, 1 skipped. Same day: a replay clears trust only when it ends a live session, 409 passed, 1 skipped. Same day: prod and staging refuse SESSION_DAYS=0, 412 passed, 1 skipped. 2026-12-01: PR #83 merged into feature/otp-login (37d99ce). Not deployed."
+      "evidence": "2026-12-01 17:43 IST (Claude Code, Sonnet 5.5), local branch claude/otp-s4: backend pytest 401 passed, 1 skipped, one alembic head 0006_six_r_other_serials. SQLite and fakeredis only. Same day, parallel MPIN guess fix: 403 passed, 1 skipped. Failing until Postgres, real Redis, real WhatsApp, device and deploy are verified. Not pushed. 2026-12-01: pushed, open as PR #83 into feature/otp-login after a rerun (403 passed, 1 skipped). Not merged or deployed. Same day: pass bound to the OTP device_id, 407 passed, 1 skipped. Same day: a replay clears trust only when it ends a live session, 409 passed, 1 skipped. Same day: prod and staging refuse SESSION_DAYS=0, 412 passed, 1 skipped. 2026-12-01: PR #83 merged into feature/otp-login (37d99ce). Not deployed. 2026-12-01 19:55 IST (Claude Code, Sonnet 5.5), local Colima containers, PostgreSQL 16.16 and Redis 7.4.12, throwaway harness outside the repo: full suite 387 passed, 21 failed, 4 errors, 1 skipped; 20 failures and the 4 errors are foreign key violations from test data with no parent rows, 1 failure was caused by the harness. With foreign key triggers off: 413 passed. 52 probes passed for parallel OTP verify, signup, login and refresh (10 rounds each), parallel OTP request, key TTLs and code expiry. Alembic upgrade, downgrade to base and upgrade again passed, `alembic check` found no drift. Still failing until real WhatsApp, device and deploy are verified."
+    },
+    {
+      "id": "sync-push-mixed-kinds-postgres",
+      "description": "POST /sync/push accepts one request that holds a new parent row and its child rows (party with buy, sell, lend or deal; lend with settlement) on Postgres",
+      "status": "failing",
+      "evidence": "2026-12-01 19:55 IST (Claude Code, Sonnet 5.5): with autoflush off, as in app/database.py, 7 of 8 mixed pushes raised ForeignKeyViolation on PostgreSQL 16.16, on claude/otp-s4 and on origin/main 4676137. All 8 passed with autoflush on. The app is not affected today: SyncEngine sends one kind per request, parents first. Not fixed."
     }
   ]
 }
