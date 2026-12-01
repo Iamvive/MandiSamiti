@@ -44,6 +44,7 @@ import com.appwork.mandisamiti.ui.components.MandiScreenHeader
 import com.appwork.mandisamiti.ui.components.MandiSecondaryButton
 import com.appwork.mandisamiti.ui.parchi.FarmerSlipCashSettlementSheet
 import com.appwork.mandisamiti.ui.slip.ReceiptHtmlRenderer
+import com.appwork.mandisamiti.ui.slip.LOT_DETAIL_UNAVAILABLE
 import com.appwork.mandisamiti.ui.slip.ReceiptLotParser
 import com.appwork.mandisamiti.ui.slip.SlipSendBar
 import com.appwork.mandisamiti.ui.slip.slipRecipientPhone
@@ -530,7 +531,9 @@ fun buildFarmerSlipText(
     shopLicenceNo: String? = null,
     payments: List<CashTransaction> = emptyList()
 ): String {
-    val shownLots = ReceiptLotParser.shownBuyLots(lots, entry.grossPaisa)
+    val readLots = ReceiptLotParser.readBuy(entry.remarks, entry.grossPaisa)
+    val shownLots = if (lots.isNotEmpty()) ReceiptLotParser.shownBuyLots(lots, entry.grossPaisa) else readLots.lots
+    val lotsDropped = if (lots.isNotEmpty()) shownLots.isEmpty() else readLots.dropped
     return buildString {
     val isRevised = buySlipIsRevised(entry)
     val headerTitle = if (isRevised) "*किसान खरीद पर्चा (संशोधित)*" else "*किसान खरीद पर्चा*"
@@ -578,6 +581,7 @@ fun buildFarmerSlipText(
     } else {
         appendLine(slipEquation(entry.bagsCount, entry.weightPerBagGrams, entry.totalWeightGrams, entry.ratePaisaPerQuintal))
         appendLine("रकम: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
+        if (lotsDropped) appendLine(LOT_DETAIL_UNAVAILABLE)
         appendLine("--------------------")
     }
     appendLine("कुल वजन: ${formatQuintals2(entry.totalWeightGrams)} क्विंटल")

@@ -41,6 +41,14 @@ object ReceiptHtmlRenderer {
         return slipNo?.let { "#$it" } ?: ("#" + id.takeLast(6).uppercase())
     }
 
+    private fun StringBuilder.appendUnavailableLotNote() {
+        appendLine("<tr>")
+        appendLine("<td class=\"text-center\"></td>")
+        appendLine("<td>${escapeHtml(LOT_DETAIL_UNAVAILABLE)}</td>")
+        appendLine("<td></td>")
+        appendLine("</tr>")
+    }
+
     private fun extractVillage(remarks: String?): String? {
         if (remarks.isNullOrBlank()) return null
         val match = Regex("""(?:गाँव|गांव|Village):\s*([^,|\n]+)""", RegexOption.IGNORE_CASE).find(remarks)
@@ -230,7 +238,9 @@ object ReceiptHtmlRenderer {
             loanCutPaisa
         )
         val leftPaisa = BuyPaymentCalculations.calculateRemainingLeft(postDeduction, cashPaid)
-        val shownLots = ReceiptLotParser.shownBuyLots(lots, entry.grossPaisa)
+        val readLots = ReceiptLotParser.readBuy(entry.remarks, entry.grossPaisa)
+        val shownLots = if (lots.isNotEmpty()) ReceiptLotParser.shownBuyLots(lots, entry.grossPaisa) else readLots.lots
+        val lotsDropped = if (lots.isNotEmpty()) shownLots.isEmpty() else readLots.dropped
 
         return buildString {
             appendLine("<!DOCTYPE html>")
@@ -319,6 +329,7 @@ object ReceiptHtmlRenderer {
                 appendLine("<td>${escapeHtml(eq)}</td>")
                 appendLine("<td class=\"text-right nowrap\">₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}</td>")
                 appendLine("</tr>")
+                if (lotsDropped) appendUnavailableLotNote()
             }
             appendLine("</tbody>")
             appendLine("</table>")
@@ -423,7 +434,9 @@ object ReceiptHtmlRenderer {
         val phone = shop?.phoneNumber ?: ""
 
         val amounts = sellSlipAmounts(entry)
-        val shownLots = ReceiptLotParser.shownSellLots(lots, entry.grossPaisa)
+        val readLots = ReceiptLotParser.readSell(entry.remarks, entry.grossPaisa)
+        val shownLots = if (lots.isNotEmpty()) ReceiptLotParser.shownSellLots(lots, entry.grossPaisa) else readLots.lots
+        val lotsDropped = if (lots.isNotEmpty()) shownLots.isEmpty() else readLots.dropped
 
         return buildString {
             appendLine("<!DOCTYPE html>")
@@ -511,6 +524,7 @@ object ReceiptHtmlRenderer {
                 appendLine("<td>${escapeHtml(eq)}</td>")
                 appendLine("<td class=\"text-right nowrap\">₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}</td>")
                 appendLine("</tr>")
+                if (lotsDropped) appendUnavailableLotNote()
             }
             appendLine("</tbody>")
             appendLine("</table>")
