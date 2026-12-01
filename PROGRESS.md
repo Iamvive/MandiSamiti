@@ -1945,3 +1945,15 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Changed: pushed `claude/otp-pre-s4-fixes` (`74213dc`) and opened #79 onto `feature/otp-login`, with Vivek's yes.
 - Evidence: backend pytest 360 passed on that commit; the commit after it is docs only.
 - Next: review #79; with Vivek's OK, the read-only server check for the per-IP limit. No merge or deploy without Vivek's yes.
+
+## 2026-12-01 14:42 IST, Claude Code (Sonnet 5.5): `0005_webhook_dedupe` upgrades a database that already has the table (#77)
+- Changed: `0005` creates `whatsapp_webhook_dedupe` and its `created_at` index only when missing. The #76 edit of `0004` made the table on some databases, and `0005` failed there with "table already exists".
+- Evidence: new test failed with that error before the fix. After it, `tests/test_migrations.py` 5 passed, 1 skipped; backend pytest 351 passed, 1 skipped on Python 3.11; one Alembic head `0005_webhook_dedupe`.
+- Unverified: Postgres (`TEST_POSTGRES_URL` unset), any real database, staging. Not merged or deployed.
+- Next: Vivek approves the merge of #77.
+
+## 2026-12-01 14:52 IST, Claude Code (Sonnet 5.5): #77 merged, and `feature/otp-login` merged into the pre-S4 branch
+- Changed: #77 was merged into `feature/otp-login` (`df2d326`) with Vivek's yes. Merged that branch into `claude/otp-pre-s4-fixes` (#79). Kept both sides in `PROGRESS.md` and `FEATURES.json`; the `off` signup row of the contract says a legacy or null hash is refused with `ACCOUNT_EXISTS` and signup does not change the MPIN. Updated the #77 and `feature/otp-login` rows in `docs/STATUS.md`.
+- Evidence: backend pytest 364 passed, 1 skipped on Python 3.11 on the merged tree; one Alembic head `0005_webhook_dedupe`. `FEATURES.json` parses, 65 ids, none repeated.
+- Unverified: Postgres, real Redis, real WhatsApp, server client address behind Caddy, device, staging. Not pushed, not deployed.
+- Next: review #79; Vivek approves the push and the merge.

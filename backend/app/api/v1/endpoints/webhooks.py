@@ -20,7 +20,6 @@ from app.config import settings
 from app.database import get_db
 from app.models.whatsapp_webhook_dedupe import WhatsAppWebhookDedupe
 from app.core.whatsapp_webhook import (
-    DeliveryDeduper,
     DeliveryHook,
     LoggingDeliveryHook,
     parse_delivery_updates,
@@ -33,12 +32,7 @@ router = APIRouter()
 # Same ceiling as the Caddy limit on /api/v1/webhooks/* (`max_size 256KB`, decimal kilobytes).
 MAX_WEBHOOK_BYTES = 256_000
 
-_deduper = DeliveryDeduper()
 _hook: DeliveryHook = LoggingDeliveryHook()
-
-
-def get_deduper() -> DeliveryDeduper:
-    return _deduper
 
 
 def get_delivery_hook() -> DeliveryHook:

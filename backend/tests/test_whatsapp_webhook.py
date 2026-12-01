@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 
 from app.config import settings
-from app.core.whatsapp_webhook import DeliveryDeduper, parse_delivery_updates, signature_matches
-from app.api.v1.endpoints.webhooks import MAX_WEBHOOK_BYTES, get_deduper, get_delivery_hook
+from app.core.whatsapp_webhook import parse_delivery_updates, signature_matches
+from app.api.v1.endpoints.webhooks import MAX_WEBHOOK_BYTES, get_delivery_hook
 from app.main import app
 
 SECRET = "test-app-secret"
@@ -40,8 +40,6 @@ def webhook_settings(monkeypatch):
 @pytest.fixture
 def hook(client):
     collector = ListHook()
-    deduper = DeliveryDeduper()
-    app.dependency_overrides[get_deduper] = lambda: deduper
     app.dependency_overrides[get_delivery_hook] = lambda: collector
     yield collector
 
@@ -189,6 +187,29 @@ async def test_duplicate_status_is_idempotent_and_later_status_is_kept(client, w
 
 
 @pytest.mark.asyncio
+async def test_concurrent_duplicate_delivery_runs_the_hook_once(client, webhook_settings):
+    import asyncio
+
+    class CountingHook:
+        def __init__(self):
+            self.calls = 0
+
+        def record(self, update) -> None:
+            self.calls += 1
+
+    counter = CountingHook()
+    app.dependency_overrides[get_delivery_hook] = lambda: counter
+    body = _status_body(status="sent", wamid="wamid.RACE")
+    headers = {"X-Hub-Signature-256": _sign(body)}
+    first, second = await asyncio.gather(
+        client.post(PATH, content=body, headers=headers),
+        client.post(PATH, content=body, headers=headers),
+    )
+    assert sorted(response.json()["received"] for response in (first, second)) == [0, 1]
+    assert counter.calls == 1
+
+
+@pytest.mark.asyncio
 async def test_out_of_order_statuses_are_both_kept(client, webhook_settings, hook):
     read = _status_body(status="read", wamid="wamid.ORDER")
     delivered = _status_body(status="delivered", wamid="wamid.ORDER")
@@ -255,8 +276,6 @@ async def test_inbound_message_without_status_is_acked(client, webhook_settings,
 
 @pytest.mark.asyncio
 async def test_default_hook_logs_status_without_phone_or_secret(client, webhook_settings, caplog):
-    deduper = DeliveryDeduper()
-    app.dependency_overrides[get_deduper] = lambda: deduper
     app.dependency_overrides.pop(get_delivery_hook, None)
     # Alembic's fileConfig disables loggers that already exist when the migration tests run.
     log = logging.getLogger("app.core.whatsapp_webhook")

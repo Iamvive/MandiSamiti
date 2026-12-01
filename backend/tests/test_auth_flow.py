@@ -79,7 +79,7 @@ async def test_bad_phone_is_400(client):
                        ("signup", {"phone": "12345", "shop_name": "अ", "owner_name": "ब",
                                    "mandi_name": "स", "mpin": "1111"})]:
         r = await client.post(f"{URL}/{path}", json=body)
-        assert r.status_code == 422 and "INVALID_PHONE" in r.text
+        assert r.status_code == 400 and r.json()["detail"] == "INVALID_PHONE"
 
 
 @pytest.mark.asyncio

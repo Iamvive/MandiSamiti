@@ -8,7 +8,6 @@ Nullable columns only. Existing users and refresh tokens stay valid.
 phone_hash and ip_hash store HMAC-SHA256 hex, never a phone, an IP, an OTP, or an MPIN.
 
 """
-import uuid
 from typing import Sequence, Union
 
 from alembic import op
@@ -32,8 +31,6 @@ def upgrade() -> None:
         batch_op.add_column(sa.Column("revoked_reason", sa.String(length=32), nullable=True))
         batch_op.create_index("ix_refresh_tokens_device_id", ["device_id"], unique=False)
         batch_op.create_index("ix_refresh_tokens_family_id", ["family_id"], unique=False)
-
-    _backfill_refresh_families()
 
     op.create_table(
         "devices",
@@ -79,34 +76,8 @@ def upgrade() -> None:
         batch_op.create_index("ix_auth_events_phone_hash", ["phone_hash"], unique=False)
         batch_op.create_index("ix_auth_events_created_at", ["created_at"], unique=False)
 
-    op.create_table(
-        "whatsapp_webhook_dedupe",
-        sa.Column("id", sa.String(), nullable=False),
-        sa.Column("wamid", sa.String(), nullable=False),
-        sa.Column("status", sa.String(length=32), nullable=False),
-        sa.Column("created_at", sa.BigInteger(), nullable=False),
-        sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("wamid", "status", name="uq_whatsapp_webhook_dedupe_wamid_status"),
-    )
-
-
-def _backfill_refresh_families() -> None:
-    """One family id per refresh row that predates this migration."""
-    bind = op.get_bind()
-    rows = bind.execute(sa.text("SELECT jti FROM refresh_tokens WHERE family_id IS NULL")).fetchall()
-    for row in rows:
-        bind.execute(
-            sa.text(
-                "UPDATE refresh_tokens SET family_id = :family_id "
-                "WHERE jti = :jti AND family_id IS NULL"
-            ),
-            {"family_id": str(uuid.uuid4()), "jti": row[0]},
-        )
-
 
 def downgrade() -> None:
-    op.drop_table("whatsapp_webhook_dedupe")
-
     with op.batch_alter_table("auth_events", schema=None) as batch_op:
         batch_op.drop_index("ix_auth_events_created_at")
         batch_op.drop_index("ix_auth_events_phone_hash")

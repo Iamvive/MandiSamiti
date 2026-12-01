@@ -385,7 +385,13 @@
       "id": "otp-pre-s4-fixes",
       "description": "OTP fixes needed before slice S4: staging and prod refuse OTP_MODE other than off, staging passes the OTP settings, prod trusts its Docker gateway for the per-IP limit, codes work only for the requesting device, Redis OTP keys use phone_key, contract corrected",
       "status": "failing",
-      "evidence": "2026-12-01 (Claude Code, Sonnet 5.5), branch claude/otp-pre-s4-fixes: backend pytest 360 passed on Python 3.11, alembic head 0004_auth_otp only. Tests written first and seen failing for Tasks 1 to 4. Fake sender and fakeredis only. Failing until the per-IP client address is observed behind Caddy and Docker on a server; no Docker run, real Redis, WhatsApp send, device check or deploy."
+      "evidence": "2026-12-01 (Claude Code, Sonnet 5.5), branch claude/otp-pre-s4-fixes: backend pytest 360 passed on Python 3.11, alembic head 0004_auth_otp only. Tests written first and seen failing for Tasks 1 to 4. Fake sender and fakeredis only. Failing until the per-IP client address is observed behind Caddy and Docker on a server; no Docker run, real Redis, WhatsApp send, device check or deploy. 2026-12-01 14:52 IST: merged feature/otp-login (df2d326) into the branch; backend pytest 364 passed, 1 skipped, alembic head 0005_webhook_dedupe."
+    },
+    {
+      "id": "otp-0005-dedupe-migration",
+      "description": "Migration 0005_webhook_dedupe upgrades a database at either version of 0004_auth_otp, with or without the webhook dedupe table, and keeps existing rows.",
+      "status": "failing",
+      "evidence": "2026-12-01 14:42 IST (Claude Code, Sonnet 5.5), branch cursor/otp-0005-dedupe-a5dd: backend pytest 351 passed, 1 skipped; the new-0004 test failed before the fix. SQLite only. Unverified: Postgres upgrade, staging. 2026-12-01: merged into feature/otp-login (df2d326), 351 passed, 1 skipped on that branch; not deployed."
     }
   ]
 }
