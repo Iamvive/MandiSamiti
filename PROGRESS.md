@@ -1957,3 +1957,10 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: backend pytest 364 passed, 1 skipped on Python 3.11 on the merged tree; one Alembic head `0005_webhook_dedupe`. `FEATURES.json` parses, 65 ids, none repeated.
 - Unverified: Postgres, real Redis, real WhatsApp, server client address behind Caddy, device, staging. Not pushed, not deployed.
 - Next: review #79; Vivek approves the push and the merge.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): review of PR #79 on the merged branch (`45941f0`)
+- Result: no blocker found. Not pushed, not merged.
+- Evidence: read the app, compose, env example and contract changes against `origin/feature/otp-login`; backend pytest 364 passed, 1 skipped on this tree. Signup refuses any existing phone with `ACCOUNT_EXISTS`, matching the merged contract row. New OTP routes keep 422; only check-phone, signup and login map a bad phone to 400.
+- Follow-ups for S4: staging trusts loopback only, so behind a proxy or Docker NAT all clients may share one per-IP bucket; the pepper checks in `config.py` now always end in the mode refusal; the pinned subnet and a network recreate are unchecked on the server.
+- Found outside this PR, also on `main` (`8a10779`): `backend/scripts/deploy_prod.sh` line 15 lacks a space in `'venv'--exclude '.env*'`. `venv` and env files are not excluded and rsync exits 23, so `set -e` stops the script after copying. Reproduced locally with dummy files on openrsync. Do not run the script until fixed.
+- Unverified: Postgres, real Redis, WhatsApp, server client address behind Caddy, device, deploy.
