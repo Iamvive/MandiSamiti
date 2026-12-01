@@ -2237,3 +2237,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: backend pytest (SQLite) 421 passed, 1 skipped. `./gradlew jvmTest testDebugUnitTest` successful: 890 JVM tests and 155 core-domain debug unit tests, 0 failures.
 - Not run: Postgres suite, Android build, Redmi check, deploy.
 - Next: merge the PR into `feature/otp-login`, then the OTP app screens slice.
+
+## 2026-12-01 23:18 IST, Claude Code (Sonnet 5.5): PR #87 merged into `feature/otp-login`
+- Changed: Vivek approved the merge. PR #87 merged with merge commit `42f0183` (parents `357462d`, `a9f848e`).
+- Evidence: `gh pr view 87` reports `MERGED`. `git diff ag/otp-app origin/feature/otp-login` is empty, so the base has the same files as the tested `a9f848e`.
+- Not run: no tests or build after the merge. Nothing deployed.
+- Next: OTP app screens plan, Task 0 step 2 onward.
