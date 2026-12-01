@@ -2257,3 +2257,10 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Pushed: `ag/otp-app` with the plan, Tasks 0 and 0A, and this entry. Added feature `auth-keep-unsynced-entries-on-sign-in`.
 - Task 1: steps 1 to 5 are written but uncommitted in `/Users/appworx/Desktop/ms-otp-app-wt` (14 files). The step 6 test and build run was stopped before it finished, so Task 1 is unverified.
 - Next: run Task 1 step 6, commit (step 7), then Tasks 2 to 9.
+
+## 2026-12-02 02:05 IST, Claude Code (Sonnet 5.5): OTP app screens night run blocked before Task 1
+- Changed: nothing in code. Branch `claude/otp-app-night` from `ag/otp-app` (`880f2c6`).
+- Blocked: the Android SDK cannot be installed. `curl https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip` failed with `CONNECT tunnel failed, response 403` (agent proxy: host not allowed). `dl.google.com/android/repository/repository2-3.xml` fails the same way. `maven.google.com` answers 200, but the SDK platform and build tools come from `dl.google.com`. No `ANDROID_HOME`, no `sdkmanager`.
+- Not done: baseline run, Tasks 1 to 5, FEATURES.json changes. No code was written, because it could not be compiled or tested.
+- Unverified: everything. Task 1 (14 files from the laptop) stays unverified and unpushed.
+- Next: allow `dl.google.com` for this environment (or preinstall the SDK), then rerun this routine.
