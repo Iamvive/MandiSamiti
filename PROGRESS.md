@@ -2175,3 +2175,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: three new tests in `tests/test_config.py` failed first. From `backend/`, pytest 412 passed, 1 skipped; one head `0006_six_r_other_serials`.
 - Unverified: Postgres, real Redis, real WhatsApp, device, deploy, client IP behind Docker.
 - Next: Vivek decides on merging PR #83.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 merged
+- Changed: PR #83 merged into `feature/otp-login` with a merge commit (`37d99ce`) on Vivek's yes.
+- Evidence: GitHub reports MERGED at 2026-12-01T12:55:59Z. The merged tree has no diff against `5e25036`, whose backend run was 412 passed, 1 skipped.
+- Unverified: Postgres, real Redis, real WhatsApp, device, deploy, client IP behind Docker.
+- Next: integration checks on Postgres, real Redis, real WhatsApp and a device; the app screens slice.

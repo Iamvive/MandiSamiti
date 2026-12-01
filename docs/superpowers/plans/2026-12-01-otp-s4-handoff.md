@@ -57,9 +57,9 @@ Baseline: 369 passed, 1 skipped. One Alembic head: `0006_six_r_other_serials`.
 - `PROGRESS.md`, `FEATURES.json` (OTP status `failing`) and the `docs/STATUS.md` row updated as Task 8 says.
 - Report lists the commits, any deviation from the plan and what is unverified: Postgres, real Redis, real WhatsApp, device, deploy.
 
-## Next session (updated 2026-12-01, after the review fixes)
+## Next session (updated 2026-12-01, after the merge)
 
-Worktree `/Users/appworx/Desktop/ms-otp-s2-wt`, branch `claude/otp-s4`, pushed. PR #83 into `feature/otp-login` is open and not merged. No CI checks are attached.
+Worktree `/Users/appworx/Desktop/ms-otp-s2-wt`, branch `claude/otp-s4`. PR #83 is merged into `feature/otp-login` (`37d99ce`).
 
 Done:
 
@@ -70,9 +70,7 @@ Done:
 - Staging and prod refuse `SESSION_DAYS=0` (`backend/app/config.py`). No review point is left.
 - Backend pytest 412 passed, 1 skipped. One head `0006_six_r_other_serials`.
 
-Open:
-
-1. Vivek's yes or no on merging PR #83.
+Open: ask Vivek what comes next (integration checks, the app screens slice or deploy preparation).
 
 Unverified: Postgres, real Redis, real WhatsApp, device, deploy, client IP behind Docker.
 
