@@ -60,7 +60,8 @@ Baseline: 369 passed, 1 skipped. One Alembic head: `0006_six_r_other_serials`.
 ## Next session (written 2026-12-01 after the build)
 
 - Done: Tasks 1 to 8 and the parallel MPIN guess fix, committed locally. Pytest 403 passed, 1 skipped; one head `0006_six_r_other_serials`. The state and baseline above are from before the build.
-- Open: Vivek's yes to push `claude/otp-s4` and open a PR to `feature/otp-login`.
+- Done: pushed with Vivek's yes. PR #83 into `feature/otp-login` is open.
+- Open: the review points below, then Vivek's yes or no on the merge.
 - Open review points: a pass is not tied to the OTP device; a try with a valid pass is bounded by the phone lock only; an old rotated token with its device id can clear that device's trust again; `SESSION_DAYS=0` is not refused on staging or prod.
 - Unverified: Postgres, real Redis, real WhatsApp, device, deploy, client IP behind Docker.
 - No `hot.md` or submodule pointer change until Vivek tests and approves.

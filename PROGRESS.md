@@ -2143,3 +2143,8 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: before the push, from `backend/`, pytest 403 passed, 1 skipped; one head `0006_six_r_other_serials`; a pattern scan of added lines found no secrets.
 - Unverified: Postgres, real Redis, real WhatsApp, device, deploy, client address behind Docker.
 - Next: Vivek decides on the open review points and the merge.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 feature list and handoff note PR #83
+- Changed: added PR #83 to the `otp-s4-enforcement` evidence (status stays `failing`) and marked the push done in the S4 handoff.
+- Evidence: `gh pr view 83` shows the PR open with no CI checks attached.
+- Next: Vivek decides on the open review points and the merge.
