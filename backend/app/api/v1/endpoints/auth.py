@@ -1,9 +1,9 @@
 import hashlib
-import re
 import secrets
 import time
 import uuid
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from pydantic import ValidationError
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,7 +25,6 @@ from app.config import settings
 
 router = APIRouter()
 
-PHONE_RE = re.compile(r"^[6-9]\d{9}$", re.ASCII)
 MAX_MPIN_FAILS_PER_PHONE = 10
 PHONE_LOCK_S = 86400
 
@@ -34,15 +33,22 @@ def _unauthorized(detail="INVALID_MPIN"):
     return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=detail)
 
 
-def _device_mismatch(requested: str | None, existing: RefreshToken | None, payload: dict) -> bool:
-    if not requested:
-        return False
-    bound = None
+def _bound_device_id(existing: RefreshToken | None, payload: dict) -> str | None:
     if existing and existing.device_id:
-        bound = existing.device_id
-    elif payload.get("device_id"):
-        bound = payload["device_id"]
-    return bool(bound) and bound != requested
+        return existing.device_id
+    claimed = payload.get("device_id")
+    return claimed if isinstance(claimed, str) and claimed else None
+
+
+def _device_mismatch(requested: str | None, existing: RefreshToken | None, payload: dict) -> bool:
+    """A device-bound refresh must be presented with that same device id.
+
+    Omitting device_id is a mismatch. A pre-0004 token with no device id may omit it.
+    """
+    bound = _bound_device_id(existing, payload)
+    if not bound:
+        return False
+    return requested != bound
 
 
 def _clean_phone(raw: str) -> str:
@@ -108,13 +114,21 @@ def _pin_matches(plain: str, stored: str | None) -> bool:
 
 
 @router.post("/check-phone", response_model=CheckPhoneResponse)
-async def check_phone(req: CheckPhoneRequest, db: AsyncSession = Depends(get_db)):
-    # New clients learn new-vs-existing from otp/verify, after they prove the phone.
-    # Old builds keep this route until OTP_MODE=required.
+async def check_phone(request: Request, db: AsyncSession = Depends(get_db)):
+    # Retired before the body is read, so a missing body is 410, not 422.
     if settings.OTP_MODE == "required":
         raise HTTPException(status.HTTP_410_GONE, detail={"code": "CHECK_PHONE_RETIRED"})
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="INVALID_PHONE")
+    try:
+        req = CheckPhoneRequest.model_validate(payload)
+    except ValidationError:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="INVALID_PHONE")
     phone = _clean_phone(req.phone)
     user = await _user_for_phone(db, phone)
+    # Any row counts, including a legacy hash, a null hash, and an inactive account.
     return CheckPhoneResponse(is_new_user=user is None)
 
 
@@ -187,11 +201,17 @@ async def refresh(req: RefreshRequest, db: AsyncSession = Depends(get_db)):
     if _device_mismatch(req.device_id, existing, payload):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail={"code": "DEVICE_MISMATCH"})
     now = int(time.time() * 1000)
+    # Stamp the family onto the revoked row too, so a pre-0004 null family is not a dead end.
+    family_id = (
+        (existing.family_id if existing and existing.family_id else None)
+        or (payload.get("family_id") if isinstance(payload.get("family_id"), str) else None)
+        or str(uuid.uuid4())
+    )
     # Atomic rotate: only one caller can flip revoked_at from NULL.
     res = await db.execute(
         update(RefreshToken)
         .where(RefreshToken.jti == payload["jti"], RefreshToken.revoked_at.is_(None), RefreshToken.expires_at > now)
-        .values(revoked_at=now, last_used_at=now, revoked_reason="rotated")
+        .values(revoked_at=now, last_used_at=now, revoked_reason="rotated", family_id=family_id)
     )
     if res.rowcount != 1:
         await db.rollback()
@@ -201,11 +221,6 @@ async def refresh(req: RefreshRequest, db: AsyncSession = Depends(get_db)):
         await db.rollback()
         raise _unauthorized("INVALID_REFRESH")
     device_id = req.device_id or (existing.device_id if existing else None) or payload.get("device_id")
-    family_id = (
-        (existing.family_id if existing and existing.family_id else None)
-        or payload.get("family_id")
-        or str(uuid.uuid4())
-    )
     new_refresh, jti, exp_ms = create_refresh_token(user.id, device_id=device_id, family_id=family_id)
     db.add(RefreshToken(
         jti=jti, user_id=user.id, expires_at=exp_ms, device_id=device_id, family_id=family_id,

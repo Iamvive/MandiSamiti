@@ -1,4 +1,3 @@
-import logging
 import secrets
 from pathlib import Path
 
@@ -39,10 +38,9 @@ def test_dev_allows_default_secret():
     assert Settings(_env_file=None).SECRET_KEY == DEFAULT_SECRET_KEY
 
 
-def test_prod_static_otp_logs_loud_warning(caplog):
-    with caplog.at_level(logging.WARNING):
+def test_prod_refuses_static_otp():
+    with pytest.raises(ValueError, match="OTP_STATIC_ENABLED"):
         _deployed(OTP_STATIC_ENABLED=True)
-    assert any("OTP_STATIC_ENABLED" in r.message and r.levelno == logging.WARNING for r in caplog.records)
 
 
 def test_settings_strip_whatsapp_secret_and_verify_token():

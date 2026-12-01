@@ -251,3 +251,57 @@ async def test_check_phone_retires_only_when_otp_mode_required(client, monkeypat
     retired = await client.post(f"{URL}/check-phone", json=body)
     assert retired.status_code == 410
     assert retired.json()["detail"] == {"code": "CHECK_PHONE_RETIRED"}
+
+
+@pytest.mark.asyncio
+async def test_check_phone_required_with_no_body_is_410(client, monkeypatch):
+    monkeypatch.setattr(settings, "OTP_MODE", "required")
+    retired = await client.post(f"{URL}/check-phone")
+    assert retired.status_code == 410
+    assert retired.json()["detail"] == {"code": "CHECK_PHONE_RETIRED"}
+
+
+@pytest.mark.asyncio
+async def test_bound_refresh_rejects_omitted_device_id(client):
+    from app.core.security import decode_token
+
+    created = await client.post(f"{URL}/signup", json={
+        "phone": "9876500093", "shop_name": "Shop", "owner_name": "Owner",
+        "mandi_name": "Mandi", "mpin": "4826", "device_id": DEVICE,
+    })
+    token = created.json()["refresh_token"]
+    missing = await client.post(f"{URL}/refresh", json={"refresh_token": token})
+    assert missing.status_code == 401
+    assert missing.json()["detail"] == {"code": "DEVICE_MISMATCH"}
+    kept = await client.post(f"{URL}/refresh", json={"refresh_token": token, "device_id": DEVICE})
+    assert kept.status_code == 200
+    assert decode_token(kept.json()["refresh_token"])["device_id"] == DEVICE
+
+
+@pytest.mark.asyncio
+async def test_rotate_writes_family_id_onto_a_null_row(client, db_sessionmaker):
+    from app.core.security import decode_token
+
+    created = await client.post(f"{URL}/signup", json={
+        "phone": "9876500094", "shop_name": "Shop", "owner_name": "Owner",
+        "mandi_name": "Mandi", "mpin": "4826", "device_id": DEVICE,
+    })
+    token = created.json()["refresh_token"]
+    old_jti = decode_token(token)["jti"]
+    async with db_sessionmaker() as session:
+        row = (await session.execute(select(RefreshToken).where(RefreshToken.jti == old_jti))).scalar_one()
+        row.family_id = None
+        await session.commit()
+    rotated = await client.post(f"{URL}/refresh", json={"refresh_token": token, "device_id": DEVICE})
+    assert rotated.status_code == 200
+    family_id = decode_token(rotated.json()["refresh_token"])["family_id"]
+    async with db_sessionmaker() as session:
+        row = (await session.execute(select(RefreshToken).where(RefreshToken.jti == old_jti))).scalar_one()
+        assert row.family_id == family_id
+        assert row.revoked_reason == "rotated"
+
+
+def test_otp_policy_reads_live_settings(monkeypatch):
+    import app.core.otp_policy as policy
+    monkeypatch.setattr(settings, "OTP_SENDS_PER_PHONE_HOUR", 11)
+    assert policy.OTP_SENDS_PER_PHONE_HOUR == 11

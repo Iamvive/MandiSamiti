@@ -53,7 +53,7 @@ sequenceDiagram
 
 ## Deviations
 
-1. Purposes are `signup`, `new_device`, `forgot_mpin`, and `legacy_reset`. The canvas used one `mpin_reset` purpose. The two reset purposes cannot be swapped, and their revoke rules differ.
+1. Purposes are `signup`, `new_device`, `forgot_mpin`, and `legacy_reset`. The canvas used one `mpin_reset` purpose. `forgot_mpin` and `legacy_reset` share the same revoke-all rule. Refresh reuse revokes that device's family only. Forgot-MPIN, legacy reset, and logout-everywhere revoke every refresh token for the user.
 2. `check-phone` is unchanged while `OTP_MODE` is `off` or `optional`. It returns 410 `CHECK_PHONE_RETIRED` only when mode is `required`. Old builds still call it. Enumeration resistance for new builds is the identical `otp/request` response, and `is_new_user` only after a correct code.
 3. Client IP is taken from `X-Forwarded-For` only when the socket peer is in `TRUSTED_PROXY_IPS`. The address used is the right-most hop that is not itself a trusted proxy, because Caddy appends and a client can prepend a fake address. `X-Real-IP` is ignored. Per-IP limits are best-effort. The limits that matter are per phone and per device.
 4. After the 90-day refresh expires, a known device calls login and passes a fresh MPIN. Trust itself lasts 180 days from `last_login_at` (`DEVICE_TRUST_DAYS`). Past that, the next login is OTP plus MPIN. S4 does not mint a refresh from an expired token.
@@ -90,7 +90,7 @@ Anything else is OTP plus MPIN when `OTP_MODE=required`.
 | --- | --- |
 | Signup, or OTP plus MPIN on this device | Set `trusted_at` and `last_login_at` to now. Set `mpin_fail_count` to 0 and clear `otp_required_at`. |
 | MPIN success on a device that is already known | Set `last_login_at` to now and `mpin_fail_count` to 0. Leave `trusted_at` as it is. |
-| 5 wrong MPINs on this device (`DEVICE_MPIN_FAILS_BEFORE_OTP`, column `mpin_fail_count`) | Set `otp_required_at`. The next login on this device is OTP plus MPIN. The phone lock at 10 wrong MPINs (`ACCOUNT_LOCKED`) still applies across devices. |
+| 5 wrong MPINs on this device (`DEVICE_MPIN_FAILS_BEFORE_OTP`, column `mpin_fail_count`) | S4 increments `mpin_fail_count` on each wrong MPIN for that device, resets it to 0 on a successful login, and at 5 sets `otp_required_at`. The next login on that device is OTP plus MPIN. S4 ships behaviour tests for the increment, the reset, and the fifth failure. The Redis phone lock at 10 (`ACCOUNT_LOCKED`, 24 hours) stays as the account-wide lock. Both counters apply. |
 | 180 days since `last_login_at` | Trust has ended. S4 clears `trusted_at` when it enforces this. The next login is OTP plus MPIN. |
 | Refresh token expires | Return `INVALID_REFRESH`. Do not mint a new refresh. The client calls `POST /login` and passes a fresh MPIN. OTP is required only when the device is no longer known. |
 | Refresh-token reuse | Revoke that device's family (`revoked_reason` `reuse`). Clear `trusted_at` on that device and set `otp_required_at`. Write `auth_event` `refresh_reuse`. |
@@ -228,11 +228,13 @@ MPIN errors stay `MPIN_INVALID` (with `attempts_left`) and `ACCOUNT_LOCKED`.
 
 Body: `refresh_token`, optional `device_id`.
 
-S1 stores `device_id` and `family_id` on the new row and copies the family onto the rotated token. Omitting `device_id` does not unbind a token that already has one. Sending a different `device_id` than the one stored (or than the `device_id` claim) is 401 `DEVICE_MISMATCH` and does not rotate.
+S1 stores `device_id` and `family_id` on the new row. If the row or the token claim has a `device_id`, the request must send that same `device_id`. Omitting it is 401 `DEVICE_MISMATCH` and does not rotate or unbind the token. A token with no device id may still omit it.
+
+`0004_auth_otp` backfills one family id onto every refresh row that lacks one. `0003_six_r_entries` already owns revision 0003, so this stays on 0004. On rotate, S1 writes that family id onto the revoked row as well as the child, including when the revoked row's `family_id` was null. Reuse of the old jti therefore revokes the live family.
 
 An expired token is `INVALID_REFRESH`. S4 does not mint a replacement. The client calls login.
 
-S4, when the presented jti is already revoked with reason `rotated` or `reuse`: revoke every live token in that `family_id` (a null family revokes that jti only), clear `trusted_at` on that device, set `otp_required_at`, write `auth_event` `refresh_reuse`, and return 401 `REFRESH_REUSE`. A token revoked with `logout`, `forgot_mpin`, `legacy_reset`, or `logout_everywhere` stays 401 `INVALID_REFRESH`. A double-submitted refresh can look like reuse. The app should send one refresh at a time.
+S4, when the presented jti is already revoked with reason `rotated` or `reuse`: revoke every live token in that `family_id`, clear `trusted_at` on that device, set `otp_required_at`, write `auth_event` `refresh_reuse`, and return 401 `REFRESH_REUSE`. A token revoked with `logout`, `forgot_mpin`, `legacy_reset`, or `logout_everywhere` stays 401 `INVALID_REFRESH`. A double-submitted refresh can look like reuse. The app should send one refresh at a time.
 
 | HTTP | code | When |
 | --- | --- | --- |
@@ -305,7 +307,8 @@ Migration `0004_auth_otp` revises `0003_six_r_entries`. Downgrade drops the new 
 | --- | --- |
 | `users` | `phone_verified_at` BigInteger, null. Set when OTP proves the phone. |
 | `refresh_tokens` | `device_id`, `family_id`, `last_used_at`, `revoked_reason`. All null on old rows. |
-| `devices` | `id`, `user_id`, `device_id`, `created_at`, `last_seen_at`, `last_login_at`, `mpin_fail_count` (default 0), `trusted_at`, `otp_required_at`, `revoked_at`, `revoked_reason`, `app_version`. Unique `(user_id, device_id)`. |
+| `devices` | `id`, `user_id`, `device_id`, `created_at`, `last_seen_at`, `last_login_at`, `mpin_fail_count` (default 0), `trusted_at`, `otp_required_at`, `revoked_at`, `revoked_reason`, `app_version`. Unique `(user_id, device_id)`. S4 increments `mpin_fail_count` on a wrong MPIN, resets it to 0 on success, and at 5 sets `otp_required_at`. |
+| `whatsapp_webhook_dedupe` | `id`, `wamid`, `status`, `created_at`. Unique `(wamid, status)`. The webhook commits this row before the delivery hook. A conflict skips the hook. Added on `0004_auth_otp` because `0003` is the 6R migration. |
 | `auth_events` | `id`, `user_id` null, `phone_hash`, `event`, `purpose`, `channel`, `wamid`, `status`, `error_code`, `ip_hash`, `device_id`, `app_version`, `created_at`. |
 
 `revoked_reason` is one of `rotated`, `logout`, `reuse`, `forgot_mpin`, `legacy_reset`, `logout_everywhere`. `forgot_mpin`, `legacy_reset`, and `logout_everywhere` each mean every token for that user. `reuse` means that device's family.
@@ -319,7 +322,8 @@ Timestamps are epoch milliseconds, matching the other tables. There are no money
 ```text
 phone_hash = HMAC-SHA256(key=AUTH_EVENT_PEPPER, msg=<10 digit phone>) as lowercase hex
 ip_hash    = HMAC-SHA256(key=AUTH_EVENT_PEPPER, msg=<client IP string>) as lowercase hex
-code_hmac  = HMAC-SHA256(key=OTP_PEPPER, msg=<6 digit code>) as lowercase hex
+code_hmac  = HMAC-SHA256(key=OTP_PEPPER, msg=<10 digit phone> + ":" + <purpose> + ":" + <6 digit code>) as lowercase hex
+phone_key  = HMAC-SHA256(key=OTP_PEPPER, msg="phone:" + <10 digit phone>) as lowercase hex
 ```
 
 Use `app.core.auth_hmac.hmac_sha256_hex`. It refuses an empty pepper. Do not store `SHA-256(phone)` or `SHA-256(pepper + phone)`.
@@ -336,15 +340,15 @@ Use `app.core.auth_hmac.hmac_sha256_hex`. It refuses an empty pepper. Do not sto
 
 ## Redis keys (S2)
 
-Codes are stored as `code_hmac`, never as the code itself. Windows count across purposes.
+S2 stores `code_hmac` over `phone:purpose:code`, never the code alone. Redis keys use `phone_key`. They must not contain the raw phone number. Windows count across purposes.
 
 | Key | Contents | TTL |
 | --- | --- | --- |
-| `otp:{purpose}:{phone}` | `code_hmac`, `fails`, `wamid` | `OTP_EXPIRE_SECONDS` (300) |
-| `otp_cooldown:{phone}` | marker | 60 seconds |
-| `otp_phone_15m:{phone}` | counter | 900 seconds |
-| `otp_phone_1h:{phone}` | counter | 3600 seconds |
-| `otp_phone_1d:{phone}` | counter | 86400 seconds |
+| `otp:{purpose}:{phone_key}` | `code_hmac`, `fails`, `wamid` | `OTP_EXPIRE_SECONDS` (300) |
+| `otp_cooldown:{phone_key}` | marker | 60 seconds |
+| `otp_phone_15m:{phone_key}` | counter | 900 seconds |
+| `otp_phone_1h:{phone_key}` | counter | 3600 seconds |
+| `otp_phone_1d:{phone_key}` | counter | 86400 seconds |
 | `otp_device_1h:{device_id}` | counter | 3600 seconds |
 | `otp_device_1d:{device_id}` | counter | 86400 seconds |
 | `otp_ip_1h:{ip_hash}` | counter, only when a client IP exists | 3600 seconds |
@@ -372,7 +376,7 @@ DEVICE_TRUST_DAYS=180
 DEVICE_MPIN_FAILS_BEFORE_OTP=5
 ```
 
-These match `app/core/otp_policy.py`, which reads the Settings defaults. `OTP_GLOBAL_DAILY_CAP=500` is a placeholder pending owner decision. Prod and staging reject 0 for every send cap, the global cap, the trust window, and the per-device MPIN fail count. Dev may set `OTP_GLOBAL_DAILY_CAP=0` to skip the global cap locally. S2 skips the global comparison only in that dev case.
+`app/core/otp_policy.py` reads the live settings object on each lookup, not a copy of the Settings defaults taken at import. Callers must use `otp_policy.OTP_MAX_ATTEMPTS` and not `from otp_policy import OTP_MAX_ATTEMPTS`. `OTP_GLOBAL_DAILY_CAP=500` is a placeholder pending owner decision. Prod and staging reject 0 for every send cap, the global cap, the trust window, and the per-device MPIN fail count. Dev may set `OTP_GLOBAL_DAILY_CAP=0` to skip the global cap locally. S2 skips the global comparison only in that dev case.
 
 ## Config
 

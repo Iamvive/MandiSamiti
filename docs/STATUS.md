@@ -6,6 +6,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-12-01 | Claude Code (Sonnet 5.5) | #76 reviewed and merged into `feature/otp-login`. Not on `main`, not deployed, no device check. Before a prod deploy set `OTP_STATIC_ENABLED=false`; `.env.prod.example` still says `true`. |
 | 2026-12-01 | Claude Code (Sonnet 5.5) | #69 (`e78c88e`) and #74 (`108ba66`) merged into `feature/otp-login`, then `main` (`6c0c8c8`) merged into it. Not on `main`, not deployed, no device check. |
 | 2026-12-01 | Claude Code (Sonnet 5.5) | #67 merged into `main` (`e00bc17`). `main` then merged into `cursor/receipt-lot-parser-reuse-74ae` (#71, merged later that day as `6c0c8c8`). Not deployed, no device check. |
 | 2026-11-30 | Claude Code (Sonnet 5.5) | `claude/otp-s2-request-verify` pushed and opened as PR #74 onto the #69 branch. Backend pytest 342 passed on `3e9f8bc`. Not merged or deployed. |
@@ -42,7 +43,9 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
-| `feature/otp-login` | — | Claude Code | Holds OTP S1 to S3 (#66, #70, #69, #74) and `main` at `6c0c8c8`. Not on `main`, not deployed. S4 and the app screens not built. `OTP_MODE` stays `off`. |
+| `feature/otp-login` | — | Claude Code | Holds OTP S1 to S3 (#66, #70, #69, #74, #76) and `main` at `6c0c8c8`. Not on `main`, not deployed. S4 and the app screens not built. `OTP_MODE` stays `off`. |
+| `cursor/otp-s1-followups-a5dd` | [#76](https://github.com/Iamvive/MandiSamiti/pull/76) | Cursor cloud (Grok 4.7) | Merged to `feature/otp-login` on 2026-12-01. Follow-ups after #69: webhook dedupe on `0004_auth_otp`, bound refresh requires `device_id`, family backfill, check-phone 410 before the body, static OTP refused on staging and prod. Pytest 301 passed. |
+| `cursor/otp-s1-contract-a5dd` | [#69](https://github.com/Iamvive/MandiSamiti/pull/69) | Cursor cloud (Grok 4.7) | Merged to `feature/otp-login`. OTP login S1 contract and migration. |
 | `cursor/receipt-lot-parser-reuse-74ae` | [#71](https://github.com/Iamvive/MandiSamiti/pull/71) | Cursor cloud (Grok 4.7) | Merged to `main` (`6c0c8c8`) on 2026-12-01. Lot checks on edit forms and stock. Unavailable-detail note. composeApp test fork. Not deployed. No device check. |
 | `cursor/signup-refuse-existing-account-ab14` | [#67](https://github.com/Iamvive/MandiSamiti/pull/67) | Cursor cloud (Grok 4.7) | Merged to `main` (`e00bc17`) on 2026-12-01. Signup returns `ACCOUNT_EXISTS` for a phone that already has an account and leaves the PIN hash, name, and shop unchanged. Check-phone says not new for any existing row. Phone forms are normalized. Legacy SHA-256 login still works and locks. App shows login plus WhatsApp and Call. The owner accepted the copy. Not deployed. No Redmi check. |
 | `docs/emandi-6r-spec` | — | Unassigned | Phase 1 (Tasks 1 to 6) and Task 7 capture (issued list parked) merged to main on 2026-11-30. Tasks 8 to 10 not started; no 6R screens yet. Backend not deployed. |
@@ -169,7 +172,7 @@ Next: leave the PR open. S4 may call `whatsapp_sender_from_settings` after Goat 
 
 ### Cursor cloud (Grok 4.7)
 
-Done on `cursor/otp-s1-contract-a5dd`: OTP login slice S1. The contract is `docs/auth-otp-contract.md`. Migration is `0003_auth_otp`. `OTP_MODE` defaults to `off`. Request, verify, MPIN reset, and logout-everywhere are wired and return 501 until S2 and S4.
+Done on `cursor/otp-s1-followups-a5dd`: follow-ups after #69. Webhook dedupe is in `0004_auth_otp` (0003 is the 6R migration). A bound refresh without `device_id` is rejected. A null `family_id` is stamped on rotate and backfilled. `check-phone` returns 410 before reading the body. Staging and prod refuse `OTP_STATIC_ENABLED`. Backend pytest 301 passed.
 Done on `cursor/signup-refuse-existing-account-ab14`: `POST /api/v1/auth/signup` refuses a phone that already has an account (`409`, code `ACCOUNT_EXISTS`) and does not change that user's PIN hash, name, or shop. Check-phone returns not-new for any existing row. `+91`, spaces, and other digit forms normalize to the same number. Login still accepts a legacy SHA-256 PIN and locks it after repeated wrong PINs. The register screen shows the accepted copy plus Login, WhatsApp, and Call. The support number lives in `MandiSupport`.
 
 Verify: `cd backend && pytest` (191 passed) and `./gradlew jvmTest` (849 tests, 0 failures). Not deployed. No Redmi `d93c743` check.
