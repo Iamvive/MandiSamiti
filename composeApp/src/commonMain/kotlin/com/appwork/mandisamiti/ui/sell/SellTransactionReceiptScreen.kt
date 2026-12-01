@@ -309,7 +309,4 @@ $amountLines--------------------
 }
 
 /** Grams to quintals with exactly 2 decimals (half-up), integer math: 1_250_000 g -> "12.50". */
-internal fun formatQuintals2(grams: Long): String {
-    val hundredths = (grams + 500L) / 1_000L
-    return "${hundredths / 100}.${(hundredths % 100).toString().padStart(2, '0')}"
-}
+internal fun formatQuintals2(grams: Long): String = MandiMathEngine.formatQuintals(grams)

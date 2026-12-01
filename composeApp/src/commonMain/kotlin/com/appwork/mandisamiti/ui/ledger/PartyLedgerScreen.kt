@@ -2100,7 +2100,7 @@ private fun FintechDealCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = if (isEnglish) "${deal.bagsCount} bags • ${MandiMathEngine.gramsToQuintals(deal.netWeightGrams)} Qtl" else "${deal.bagsCount} बोरी • ${MandiMathEngine.gramsToQuintals(deal.netWeightGrams)} Qtl",
+                    text = if (isEnglish) "${deal.bagsCount} bags • ${MandiMathEngine.formatQuintals(deal.netWeightGrams)} Qtl" else "${deal.bagsCount} बोरी • ${MandiMathEngine.formatQuintals(deal.netWeightGrams)} Qtl",
                     fontSize = 13.sp,
                     color = MandiTextSecondary
                 )
@@ -2337,7 +2337,7 @@ private fun FintechBuyCard(
     val isVoid = buy.isVoid
     val cropName = buy.commodityId.ifBlank { if (isEnglish) "Crop" else "फसल" }
     val bagsText = if (isEnglish) "${buy.bagsCount} bags" else "${buy.bagsCount} बोरी"
-    val weightText = "${MandiMathEngine.gramsToQuintals(buy.totalWeightGrams)} ${if (isEnglish) "Qtl" else "क्विंटल"}"
+    val weightText = "${MandiMathEngine.formatQuintals(buy.totalWeightGrams)} ${if (isEnglish) "Qtl" else "क्विंटल"}"
     val rateText = "₹${MandiMathEngine.paisaToRupeesString(buy.ratePaisaPerQuintal)}/${if (isEnglish) "Qtl" else "क्विंटल"}"
     val netRupees = MandiMathEngine.paisaToRupeesString(buy.netPayablePaisa)
     val balanceDuePaisa = (buy.netPayablePaisa - buy.paidPaisa).coerceAtLeast(0L)
@@ -2521,7 +2521,7 @@ private fun FintechSellCard(
     val isVoid = sell.isVoid
     val cropName = sell.commodityId.ifBlank { if (isEnglish) "Crop" else "फसल" }
     val bagsText = if (isEnglish) "${sell.bagsCount} bags" else "${sell.bagsCount} बोरी"
-    val weightText = "${MandiMathEngine.gramsToQuintals(sell.totalWeightGrams)} ${if (isEnglish) "Qtl" else "क्विंटल"}"
+    val weightText = "${MandiMathEngine.formatQuintals(sell.totalWeightGrams)} ${if (isEnglish) "Qtl" else "क्विंटल"}"
     val rateText = "₹${MandiMathEngine.paisaToRupeesString(sell.ratePaisaPerQuintal)}/${if (isEnglish) "Qtl" else "क्विंटल"}"
     val grossRupees = MandiMathEngine.paisaToRupeesString(sell.totalReceivablePaisa)
     val balanceDuePaisa = sell.balanceDuePaisa

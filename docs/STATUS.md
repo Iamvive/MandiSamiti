@@ -6,6 +6,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-12-01 20:15 IST | Claude Code (Sonnet 5.5) | Local branch `claude/sync-push-fk` (not pushed): a mixed `/sync/push` now saves on Postgres 16. Backend pytest 204 passed. Not merged, not deployed. The 0005 migration test fix waits: that test is not on `main`. |
 | 2026-12-01 15:18 IST | Antigravity (Gemini 4 Hydrogen) | Branch `docs/6r-staging-sync`: deployed `main` (`882100c`) to staging (`alembic` `0003_six_r_entries (head)`, 195 pytest + smoke test OK) and verified 6R sync (initial, dry-run, repeat, offline-to-online) on Redmi `d93c743`. `emandi-6r-autofill` stays failing (Settings dry-run subtitle bug, CheckOTP redirect wait, local-only `needs_6r_ids`, dark theme/real filing unverified). |
 | 2026-11-30 | Claude Code (Sonnet 5.5) | Local branch `feat/emandi-6r-phase3` (not pushed): 6R finding 1 fixed, `jvmTest`, staging build and pytest 182 pass. No device run. |
 | 2026-11-30 | Claude Code (Sonnet 5.5) | Local branch `feat/emandi-6r-phase3` (not pushed): eMandi 6R Tasks 11 and 12 built, `jvmTest` and staging build pass. No device run. |

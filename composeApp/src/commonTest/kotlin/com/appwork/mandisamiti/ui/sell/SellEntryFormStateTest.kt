@@ -366,4 +366,65 @@ class SellEntryFormStateTest {
             preview.grossPaisa + preview.commissionPaisa + preview.tulakPaisa + preview.mandiShulkPaisa + preview.labourPaisa
         )
     }
+
+    @Test
+    fun filterDecimalRateInputCapsAtTwoDecimalsAndSixIntegerDigits() {
+        assertEquals("2500.75", filterDecimalRateInput("2500.75"))
+        assertEquals("2500.5", filterDecimalRateInput("2500.5"))
+        assertEquals("2500.", filterDecimalRateInput("2500."))
+        assertEquals(".50", filterDecimalRateInput(".50"))
+        assertEquals("2500.50", filterDecimalRateInput("2500.509"))
+        assertEquals("2500.5", filterDecimalRateInput("2500..5"))
+        assertEquals("123456.89", filterDecimalRateInput("1234567.89"))
+        assertEquals("2500.75", filterDecimalRateInput("₹2,500.75abc"))
+    }
+
+    @Test
+    fun billOfSupplyAllowsTwoDecimalRateAndRoundTripsAccurately() {
+        val state = SellEntryFormState()
+        state.buyerName = "Kisan Seeds Corp"
+        state.updatePhone("9876543210")
+        state.village = "सीहोर"
+        state.setParty(SellPartyKind.MERCHANT)
+        state.setMode(BillMode.BILL_OF_SUPPLY)
+        state.gstin = "23AAAAA0000A1Z5"
+        state.stateCode = "23"
+        state.commissionPercent = "1.5"
+
+        // 10 bags x 50 kg + 13 kg = 513 kg (5.13 Qtl) @ ₹2,500.75/qtl
+        state.lots[0].bags = "10"
+        state.lots[0].weightPerBagKg = "50"
+        state.lots[0].extraWeightKg = "13"
+        state.lots[0].ratePerQuintal = "2500.75"
+
+        assertTrue(state.canSave(), "BOS must accept 2-decimal rate: ${state.validationReason()}")
+        val preview = state.aggregatePreview()
+        // Gross: (513_000 * 250_075 + 50_000) / 100_000 = 1_282_885 paisa (₹12,828.85)
+        assertEquals(1_282_885L, preview.grossPaisa)
+        // Commission 1.5%: (1_282_885 * 150 + 5_000) / 10_000 = 19_243 paisa
+        assertEquals(19_243L, preview.commissionPaisa)
+        // Mandi Shulk 1.5%: 19_243 paisa
+        assertEquals(19_243L, preview.mandiShulkPaisa)
+        // Whole-rupee rounded total on origin/main BOS: (1_321_371 + 50) / 100 * 100 = 1_321_400 paisa
+        assertEquals(1_321_400L, preview.totalReceivablePaisa)
+
+        val entry = state.toSellEntry(shopId = "shop-bos")
+        assertEquals(250_075L, entry.ratePaisaPerQuintal)
+        assertEquals(1_282_885L, entry.grossPaisa)
+
+        val restored = SellEntryFormState().apply { populateFrom(entry) }
+        assertEquals("2500.75", restored.lots[0].ratePerQuintal)
+        assertTrue(restored.canSave())
+
+        // > 2 decimals rejected on BOS
+        state.lots[0].ratePerQuintal = "2500.755"
+        assertFalse(state.canSave())
+        assertTrue(state.validationReason()?.contains("2 दशमलव") == true)
+
+        // Switching back to NORMAL rejects decimal rate
+        state.lots[0].ratePerQuintal = "2500.75"
+        state.setMode(BillMode.NORMAL)
+        assertFalse(state.canSave())
+        assertTrue(state.validationReason()?.contains("पूरे रुपये") == true)
+    }
 }

@@ -115,11 +115,11 @@ fun StockLineCard(line: StockLine) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "खरीद: ${MandiMathEngine.gramsToQuintals(line.boughtGrams)} qtl • बिक्री: ${MandiMathEngine.gramsToQuintals(line.soldGrams)} qtl",
+                    text = "खरीद: ${MandiMathEngine.formatQuintals(line.boughtGrams)} qtl • बिक्री: ${MandiMathEngine.formatQuintals(line.soldGrams)} qtl",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    text = "शेष: ${MandiMathEngine.gramsToQuintals(line.onHandGrams)} qtl",
+                    text = "शेष: ${MandiMathEngine.formatQuintals(line.onHandGrams)} qtl",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = if (isNegative) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
@@ -149,7 +149,7 @@ fun StockLineCard(line: StockLine) {
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "खरीद ${MandiMathEngine.gramsToQuintals(v.boughtGrams)} | बिक्री ${MandiMathEngine.gramsToQuintals(v.soldGrams)} | शेष ${MandiMathEngine.gramsToQuintals(v.onHandGrams)} qtl",
+                            text = "खरीद ${MandiMathEngine.formatQuintals(v.boughtGrams)} | बिक्री ${MandiMathEngine.formatQuintals(v.soldGrams)} | शेष ${MandiMathEngine.formatQuintals(v.onHandGrams)} qtl",
                             style = MaterialTheme.typography.bodySmall,
                             color = if (vNegative) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
                         )
