@@ -6,6 +6,8 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-11-30 | Claude Code (Sonnet 5.5) | Local branch `feat/emandi-6r-phase3` (not pushed): 6R finding 1 fixed, `jvmTest`, staging build and pytest 182 pass. No device run. |
+| 2026-11-30 | Claude Code (Sonnet 5.5) | Local branch `feat/emandi-6r-phase3` (not pushed): eMandi 6R Tasks 11 and 12 built, `jvmTest` and staging build pass. No device run. |
 | 2026-12-01 | Claude Code (Sonnet 5.5) | #67 merged into `main` (`e00bc17`). `main` then merged into `cursor/receipt-lot-parser-reuse-74ae` (#71, not merged). Not deployed, no device check. |
 | 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/receipt-lot-parser-reuse-74ae`: lab slips stay lab slips, and a failed multi-lot load does not rewrite the ledger until a lot field changes. No Redmi check. |
 | 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/signup-refuse-existing-account-ab14`: signup refuses an existing phone and does not change the stored PIN. Check-phone treats any existing row as not new. Phone input is normalized before that check. Legacy SHA-256 login still verifies and locks. The owner accepted the account-exists copy. Support call and WhatsApp use one constant. Backend pytest 191 passed. `./gradlew jvmTest` 849 tests, 0 failures. No Redmi check. |
@@ -38,6 +40,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
+| `feat/emandi-6r-phase3` | [#78](https://github.com/Iamvive/MandiSamiti/pull/78) | Antigravity / Claude Code | Merged to `main` via PR #78. Redmi `d93c743` dry-run checks done; `emandi-6r-autofill` stays failing until staging sync and live filing. |
 | `cursor/receipt-lot-parser-reuse-74ae` | [#71](https://github.com/Iamvive/MandiSamiti/pull/71) | Cursor cloud (Grok 4.7) | Lot checks on edit forms and stock. Unavailable-detail note. composeApp test fork. No device check. |
 | `cursor/signup-refuse-existing-account-ab14` | [#67](https://github.com/Iamvive/MandiSamiti/pull/67) | Cursor cloud (Grok 4.7) | Merged to `main` (`e00bc17`) on 2026-12-01. Signup returns `ACCOUNT_EXISTS` for a phone that already has an account and leaves the PIN hash, name, and shop unchanged. Check-phone says not new for any existing row. Phone forms are normalized. Legacy SHA-256 login still works and locks. App shows login plus WhatsApp and Call. The owner accepted the copy. Not deployed. No Redmi check. |
 | `docs/emandi-6r-spec` | — | Unassigned | Phase 1 (Tasks 1 to 6) and Task 7 capture (issued list parked) merged to main on 2026-11-30. Tasks 8 to 10 not started; no 6R screens yet. Backend not deployed. |
@@ -62,6 +65,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Item | Owner | Link | Note |
 | --- | --- | --- | --- |
+| eMandi 6R: whether the flow is final (Task 13) | Vivek | `PROGRESS.md` 2026-11-30 finding 1 | Keep dry run on until the device check. |
 | Staging deploy script | Vivek | `backend/scripts/deploy_staging.sh` | Fails at migration: exclude `venv/` and add `backend/.dockerignore`. |
 | Backend observability go-live | Vivek | [owner actions](product/observability-owner-actions.md) | Telegram ops bot, Sentry backend DSN (`appworkx/mandisamiti-backend`), UptimeRobot monitor on `/health/ready`, digest cron, prod deploy. Code is on `main`, off until set. |
 | Merge integration branch to main | Vivek | `integration/open-prs-november` | Merge this branch to main. Contains PRs #4, #5, #9, #10, #11. All conflicts resolved. 42 passing / 5 failing. |
@@ -160,6 +164,8 @@ PR #68 is on `main` (`fedc81f`).
 Still open from earlier (not this branch): Parchi-to-Khata back navigation, committed `backend/mandi_backend.db`, compose secrets, static OTP, and pull-request CI.
 
 ### Claude
+
+Done: 2026-11-30, eMandi 6R Tasks 11 and 12 on local `feat/emandi-6r-phase3` (`1443a1f`, `1cadb40`). Finding 2 and the login check fixed in `7b339a0`. Finding 1 fixed the same day. Next: Vivek decides whether the flow is final. Verify: `./gradlew jvmTest :composeApp:assembleStagingDebug`.
 
 Done: 2026-11-18, Task 12. Udhaar direction, kind, receiver, and cash `lend_id` sync both ways (`0008_udhaar_fields`). Tests passed. Not deployed. `udhaar-sync-and-backend-schema` stays failing until Vivek deploys and a device sync is checked.
 

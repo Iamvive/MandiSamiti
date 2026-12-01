@@ -106,6 +106,7 @@ sealed interface Screen {
     data object ExpenseList : Screen
     data class StockSheet(val returnScreen: Screen = Screen.Home) : Screen
     data class SixR(val entryId: String, val lotId: String, val returnScreen: Screen) : Screen
+    data object SixRPending : Screen
     data object AllKhata : Screen
     data object SubscriptionContact : Screen
 }
@@ -134,6 +135,7 @@ fun Screen.backTarget(): Screen = when (this) {
     is Screen.ExpenseList -> Screen.ExpenseEntry()
     is Screen.StockSheet -> returnScreen
     is Screen.SixR -> returnScreen
+    is Screen.SixRPending -> Screen.Home
     is Screen.AllKhata -> Screen.Home
     is Screen.SubscriptionContact -> Screen.Home
     is Screen.DealEntry -> Screen.Home
@@ -248,6 +250,7 @@ fun App(
         }
         val shopId = activeSession?.shopId
         val tradeSettings by tradeSettingsRepo.getTradeSettingsStream().collectAsState(initial = null)
+        val requiredSixREntryIds by remember { sixRRepo.observeRequiredSixREntryIds() }.collectAsState(initial = emptySet())
         // Settings are seeded synchronously but the first composition still sees null: wait instead of flashing Hindi.
         if (startupLanguage(tradeSettings) is StartupLanguage.Loading) {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize())
@@ -359,7 +362,40 @@ fun App(
                 val stockBuys by buyRepo.getBuyEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
                 val stockSells by sellRepo.getSellEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
                 val stockParties by partyRepo.getPartiesStream(shopId ?: "").collectAsState(initial = emptyList())
+                val homeBuys by remember(shopId) { buyRepo.getBuyEntriesStream(shopId!!) }.collectAsState(initial = emptyList())
+                val homeSixR by remember(shopId) { sixRRepo.stream(shopId!!) }.collectAsState(initial = emptyList())
+                val pendingSixR = com.appwork.mandisamiti.domain.sixr.PendingSixR.compute(
+                    homeBuys,
+                    homeSixR,
+                    com.appwork.mandisamiti.domain.parchi.ParchiDate.today(
+                        kotlinx.datetime.Clock.System.now(),
+                        com.appwork.mandisamiti.domain.sixr.SIXR_TIME_ZONE,
+                    ),
+                    requiredSixREntryIds,
+                ).size
+                var sixRDryRun by remember { mutableStateOf(true) }
+                var emandiUsername by remember { mutableStateOf("") }
+                LaunchedEffect(shopId) {
+                    sixRDryRun = sixRRepo.isDryRun()
+                    emandiUsername = sixRRepo.emandiUsername().orEmpty()
+                }
                 HomeScreen(
+                    pendingSixRCount = pendingSixR,
+                    onOpenPendingSixR = { currentScreen = Screen.SixRPending },
+                    sixRDryRun = sixRDryRun,
+                    onSixRDryRunChange = { on ->
+                        coroutineScope.launch {
+                            sixRRepo.setDryRun(on)
+                            sixRDryRun = on
+                        }
+                    },
+                    emandiUsername = emandiUsername,
+                    onEmandiUsernameChange = { username ->
+                        coroutineScope.launch {
+                            sixRRepo.setEmandiUsername(username)
+                            emandiUsername = sixRRepo.emandiUsername().orEmpty()
+                        }
+                    },
                     stockBuys = stockBuys,
                     stockSells = stockSells,
                     stockPartyNames = stockParties.associate { it.id to it.name },
@@ -606,8 +642,20 @@ fun App(
             is Screen.BuyEntry -> {
                 val lends by lendRepo.getLendEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
                 val parties by partyRepo.getPartiesStream(shopId ?: "").collectAsState(initial = emptyList())
+                val initialNeedsSixR = screen.existingId != null && screen.existingId in requiredSixREntryIds
                 val buyForm = remember(tradeSettings, screen.existingId, screen.initialPartyId) {
-                    com.appwork.mandisamiti.ui.buy.BuyEntryFormState(tradeSettings)
+                    com.appwork.mandisamiti.ui.buy.BuyEntryFormState(
+                        tradeSettings = tradeSettings,
+                        needsSixR = initialNeedsSixR,
+                    )
+                }
+                var syncedInitialNeedsSixR by remember(screen.existingId) { mutableStateOf(initialNeedsSixR) }
+                LaunchedEffect(screen.existingId, requiredSixREntryIds) {
+                    val existingId = screen.existingId ?: return@LaunchedEffect
+                    if (!syncedInitialNeedsSixR && existingId in requiredSixREntryIds) {
+                        buyForm.needsSixR = true
+                        syncedInitialNeedsSixR = true
+                    }
                 }
                 // Loan section: the picked or phone-matched party's open GIVEN money loans, with interest due as of now.
                 val loanPartyId = com.appwork.mandisamiti.ui.buy.BuyPartyResolver.existing(parties, buyForm.selectedFarmerId, buyForm.phone)?.id
@@ -705,6 +753,7 @@ fun App(
                                 } else {
                                     com.appwork.mandisamiti.ui.khaate.saveKhaateAware(entry.isKhaate, entry.shopId, "FARMER", partyRepo) { buyRepo.editBuyEntry(entry) }
                                 }
+                                sixRRepo.setSixRRequired(entry.id, !entry.isKhaate && buyForm.needsSixR)
                             }
                             syncScheduler.scheduleOneTimeSync()
                             currentScreen = if (entry.isKhaate) {
@@ -963,6 +1012,13 @@ fun App(
                     },
                     sixRLots = sixRLots,
                     onSixRClick = { lotId -> currentScreen = Screen.SixR(screen.id, lotId, screen) },
+                    needsSixR = buyEntry?.id?.let { it in requiredSixREntryIds } ?: false,
+                    onToggleNeedsSixR = { required ->
+                        val entryId = buyEntry?.id ?: return@BuyTransactionReceiptScreen
+                        coroutineScope.launch {
+                            sixRRepo.setSixRRequired(entryId, required)
+                        }
+                    },
                     isEnglish = tradeSettings?.isEnglish ?: false,
                     onBack = { currentScreen = screen.backTarget() }
                 )
@@ -1376,6 +1432,18 @@ fun App(
                     quota = quota,
                     shopName = shopProfile?.shopName,
                     isEnglish = tradeSettings?.isEnglish ?: false,
+                    onBack = { currentScreen = Screen.Home }
+                )
+            }
+            is Screen.SixRPending -> {
+                com.appwork.mandisamiti.platform.MandiBackHandler { currentScreen = Screen.Home }
+                com.appwork.mandisamiti.ui.sixr.PendingSixRScreen(
+                    shopId = shopId.orEmpty(),
+                    buyRepository = buyRepo,
+                    partyRepository = partyRepo,
+                    sixRRepository = sixRRepo,
+                    isEnglish = tradeSettings?.isEnglish ?: false,
+                    onOpen = { entryId, lotId -> currentScreen = Screen.SixR(entryId, lotId, Screen.SixRPending) },
                     onBack = { currentScreen = Screen.Home }
                 )
             }

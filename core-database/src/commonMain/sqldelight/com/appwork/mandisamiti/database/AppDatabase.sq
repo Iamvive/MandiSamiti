@@ -344,7 +344,8 @@ CREATE TABLE sixREntity (
     updated_at INTEGER NOT NULL,
     revision INTEGER NOT NULL DEFAULT 1,
     is_deleted INTEGER NOT NULL DEFAULT 0,
-    sync_status INTEGER NOT NULL DEFAULT 0
+    sync_status INTEGER NOT NULL DEFAULT 0,
+    other_serials TEXT NOT NULL DEFAULT '' -- further 6Rs for the same lot, comma separated
 );
 CREATE INDEX idx_six_r_shop ON sixREntity(shop_id, status);
 CREATE TABLE sixRLocalEntity (

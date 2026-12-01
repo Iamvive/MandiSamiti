@@ -35,6 +35,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -72,6 +74,8 @@ import com.appwork.mandisamiti.ui.components.checkTypedParty
 import com.appwork.mandisamiti.ui.theme.MandiAmberDark
 import com.appwork.mandisamiti.ui.theme.MandiBackground
 import com.appwork.mandisamiti.ui.theme.MandiBorder
+import com.appwork.mandisamiti.ui.theme.MandiBtnSuccessBg
+import com.appwork.mandisamiti.ui.theme.MandiBtnSuccessFg
 import com.appwork.mandisamiti.ui.theme.MandiPrimaryAction
 import com.appwork.mandisamiti.ui.theme.MandiPrimaryActionText
 import com.appwork.mandisamiti.ui.theme.MandiSurface
@@ -993,6 +997,40 @@ fun BuyEntryScreenContent(
                     amountText = MandiMathEngine.formatRupees(state.payoutPaisa),
                     largeAmount = true
                 )
+            }
+
+            // Opt-in 6R toggle (hidden when isKhaate is true)
+            MandiCard(
+                onClick = { formState.needsSixR = !formState.needsSixR },
+                padding = 14.dp,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (isEnglish) "Needs 6R" else "6R ज़रूरी है",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MandiTextPrimary,
+                        )
+                        Text(
+                            text = if (isEnglish) "Show in Pending 6R list" else "बाकी 6R सूची में दिखाएं",
+                            fontSize = 12.sp,
+                            color = MandiTextSecondary,
+                        )
+                    }
+                    Switch(
+                        checked = formState.needsSixR,
+                        onCheckedChange = { formState.needsSixR = it },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = MandiBtnSuccessFg,
+                            checkedTrackColor = MandiBtnSuccessBg,
+                        ),
+                    )
+                }
             }
 
             }

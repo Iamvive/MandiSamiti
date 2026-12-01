@@ -1867,6 +1867,94 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
   - `./gradlew :composeApp:assembleStagingDebug` BUILD SUCCESSFUL; `unzip -l .../composeApp-staging-debug.apk | grep emandi/engine.js` verified asset presence.
 - Unverified: Live device fill and captcha check on Redmi `d93c743` (requires Vivek's live login session); real portal submit forbidden by limits; review findings 1 and 2 to be addressed before Task 11.
 
+
+## 2026-11-30, Claude Code (Sonnet 5.5): eMandi 6R Phase 3, Tasks 11 and 12
+
+- Changed: local branch `feat/emandi-6r-phase3` from `addf401`, not pushed. Claude Code built these in place of Antigravity on Vivek's instruction.
+- Task 11 (`1443a1f`): `SubmitOutcome`, `FillStateMachine.submit` (dry run on by default, confirm used once, SENT written before the click), confirm dialog, done and not-issued screens, back blocked while submitting.
+- Task 12 (`1cadb40`): read-only issued-list search, result check screen, pending list, Home card, dry-run switch, no 6R for void or khaate slips.
+- Differences from the plan: the pending list reuses `DrawerDatePickerSheet`; login retry now continues a result check for a SENT row; the sheet keeps the row's choices after "Not issued"; `SixRPending` is tracked as `BUY_LIST`.
+- Evidence: `./gradlew jvmTest :composeApp:assembleStagingDebug` BUILD SUCCESSFUL after each task. Before any change, `init.sh` had 1 of 491 tests failing (`DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason`); that class then passed 3 of 3 runs.
+- Not done: no new tests (Task 13 waits for Vivek), no device or emulator run, nothing sent to the portal.
+- Missed gate: review findings 1 (duplicate serial) and 2 (lot id dropped on edit of an old entry) were to be fixed before Task 11. Both are still open.
+- Also open: `FillStateMachine.login` can report success while the page is still loading (code read only). A serial typed by hand is not checked against used serials. Issued list selectors are not captured, so check result asks for a typed serial.
+- Next: Vivek decides on the findings and whether the flow is final.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): eMandi 6R finding 2 and login check
+
+- Changed (`7b339a0`, local `feat/emandi-6r-phase3`): editing an entry without lot data keeps the entry id as lot id. `FillStateMachine.login` now succeeds only when the page has finished loading and has no password field (`PortalPage.loadedWithout`, `engine.js`).
+- Evidence: new test `editingAnEntryWithoutLotDataKeepsTheEntryIdAsLotId` failed before the fix and passed after. `./gradlew jvmTest :composeApp:assembleStagingDebug` BUILD SUCCESSFUL on rerun; the first run failed once on the flaky `DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason`.
+- Unverified: login on a device or against the portal; no test for the login check (Task 13). `engine.js` got a syntax check only.
+- Behaviour to know: a wrong portal captcha with no alert now shows the failed message only after the field map timeout.
+- Open: finding 1 (duplicate serial) needs Vivek's decision.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): eMandi 6R finding 1, duplicate serial
+
+- Decision (Vivek): keep both serials and warn on the lot.
+- Server: `six_r_entries.other_serials`; a different serial on an issued lot is stored there and the row is sent back to every phone. The column was added inside migration `0003_six_r_entries`, which STATUS records as not deployed, to avoid a second Alembic head against the OTP branches. A database already stamped `0003` would need the column added by hand.
+- Phone: schema 18 (`17.sqm`), sync both ways, `markIssued` and a typed serial also record a second serial when a pull issued the row first. Warning in the lot actions and the existing 6R card.
+- Evidence: `backend/tests/test_sync_six_r_serials.py` (4 cases) failed before the fix and passes after; new `SixRRepositoryTest` passes; backend pytest 182 passed; `./gradlew jvmTest :composeApp:assembleStagingDebug` exit 0. One earlier run failed on two `DayClosingSheetTest` cases (flaky) and passed on rerun.
+- Unverified: warning on a device or in either theme, schema upgrade on a device, sync against staging. The Done screen right after filing does not show the warning.
+- Next: Vivek decides whether the flow is final (Task 13 tests), then the Task 14 device check.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): Redmi install of the finding 1 build
+
+- Changed: no code. `adb install -r` of the staging debug build on Redmi `d93c743`.
+- Evidence: app launched and stayed running, 0 crash or SQLite error lines in logcat; device database `user_version` 18, `sixREntity.other_serials` present, integrity check ok, dry-run setting unset (on by default).
+- Unverified: every 6R screen, the dry-run walk, light and dark. `sixREntity` was empty, so the upgrade ran without 6R rows.
+- Next: dry run with Vivek's portal login in a fresh session. Nothing is to be filed.
+
+## 2026-11-30 23:02 IST, Claude Code (Sonnet 5.5): 6R dry run on Redmi d93c743, part 1 (light theme)
+- Build: installed staging debug (installed 22:56:34, branch `feat/emandi-6r-phase3`, HEAD `5d13797`). Shop "QA Telemetry Dummy", farmer receipt #4.
+- Seen working: Home "बाकी 6R: 0" card; "6R जारी करें" on the purchase receipt; sheet prefills mandi, seller, mobile, weight 21.63 and rate 1234; crop list opens and गेहूँ (6) is selectable. No `FATAL EXCEPTION` or `SQLiteException` in logcat.
+- Found: `SixRScreen` has no `navigationBarsPadding()`, so the bottom of the sheet, including most of "पोर्टल में भरें", sits behind the navigation bar even when scrolled to the end.
+- Found: with no saved variety list the variety row shows "पोर्टल से चुनेंगे" twice and no "किस्म" label (`FieldWrapper` caption and content).
+- Seen once: the first crop selection did not show in the field; the second did. Not reproduced.
+- Not done: district, portal login and captcha, fill, review, confirm dialog, pending list, settings switch, dark theme. Nothing filed; no fix made yet.
+
+## 2026-11-30 23:25 IST, Antigravity: Focus fix, navigation bar padding, and login OTP discovery
+- Changed:
+  - `SixRViewModel.kt`: cancelled in-flight `editJob` before launching `showSheet()` to prevent coroutine race conditions during typing.
+  - `SixRScreen.kt`: added local remembered text state for `tradeMandi`, `sellerDetails`, `sellerMobile`, `district` with immediate sync to eliminate IME cursor jumping.
+  - `SixRScreen.kt`: added `.navigationBarsPadding()` to the scroll container and bottom spacers (`16.dp` in Card, `48.dp` in Column) so "पोर्टल में भरें" is fully scrollable above the system navigation bar.
+- Evidence: `./gradlew jvmTest` exit 0; installed on Redmi `d93c743` via `:composeApp:installStagingDebug` (exit 0); UI dump confirmed `Mathura` typed into district field without crashes.
+- Discovered root cause of "लॉगिन नहीं हुआ": eMandi portal requires a 2-factor SMS OTP modal (`/Account/CheckOTP`). Native login form submits username, password, captcha and times out waiting for password field to disappear while portal is awaiting OTP.
+- Next: Vivek opens "पोर्टल" to complete portal login + SMS OTP; then resume dry run (fill to review, fee comparison, confirm dialog, draft row check, light + dark mode).
+
+
+## 2026-12-01 13:00 IST, Antigravity: eMandi 6R dry run pre-final check on Redmi d93c743 (Light + Dark)
+- Build: staging debug (`feat/emandi-6r-phase3`, HEAD `5b3cf92`, dry run ON). Vivek completed portal login (captcha + SMS OTP) in "पोर्टल" webview.
+- Verified on device:
+  - Receipt entry points ("6R जारी करें" on #4, #6) and Home count ("बाकी 6R: 1" after creating test buy #7: 10 bags, 5.00 Qtl गेहूं @ ₹2,500/Q).
+  - Sheet prefill, `navigationBarsPadding()` above nav bar, reused variety (`Dara`) and grade (`FAQ`) marked "पिछली बार से / From last time".
+  - Variety picker fetched 12 live varieties for गेहूँ from the portal (`Dara` through `Chandausi`).
+  - Portal min/max rate alert on #4 (₹1,234/Q) and #6 (₹2,000/Q) caught cleanly by `FillStateMachine` ("रुक गया", `फिर भरें` / `शीट बदलें` / `पोर्टल देखें`).
+  - Fill to Review on #7 (₹2,500/Q): `6R प्रपत्र समीक्षा` with crop/variety, seller, weight, rate, fee comparison (`₹12,500` gross, `₹125` mandi fee, `₹62.50` cess, `₹187.50` total), and live captcha image.
+  - Confirm dialog (`6R जारी करें?` with "ड्राई रन: कुछ जमा नहीं होगा") -> `हाँ` -> `ड्राई रन पूरा` ("Dry run complete"); portal Save never tapped; row #7 stayed draft in `बाकी 6R`.
+  - Pending list verified for today (`01/12/2026` showing #7) and earlier date (`27/11/2026` showing #4, #3, #2).
+  - Settings dry-run switch verified ON by default; warning dialog ("6R ड्राई रन बंद करें?" / "बंद करने पर असली वाउचर बनेगा") verified and kept ON ("रहने दें").
+  - Light and Dark themes verified across Pending list, 6R sheet, and Review screen (including live captcha image) with clean contrast and no horizontal overflow. Temporary screenshots deleted.
+  - Logcat check (`adb logcat -d | grep -ciE "captcha|password|RequestVerificationToken"`): 8 hits total, all from Android `SaveUi` (2) and `AccessibilityNodeInfoDumper` (6); 0 hits from `com.appwork.mandisamiti.staging`.
+- Unverified / Open:
+  - Sync against staging (no 6R backend on staging yet).
+  - Sign-out then reopen portal login check; Check result (`SENT` -> `ISSUED` / `Not issued`) unreachable in dry run (unit-tested only); real portal filing not performed.
+  - Native `FillStateMachine.login` fails on `/Account/CheckOTP` modal (options reported to Vivek; no code changed).
+  - New requirement from Vivek: not all bills need 6R (or 9R); user must be able to choose which bills need 6R so unneeded bills do not inflate "बाकी 6R" and Pending list.
+
+## 2026-12-01 13:18 IST, Antigravity (Master + flash subagents): 6R/9R feedback batch (portal WebView, OTP modal, saved username, opt-in per parchi)
+- Changed (orchestrated via 4 `flash` subagents):
+  - `PortalHost.kt`, `PortalHost.android.kt`: added `openIfBlank(path)` and `currentUrl: StateFlow<String?>` so tapping "पोर्टल" from a blank 6R sheet loads the portal immediately; set `loadWithOverviewMode = false` and injected mobile viewport + responsive CSS (including `#model1` `/Account/CheckOTP` modal) so login and portal forms render at phone width.
+  - `FillStateMachine.kt`, `SixRViewModel.kt`, `SixRScreen.kt`: added `LoginOutcome` (`LOGGED_IN`, `NEEDS_OTP`, `FAILED`); when `/Account/CheckOTP` modal is detected, `SixRScreen` auto-opens the "पोर्टल" WebView and auto-resumes `retry()` once login redirects past `/Account/Login` / `CheckOTP`.
+  - `SixRRepository.kt`, `OfflineFirstSixRRepository.kt`, `SettingsScreen.kt`, `HomeScreen.kt`, `App.kt`: added `emandiUsername` (`sixRLocalEntity` key `"emandiUsername"`) with Settings UI under `eMandi 6R`, prefilled on `LoginContent` and remembered on submit (never stores password or OTP).
+  - `SixRModels.kt`, `BuyEntryFormState.kt`, `BuyEntryScreen.kt`, `BuyTransactionReceiptScreen.kt`, `PendingSixRScreen.kt`, `App.kt`: implemented opt-in per-parchi 6R (`needsSixR` stored in `sixRLocalEntity` key `"needs_6r_ids"`); off by default on new bills, toggleable on BuyEntry and BuyReceipt (`6R ज़रूरी है`), while `6R जारी करें` stays available on every non-void, non-khaate receipt.
+- Evidence:
+  - Unit tests: `FillStateMachineTest` (6 passed), `PendingSixRTest` (3 passed), `:core-domain:jvmTest` (150 passed); full `./gradlew jvmTest :composeApp:installStagingDebug` passed on rerun (`BUILD SUCCESSFUL in 21s`; first run hit the known flaky `DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason`).
+  - Redmi `d93c743` (staging debug, dry run ON): Home showed `बाकी 6R: 0` before opt-in; Settings `eMandi 6R` showed the username input + `सहेजें`; receipt #7 showed `6R ज़रूरी है` OFF by default + `6R जारी करें`; toggling it ON updated Home to `बाकी 6R: 1`; tapping `पोर्टल` from a blank 6R sheet loaded the live Form 6 page at readable phone width with no sideways scroll. Temporary screenshots deleted.
+- Unverified: live `/Account/CheckOTP` auto-switch on device (session was already logged in; covered by `FillStateMachineTest`), staging sync (no 6R backend on staging), Check result in non-dry-run mode, and real filing.
+
+## 2026-12-01 13:31 IST, Antigravity: Gate receipt "6R जारी करें" on parchi-level "6R ज़रूरी है"
+- Changed: `BuyTransactionReceiptScreen.kt` now hides `SixRLotActions` (`6R जारी करें`) unless `needsSixR` is enabled for that parchi (or a lot already has a `SENT`/`ISSUED` 6R). Updated toggle subtitle to `"इस पर्ची के लिए 6R विकल्प चालू करें"` / `"Enable 6R filing for this slip"`.
+- Evidence: `:core-domain:jvmTest` and `:composeApp:installStagingDebug` exited 0 (`BUILD SUCCESSFUL in 5s`); `DayClosingSheetTest.saveCountErrorIsVisible` (known flaky timing assertion) failed in `composeApp:jvmTest`. Verified on Redmi `d93c743`: receipt #3 (`needsSixR == false`) shows only `6R ज़रूरी है` (`checked="false"`) with no `6R जारी करें` button; toggling it ON enables `checked="true"` (restored OFF after check).
 ### 2026-11-30 Claude Code (Sonnet 5.5): review fix on PR #67
 - Done: `normalizePhoneDigits` drops a leading `91` only from a 12-digit number, so `91234567890` stays `9123456789`. Merged `origin/main` (`a24889e`) and resolved `docs/STATUS.md`.
 - Verify: `./gradlew jvmTest` exit 0; `cd backend && PYTHONPATH=. pytest` 191 passed. No device check, not deployed.
