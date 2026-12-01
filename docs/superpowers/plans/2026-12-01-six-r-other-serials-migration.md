@@ -175,4 +175,4 @@ select column_name from information_schema.columns
 
 ## Unverified
 
-Postgres (no local server or Docker), the staging database, device, deploy.
+Postgres upgrade to `0006` (no local server or Docker), device, deploy. Staging checked read only on 2026-12-01: version `0003_six_r_entries`, column present.

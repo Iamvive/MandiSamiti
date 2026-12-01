@@ -2102,3 +2102,10 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Decision: replaces the "plan a migration path and test it on a copy" next step above. At first release: back up, start from an empty database, run `alembic upgrade head`. Wiping the database needs Vivek's yes.
 - Unverified: row counts in the prod database, staging database columns, deploy.
 - Next: check the staging database (read only) for `six_r_entries.other_serials`.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): staging database check (read only)
+- Changed: nothing on the server. Queries ran with `default_transaction_read_only=on`, with Vivek's yes.
+- Evidence: `mandisamiti_staging` (the database the staging API points at) is at `0003_six_r_entries` with 15 app tables plus `alembic_version`. `six_r_entries.other_serials` exists (`character varying`, not null, default empty). Deployed migration files are `0001` to `0003`.
+- Result: the `0003` edit bug does not affect staging. On an OTP branch upgrade, `0006` should find the column and skip it (read from code, not run).
+- Unverified: upgrade from `0003` to `0006` on Postgres, device, deploy.
+- Next: none for this bug.
