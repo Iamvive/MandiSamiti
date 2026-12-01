@@ -2004,3 +2004,21 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
   - Product question: Per-parchi `needs_6r_ids` is stored only in `sixRLocalEntity` on the phone and does not sync across devices.
 - Unverified: Dark theme on Redmi `d93c743` (`cmd uimode night yes` / `ui_night_mode 2` did not switch MIUI dark mode), Check result in non-dry-run, real 6R filing.
 - Next: Vivek to review findings, approve pushing `docs/6r-staging-sync`, and decide on `needs_6r_ids` sync + `SettingsScreen`/CheckOTP fixes.
+
+
+## 2026-12-01 20:10 IST, Antigravity (Gemini 4 Hydrogen): Exclude Same-Day Full-Paid Sell Slips from Galla Rokad into Day-End Mohari
+- **Problem**: When a sell parchi created on the current date was paid in full on the same day, its `JAMA_RECEIVED` cash transaction was added to Galla Rokad (`todayCashInPaisa` and `inHandCashDrawerPaisa`), double-counting it alongside Day-End Mohari.
+- **Solution**:
+  - `CashDrawer.kt`: Added `isMohariSellTransaction()` and updated `CashDrawer.summarize()` and `balancePaisa()` (with optional `sells: List<SellEntry> = emptyList()`) to exclude same-day full-paid `SELL` cash inflows (`receivedPaisa >= totalReceivablePaisa`, non-void, non-khaate) from Galla Rokad while keeping partial and prior-day sell settlements in Galla Rokad.
+  - `BahiDayPageBuilder.kt`: Added `mohariSellAsalPaisa` to `BahiDayPage` summing `grossPaisa` across all non-void sells for the day.
+  - `DailyRegisterViewModel.kt`, `DrawerPresentation.kt`, `HomeViewModel.kt`, `App.kt`: Passed `sells` into `CashDrawer.summarize()`, `CashDrawer.balancePaisa()`, and `drawerCashFingerprint()`; tagged Mohari sell transactions with `isMohari = true` and excluded them from cash-in Bahi lines.
+  - `DailyCashRegisterScreen.kt` & `DayClosingSheet.kt`: Displayed `मोहरी बिक्री (असल)` (`mohariSellAsalPaisa`) on the Jama side and in Day Closing summary.
+  - `FarmerSlipCashSettlementSheet.kt`: Enabled `isTodaySlip` in `TraderSlipCashSettlementSheet` and added Mohari receipt messaging when settling a same-day sell slip in full.
+- **Evidence**:
+  - Added 3 unit tests in `CashDrawerTest.kt` (`sameDayFullPaidSellDoesNotAddToCashDrawer`, `sameDayPartialPaidSellAddsToCashDrawer`, `previousDaySellPaidTodayAddsToCashDrawer`) and 1 test in `BahiDayMohariTest.kt` (`mohariSellAsalIncludesAllNonVoidSells`).
+  - Ran `./gradlew :core-domain:jvmTest :core-data:jvmTest :composeApp:jvmTest --no-daemon`: `BUILD SUCCESSFUL in 1m 23s`.
+  - Installed `:composeApp:installStagingDebug` on Redmi Note 7 (`d93c743`) and verified live:
+    - Created same-day Sell parchi `#2` (`TestBuyereTestGaon`, 2 bags / 1.00 Q @ ₹2,000, total ₹2,031) and settled ₹2,031 in full via `TraderSlipCashSettlementSheet`.
+    - Confirmed `TraderSlipCashSettlementSheet` displayed `मोहरी आवक (दिन के अंत में हिसाब) (₹):`, `"आज की पूरी चुकता पर्ची मोहरी में गिनी जाएगी, गल्ला रोकड़ में नहीं जुड़ेगी।"`, and `₹2,031 मोहरी आवक दर्ज करें →` (`sell_settle_sheet.png`).
+    - Confirmed Galla Rokad remained at `-₹2,005` (`रोकड़: ₹0 • क्रेडिट: ₹12,310`), Jama side displayed `मोहरी बिक्री (असल)` `+₹2,000` with `मोहरी` badge, and the `#2` cash row carried the `मोहरी` badge (`galla_after.png`).
+- **Unverified**: Dark theme on device for the new Jama-side `मोहरी बिक्री (असल)` row and `TraderSlipCashSettlementSheet` Mohari banner.

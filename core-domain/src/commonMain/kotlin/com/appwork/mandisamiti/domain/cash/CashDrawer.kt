@@ -3,6 +3,7 @@ package com.appwork.mandisamiti.domain.cash
 import com.appwork.mandisamiti.domain.model.BuyEntry
 import com.appwork.mandisamiti.domain.model.CashTransaction
 import com.appwork.mandisamiti.domain.model.PaymentMode
+import com.appwork.mandisamiti.domain.model.SellEntry
 import com.appwork.mandisamiti.domain.model.TransactionType
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.Instant
@@ -56,27 +57,48 @@ object CashDrawer {
         return isSameDay(buy.entryDate, tx.transactionDate, timeZone)
     }
 
+    /**
+     * In Mandi accounting, a sell slip created on the current date that is fully paid
+     * is accounted for in Day-End Mohari and does not add physical currency to the
+     * daily cash drawer (Galla Rokad).
+     */
+    fun isMohariSellTransaction(
+        tx: CashTransaction,
+        sellsById: Map<String, SellEntry>,
+        timeZone: TimeZone = TimeZone.currentSystemDefault()
+    ): Boolean {
+        if (tx.sourceEntryType != "SELL" || tx.sourceEntryId == null) return false
+        val sell = sellsById[tx.sourceEntryId] ?: return false
+        if (sell.isVoid || sell.isKhaate || sell.totalReceivablePaisa <= 0L) return false
+        if (sell.receivedPaisa < sell.totalReceivablePaisa) return false
+        return isSameDay(sell.entryDate, tx.transactionDate, timeZone)
+    }
+
     /** All-time drawer balance by the book: same rules as [summarize], no day window. */
     fun balancePaisa(
         transactions: List<CashTransaction>,
         buys: List<BuyEntry> = emptyList(),
+        sells: List<SellEntry> = emptyList(),
         timeZone: TimeZone = TimeZone.currentSystemDefault()
     ): Long =
-        summarize(transactions, DayWindow(startMs = Long.MAX_VALUE, endMs = Long.MAX_VALUE), buys, timeZone).openingPaisa
+        summarize(transactions, DayWindow(startMs = Long.MAX_VALUE, endMs = Long.MAX_VALUE), buys, sells, timeZone).openingPaisa
 
     fun summarize(
         transactions: List<CashTransaction>,
         window: DayWindow,
         buys: List<BuyEntry> = emptyList(),
+        sells: List<SellEntry> = emptyList(),
         timeZone: TimeZone = TimeZone.currentSystemDefault()
     ): DrawerSummary {
         val buysById = if (buys.isEmpty()) emptyMap() else buys.associateBy { it.id }
+        val sellsById = if (sells.isEmpty()) emptyMap() else sells.associateBy { it.id }
         var opening = 0L
         var cashIn = 0L
         var cashOut = 0L
         transactions
             .filter { it.paymentMode == PaymentMode.CASH && !it.isVoid && !it.isDeleted }
             .filterNot { buysById.isNotEmpty() && isMohariBuyTransaction(it, buysById, timeZone) }
+            .filterNot { sellsById.isNotEmpty() && isMohariSellTransaction(it, sellsById, timeZone) }
             .forEach { tx ->
                 val signed = when (tx.transactionType) {
                     TransactionType.JAMA_RECEIVED, TransactionType.INTEREST_RECEIVED -> tx.amountPaisa
