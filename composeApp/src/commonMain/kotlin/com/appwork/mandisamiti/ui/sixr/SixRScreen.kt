@@ -66,10 +66,37 @@ fun SixRScreen(
     val uiState by viewModel.state.collectAsState()
     val dryRun by viewModel.dryRun.collectAsState()
     val submitting by viewModel.submitting.collectAsState()
+    val currentUrl by portal.currentUrl.collectAsState()
     val leave = { if (!submitting) onBack() }
+    val openPortal = {
+        portal.openIfBlank(viewModel.formPath)
+        showPortal = true
+    }
 
     LaunchedEffect(Unit) {
         viewModel.load()
+    }
+
+    LaunchedEffect(uiState) {
+        val state = uiState
+        if (state is SixRUiState.Login && state.needsOtp) {
+            showPortal = true
+        }
+    }
+
+    LaunchedEffect(showPortal, uiState, currentUrl) {
+        val loginState = uiState as? SixRUiState.Login ?: return@LaunchedEffect
+        val url = currentUrl ?: return@LaunchedEffect
+        if (showPortal &&
+            loginState.needsOtp &&
+            url != "about:blank" &&
+            isAllowedPortalUrl(url) &&
+            !url.contains("/Account/Login", ignoreCase = true) &&
+            !url.contains("CheckOTP", ignoreCase = true)
+        ) {
+            showPortal = false
+            viewModel.retry()
+        }
     }
 
     MandiBackHandler {
@@ -91,7 +118,11 @@ fun SixRScreen(
             actions = {
                 FilterChip(
                     selected = showPortal,
-                    onClick = { showPortal = !showPortal },
+                    onClick = {
+                        val next = !showPortal
+                        if (next) portal.openIfBlank(viewModel.formPath)
+                        showPortal = next
+                    },
                     label = {
                         Text(
                             if (isEnglish) "Portal" else "पोर्टल",
@@ -160,7 +191,7 @@ fun SixRScreen(
                                 portal = portal,
                                 isEnglish = isEnglish,
                                 onLogin = viewModel::login,
-                                onShowPortal = { showPortal = true },
+                                onShowPortal = openPortal,
                                 onRetryFill = viewModel::retry,
                             )
                         }
@@ -190,7 +221,7 @@ fun SixRScreen(
                                 isEnglish = isEnglish,
                                 onRetry = viewModel::fill,
                                 onEditSheet = viewModel::backToSheet,
-                                onShowPortal = { showPortal = true },
+                                onShowPortal = openPortal,
                             )
                         }
 
@@ -210,7 +241,7 @@ fun SixRScreen(
                                 onIssued = viewModel::markIssuedByUser,
                                 onCheckAgain = viewModel::checkResult,
                                 onNotIssued = viewModel::markNotIssuedByUser,
-                                onShowPortal = { showPortal = true },
+                                onShowPortal = openPortal,
                             )
                         }
 
@@ -583,9 +614,9 @@ private fun LoginContent(
     onShowPortal: () -> Unit,
     onRetryFill: () -> Unit,
 ) {
-    var username by remember { mutableStateOf("") }
+    var username by remember(state.savedUsername) { mutableStateOf(state.savedUsername) }
     var password by remember { mutableStateOf("") }
-    var captcha by remember { mutableStateOf("") }
+    var captcha by remember(state.captcha) { mutableStateOf("") }
 
     MandiCard(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -606,7 +637,11 @@ private fun LoginContent(
 
             if (state.captcha == null) {
                 Text(
-                    text = if (isEnglish) "Log in on the portal" else "पोर्टल में लॉगिन करें",
+                    text = if (state.needsOtp) {
+                        if (isEnglish) "Enter the OTP on the portal" else "पोर्टल में OTP दर्ज करें"
+                    } else {
+                        if (isEnglish) "Log in on the portal" else "पोर्टल में लॉगिन करें"
+                    },
                     color = MandiTextSecondary,
                     fontSize = 14.sp
                 )

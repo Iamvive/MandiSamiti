@@ -66,6 +66,7 @@ import com.appwork.mandisamiti.ui.theme.MandiTextPrimary
 import com.appwork.mandisamiti.ui.theme.MandiTextSecondary
 
 import androidx.compose.material.icons.filled.Percent
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import com.appwork.mandisamiti.domain.math.MandiMathEngine
 import com.appwork.mandisamiti.domain.model.ShopProfile
@@ -85,8 +86,11 @@ fun SettingsScreen(
     isSyncing: Boolean = false,
     sixRDryRun: Boolean = true,
     onSixRDryRunChange: (Boolean) -> Unit = {},
+    emandiUsername: String = "",
+    onEmandiUsernameChange: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var usernameInput by remember(emandiUsername) { mutableStateOf(emandiUsername) }
     var askDryRunOff by remember { mutableStateOf(false) }
     if (askDryRunOff) {
         com.appwork.mandisamiti.ui.sixr.ConfirmDialog(
@@ -675,33 +679,98 @@ fun SettingsScreen(
 
         item {
             SettingsGroupCard(title = "eMandi 6R") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isEnglish) "6R dry run" else "6R ड्राई रन",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MandiTextPrimary
+                            )
+                            Text(
+                                text = if (isEnglish) "On: nothing is submitted, this phone only"
+                                else "चालू: कुछ जमा नहीं होता, सिर्फ़ इस फ़ोन पर",
+                                fontSize = 12.sp,
+                                color = MandiTextSecondary
+                            )
+                        }
+                        Switch(
+                            checked = sixRDryRun,
+                            onCheckedChange = { on -> if (on) onSixRDryRunChange(true) else askDryRunOff = true },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = MandiGreenReceivable
+                            )
+                        )
+                    }
+
+                    HorizontalDivider(color = MandiBorder, thickness = 1.dp)
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = if (isEnglish) "6R dry run" else "6R ड्राई रन",
+                            text = if (isEnglish) "eMandi Username (6R & 9R)" else "ई-मंडी उपयोगकर्ता नाम (6R और 9R)",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MandiTextPrimary
                         )
                         Text(
-                            text = if (isEnglish) "On: nothing is submitted, this phone only"
-                            else "चालू: कुछ जमा नहीं होता, सिर्फ़ इस फ़ोन पर",
+                            text = if (isEnglish) {
+                                "Saved on this phone for portal sign-in. Password and OTP are never stored."
+                            } else {
+                                "पोर्टल लॉगिन के लिए इस फ़ोन पर सहेजा जाता है। पासवर्ड या OTP सहेजा नहीं जाता।"
+                            },
                             fontSize = 12.sp,
                             color = MandiTextSecondary
                         )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = usernameInput,
+                                onValueChange = { usernameInput = it },
+                                placeholder = {
+                                    Text(
+                                        text = if (isEnglish) "eMandi username" else "ई-मंडी उपयोगकर्ता नाम",
+                                        color = MandiTextMuted
+                                    )
+                                },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Ascii,
+                                    autoCorrect = false
+                                ),
+                                modifier = Modifier.weight(1f)
+                            )
+                            val isDirty = usernameInput.trim() != emandiUsername.trim()
+                            Button(
+                                onClick = { onEmandiUsernameChange(usernameInput.trim()) },
+                                enabled = isDirty,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MandiPrimaryAction,
+                                    contentColor = MandiPrimaryActionText
+                                ),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+                            ) {
+                                Text(
+                                    text = if (isEnglish) {
+                                        if (isDirty || emandiUsername.isBlank()) "Save" else "Saved"
+                                    } else {
+                                        if (isDirty || emandiUsername.isBlank()) "सहेजें" else "सहेजा गया"
+                                    },
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
                     }
-                    Switch(
-                        checked = sixRDryRun,
-                        onCheckedChange = { on -> if (on) onSixRDryRunChange(true) else askDryRunOff = true },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = MandiGreenReceivable
-                        )
-                    )
                 }
             }
         }

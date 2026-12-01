@@ -11,6 +11,10 @@ enum class FillStep { SESSION, FORM, SELLER, CROP, FEES, WEIGHT_RATE, READ_BACK 
 
 enum class StopReason { FORM_CHANGED, TIMEOUT, READ_BACK, PORTAL_ALERT, LOAD_FAILED, NOT_MAPPED }
 
+enum class LoginOutcome { LOGGED_IN, NEEDS_OTP, FAILED }
+
+private const val OTP_SELECTOR = "form[action*='CheckOTP'], input[name='OTP'], #OTP, #btnotpsubmit"
+
 data class SixRReview(
     val draft: Form6Draft,
     val amountPaisa: Long,
@@ -349,12 +353,16 @@ class FillStateMachine(
         }
     }
 
-    /** Types the user's own values into the portal login page and submits it once. true when the login form is gone. */
-    suspend fun login(username: String, password: String, captcha: String): Boolean = try {
+    private suspend fun isOtpPromptVisible(): Boolean =
+        page.currentPath().orEmpty().contains("CheckOTP", ignoreCase = true) ||
+            page.exists(OTP_SELECTOR)
+
+    /** Types the user's own values into the portal login page and submits it once. */
+    suspend fun login(username: String, password: String, captcha: String): LoginOutcome = try {
         val l = map.login
         page.takeAlert()
         if (page.currentPath().equals(map.formPath, ignoreCase = true)) {
-            true
+            LoginOutcome.LOGGED_IN
         } else {
             put(l.username, username)
             put(l.password, password)
@@ -362,10 +370,18 @@ class FillStateMachine(
             if (!page.click(l.submit, listOf(map.confirm.save, map.confirm.yes).filter { it.isNotBlank() })) {
                 stop(StopReason.FORM_CHANGED, listOf("login"))
             }
-            waitUntil("login") { page.loadedWithout(l.password) }
-            true
+            var outcome = LoginOutcome.FAILED
+            waitUntil("login") {
+                outcome = when {
+                    isOtpPromptVisible() -> LoginOutcome.NEEDS_OTP
+                    page.loadedWithout(l.password) -> LoginOutcome.LOGGED_IN
+                    else -> LoginOutcome.FAILED
+                }
+                outcome != LoginOutcome.FAILED
+            }
+            outcome
         }
     } catch (_: Stop) {
-        false
+        LoginOutcome.FAILED
     }
 }

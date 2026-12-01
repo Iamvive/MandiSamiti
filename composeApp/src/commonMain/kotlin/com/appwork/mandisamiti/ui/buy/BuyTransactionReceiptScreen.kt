@@ -16,12 +16,15 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,6 +41,7 @@ import com.appwork.mandisamiti.domain.model.slipLabel
 import com.appwork.mandisamiti.platform.MandiBackHandler
 import com.appwork.mandisamiti.platform.WhatsAppApp
 import com.appwork.mandisamiti.ui.components.DeleteConfirmDialog
+import com.appwork.mandisamiti.ui.components.MandiCard
 import com.appwork.mandisamiti.ui.components.MandiLinesCard
 import com.appwork.mandisamiti.ui.components.MandiPrimaryButton
 import com.appwork.mandisamiti.ui.components.MandiScreenHeader
@@ -48,6 +52,8 @@ import com.appwork.mandisamiti.ui.slip.ReceiptLotParser
 import com.appwork.mandisamiti.ui.slip.SlipSendBar
 import com.appwork.mandisamiti.ui.slip.slipRecipientPhone
 import com.appwork.mandisamiti.ui.theme.MandiBackground
+import com.appwork.mandisamiti.ui.theme.MandiBtnSuccessBg
+import com.appwork.mandisamiti.ui.theme.MandiBtnSuccessFg
 import com.appwork.mandisamiti.ui.theme.MandiRedText
 import com.appwork.mandisamiti.ui.theme.MandiTextPrimary
 import com.appwork.mandisamiti.ui.theme.MandiTextSecondary
@@ -97,6 +103,8 @@ fun BuyTransactionReceiptScreen(
     payments: List<CashTransaction> = emptyList(),
     sixRLots: List<com.appwork.mandisamiti.ui.sixr.LotSixR> = emptyList(),
     onSixRClick: (String) -> Unit = {},
+    needsSixR: Boolean = false,
+    onToggleNeedsSixR: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     MandiBackHandler { onBack() }
@@ -468,6 +476,38 @@ fun BuyTransactionReceiptScreen(
             }
 
             if (sixRLots.isNotEmpty()) {
+                MandiCard(
+                    onClick = { onToggleNeedsSixR(!needsSixR) },
+                    padding = 12.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isEnglish) "Needs 6R" else "6R ज़रूरी है",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MandiTextPrimary,
+                            )
+                            Text(
+                                text = if (isEnglish) "Show in Pending 6R list" else "बाकी 6R सूची में दिखाएं",
+                                fontSize = 12.sp,
+                                color = MandiTextSecondary,
+                            )
+                        }
+                        Switch(
+                            checked = needsSixR,
+                            onCheckedChange = onToggleNeedsSixR,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = MandiBtnSuccessFg,
+                                checkedTrackColor = MandiBtnSuccessBg,
+                            ),
+                        )
+                    }
+                }
                 com.appwork.mandisamiti.ui.sixr.SixRLotActions(sixRLots, isEnglish, onSixRClick)
             }
         }

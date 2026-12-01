@@ -38,9 +38,14 @@ fun PendingSixRScreen(
     // null until loaded, so the empty state is never shown early.
     val entries by remember(shopId) { buyRepository.getBuyEntriesStream(shopId) }.collectAsState(initial = null)
     val rows by remember(shopId) { sixRRepository.stream(shopId) }.collectAsState(initial = null)
+    val requiredIds by remember { sixRRepository.observeRequiredSixREntryIds() }.collectAsState(initial = null)
     val parties by remember(shopId) { partyRepository.getPartiesStream(shopId) }.collectAsState(initial = emptyList())
     val names = parties.associate { it.id to it.name }
-    val pending = entries?.let { e -> rows?.let { r -> PendingSixR.compute(e, r, date) } }
+    val pending = entries?.let { e ->
+        rows?.let { r ->
+            requiredIds?.let { req -> PendingSixR.compute(e, r, date, req) }
+        }
+    }
 
     if (picking) {
         DrawerDatePickerSheet(

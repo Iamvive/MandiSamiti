@@ -2,6 +2,7 @@ package com.appwork.mandisamiti.data.repository
 
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
+import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.appwork.mandisamiti.database.AppDatabase
 import com.appwork.mandisamiti.database.SixREntity
 import com.appwork.mandisamiti.domain.repository.SixRRepository
@@ -86,11 +87,42 @@ class OfflineFirstSixRRepository(
 
     override suspend fun isDryRun(): Boolean = get("dryRun") != "false"
     override suspend fun setDryRun(on: Boolean) = put("dryRun", on.toString())
+    override suspend fun emandiUsername(): String? = get(KEY_EMANDI_USERNAME)?.trim()?.ifBlank { null }
+    override suspend fun setEmandiUsername(username: String) = put(KEY_EMANDI_USERNAME, username.trim())
+    override fun observeRequiredSixREntryIds(): Flow<Set<String>> =
+        q.getSixRLocal(KEY_NEEDS_6R_IDS)
+            .asFlow()
+            .mapToOneOrNull(ioDispatcher)
+            .map(::parseRequiredIds)
+
+    override suspend fun setSixRRequired(entryId: String, required: Boolean) {
+        val clean = entryId.trim()
+        if (clean.isEmpty()) return
+        withContext(ioDispatcher) {
+            database.transaction {
+                val current = parseRequiredIds(q.getSixRLocal(KEY_NEEDS_6R_IDS).executeAsOneOrNull())
+                val updated = if (required) current + clean else current - clean
+                q.putSixRLocal(KEY_NEEDS_6R_IDS, updated.joinToString("\n"))
+            }
+        }
+    }
+
+    private fun parseRequiredIds(raw: String?): Set<String> =
+        raw.orEmpty()
+            .split('\n')
+            .mapNotNull { it.trim().takeIf(String::isNotEmpty) }
+            .toSet()
+
     override suspend fun cropCache(cropCode: String): CropCache? =
         get("crop:$cropCode")?.let { runCatching { json.decodeFromString<CropCache>(it) }.getOrNull() }
     override suspend fun saveCropCache(cropCode: String, cache: CropCache) = put("crop:$cropCode", json.encodeToString(cache))
     override suspend fun cachedFieldMap(): String? = get("fieldMap")
     override suspend fun saveFieldMap(json: String) = put("fieldMap", json)
+
+    private companion object {
+        const val KEY_EMANDI_USERNAME = "emandiUsername"
+        const val KEY_NEEDS_6R_IDS = "needs_6r_ids"
+    }
 }
 
 private fun SixREntity.toDomain() = SixRRecord(

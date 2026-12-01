@@ -97,6 +97,8 @@ fun HomeScreen(
     onOpenPendingSixR: () -> Unit = {},
     sixRDryRun: Boolean = true,
     onSixRDryRunChange: (Boolean) -> Unit = {},
+    emandiUsername: String = "",
+    onEmandiUsernameChange: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
@@ -291,7 +293,9 @@ fun HomeScreen(
                             onSyncClick = onSyncClick,
                             isSyncing = isSyncing,
                             sixRDryRun = sixRDryRun,
-                            onSixRDryRunChange = onSixRDryRunChange
+                            onSixRDryRunChange = onSixRDryRunChange,
+                            emandiUsername = emandiUsername,
+                            onEmandiUsernameChange = onEmandiUsernameChange
                         )
                     }
                 }

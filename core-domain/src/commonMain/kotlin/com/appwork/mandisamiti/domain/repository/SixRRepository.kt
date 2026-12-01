@@ -14,6 +14,10 @@ interface SixRRepository {
     suspend fun returnToDraft(id: String)
     suspend fun isDryRun(): Boolean
     suspend fun setDryRun(on: Boolean)
+    suspend fun emandiUsername(): String?
+    suspend fun setEmandiUsername(username: String)
+    fun observeRequiredSixREntryIds(): Flow<Set<String>>
+    suspend fun setSixRRequired(entryId: String, required: Boolean)
     suspend fun cropCache(cropCode: String): CropCache?
     suspend fun saveCropCache(cropCode: String, cache: CropCache)
     suspend fun cachedFieldMap(): String?

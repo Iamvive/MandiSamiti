@@ -30,7 +30,12 @@ sealed interface SixRUiState {
         val fees: Fees?,
     ) : SixRUiState
     data class Working(val step: FillStep) : SixRUiState
-    data class Login(val captcha: ByteArray?, val failed: Boolean) : SixRUiState
+    data class Login(
+        val captcha: ByteArray?,
+        val failed: Boolean,
+        val needsOtp: Boolean = false,
+        val savedUsername: String = "",
+    ) : SixRUiState
     data class PickVariety(val options: List<PortalOption>) : SixRUiState
     data class Review(val review: SixRReview) : SixRUiState
     data class Stopped(val outcome: FillOutcome.Stopped) : SixRUiState
@@ -58,6 +63,7 @@ class SixRViewModel(
     val state: StateFlow<SixRUiState> = _state.asStateFlow()
 
     private val machine = FillStateMachine(page, fieldMap, sixR::saveCropCache) { _state.value = SixRUiState.Working(it) }
+    val formPath: String get() = fieldMap.formPath
     private var entry: BuyEntry? = null
     private var farmer: Party? = null
     private var shop: ShopProfile? = null
@@ -65,10 +71,17 @@ class SixRViewModel(
     private var choices = SheetChoices()
     private var draft: Form6Draft? = null
     private var job: Job? = null
+    private var savedUsername: String = ""
     val dryRun = MutableStateFlow(true)
     private val _submitting = MutableStateFlow(false)
     /** True from the confirm tap until the result is stored. Back does nothing meanwhile. */
     val submitting: StateFlow<Boolean> = _submitting.asStateFlow()
+
+    init {
+        scope.launch {
+            savedUsername = sixR.emandiUsername().orEmpty()
+        }
+    }
 
     fun load() {
         scope.launch {
@@ -148,9 +161,23 @@ class SixRViewModel(
         return true
     }
 
+    private suspend fun loginState(
+        failed: Boolean = false,
+        needsOtp: Boolean = false,
+        username: String? = null,
+    ): SixRUiState.Login {
+        val resolvedUsername = username ?: sixR.emandiUsername().orEmpty().also { savedUsername = it }
+        return SixRUiState.Login(
+            captcha = if (needsOtp) null else machine.loginCaptcha(),
+            failed = failed,
+            needsOtp = needsOtp,
+            savedUsername = resolvedUsername,
+        )
+    }
+
     private suspend fun show(outcome: FillOutcome) {
         _state.value = when (outcome) {
-            FillOutcome.NeedLogin -> SixRUiState.Login(machine.loginCaptcha(), failed = false)
+            FillOutcome.NeedLogin -> loginState()
             is FillOutcome.PickVariety -> SixRUiState.PickVariety(outcome.options)
             is FillOutcome.AwaitCaptcha -> SixRUiState.Review(outcome.review)
             is FillOutcome.Stopped -> SixRUiState.Stopped(outcome)
@@ -160,10 +187,29 @@ class SixRViewModel(
     fun login(username: String, password: String, captcha: String) {
         if (job?.isActive == true) return
         job = scope.launch {
+            val trimmedUsername = username.trim()
+            if (trimmedUsername.isNotBlank()) {
+                sixR.setEmandiUsername(trimmedUsername)
+                savedUsername = trimmedUsername
+            }
             _state.value = SixRUiState.Working(FillStep.SESSION)
-            val ok = machine.login(username, password, captcha)
+            val outcome = machine.login(trimmedUsername, password, captcha)
             job = null
-            if (ok) retry() else _state.value = SixRUiState.Login(machine.loginCaptcha(), failed = true)
+            when (outcome) {
+                LoginOutcome.LOGGED_IN -> retry()
+                LoginOutcome.NEEDS_OTP -> _state.value = SixRUiState.Login(
+                    captcha = null,
+                    failed = false,
+                    needsOtp = true,
+                    savedUsername = trimmedUsername,
+                )
+                LoginOutcome.FAILED -> _state.value = SixRUiState.Login(
+                    captcha = machine.loginCaptcha(),
+                    failed = true,
+                    needsOtp = false,
+                    savedUsername = trimmedUsername,
+                )
+            }
         }
     }
 
@@ -197,7 +243,7 @@ class SixRViewModel(
                 }
                 when (outcome) {
                     SubmitOutcome.DryRun -> _state.value = SixRUiState.Done(serial = null, dryRun = true)
-                    SubmitOutcome.NeedLogin -> _state.value = SixRUiState.Login(machine.loginCaptcha(), failed = false)
+                    SubmitOutcome.NeedLogin -> _state.value = loginState()
                     is SubmitOutcome.Blocked -> _state.value =
                         SixRUiState.Stopped(FillOutcome.Stopped(outcome.reason, outcome.fields))
                     is SubmitOutcome.Issued -> {
@@ -234,7 +280,7 @@ class SixRViewModel(
                 .toLocalDateTime(SIXR_TIME_ZONE).date
             val used = sixR.stream(shopId).first().mapNotNull { it.serialNumber }.toSet()
             _state.value = when (val result = machine.findIssued(record, day, used)) {
-                IssuedResult.NeedLogin -> SixRUiState.Login(machine.loginCaptcha(), failed = false)
+                IssuedResult.NeedLogin -> loginState()
                 else -> SixRUiState.CheckResult(record, result)
             }
         }
