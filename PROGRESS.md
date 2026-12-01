@@ -2231,3 +2231,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - The new test file uses a SQLite `PRAGMA` and does not run against Postgres as written.
 - Not done: the Postgres 0005 migration test URL fix. That test is on `feature/otp-login` and `claude/otp-s4`, not on `main`.
 - Unverified: not pushed, merged or deployed. No app or device check.
+
+## 2026-12-01 21:06 IST, Claude Code (Sonnet 5.5): `main` merged into `feature/otp-login`
+- Changed: merge commit `a9b0846` brings `origin/main` (`5d48365`, PRs #81, #84, #86) into the OTP branch. Conflicts were in tracking files only.
+- Evidence: backend pytest (SQLite) 421 passed, 1 skipped. `./gradlew jvmTest testDebugUnitTest` successful: 890 JVM tests and 155 core-domain debug unit tests, 0 failures.
+- Not run: Postgres suite, Android build, Redmi check, deploy.
+- Next: merge the PR into `feature/otp-login`, then the OTP app screens slice.
