@@ -1921,8 +1921,46 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Unverified: real Redis, real WhatsApp send, device or app, staging. Not deployed.
 - Next: Vivek approves the push. Then review #76 and plan the remaining OTP fixes before S4.
 
+## 2026-12-01, Claude Code (Sonnet 5.5): review of PR #76 (`2c2c516`) against `feature/otp-login` (`60d9d18`)
+- Result: no blocker. Not merged; waiting for Vivek's yes. Heads unchanged since the trial merge.
+- Evidence: backend pytest on the PR head 301 passed. Scratch probes passed: signup, login and 3 refreshes with no `device_id` all 200; a token without `device_id`/`family_id` claims refreshes and keeps the row's family; once bound, a refresh without the id is 401 `DEVICE_MISMATCH`; bad `check-phone` bodies are 422. No `.kt` or `.swift` commit on any local ref has ever contained `device_id`.
+- Follow-ups: `.env.prod.example` sets `OTP_STATIC_ENABLED=true`, which now refuses prod boot; a hook that raises loses that delivery event; `DeliveryDeduper`/`get_deduper` are dead code; `check-phone` request body left OpenAPI; dedupe table has no retention.
+- Unverified: Postgres migration, real Redis, real WhatsApp, device, staging. Not deployed.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): PR #76 merged into `feature/otp-login`
+- Changed: with Vivek's yes, merged `feature/otp-login` into the PR branch (`a66f16a`, only conflict `docs/STATUS.md`), pushed it, merged #76 (`3b90daf`).
+- Evidence: backend pytest on the merged tree 347 passed; `alembic heads` shows `0004_auth_otp` only. GitHub reported no status checks.
+- Unverified: Postgres migration, real Redis, real WhatsApp, device, staging. Not on `main`, not deployed.
+- Next: merge `origin/feature/otp-login` into `claude/otp-pre-s4-fixes`, then Tasks 1 to 5 of the pre-S4 plan.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): pre-S4 OTP fixes, Tasks 1 to 5
+- Changed: merged `origin/feature/otp-login` (`3b90daf`). Staging and prod refuse `OTP_MODE` other than off (`e9a5732`). Staging compose and env examples carry the OTP settings, prod example has `OTP_STATIC_ENABLED=false` (`21ef2b5`). Prod compose pins `172.30.85.0/24` and trusts the gateway (`3577258`). Codes are stored per device, keys use `phone_key`, `code_hmac` covers `phone:purpose:code`. Contract corrected (`c571827`).
+- Evidence: backend pytest 360 passed on Python 3.11 (347 before); new tests for Tasks 1 to 4 failed before each change. `alembic heads` shows `0004_auth_otp` only. Compose files parse as YAML.
+- Unverified: Task 3 server observation (client address through Caddy, existing Docker subnets) and the staging access log; no Docker here. Also real Redis, WhatsApp send, device, deploy.
+- Deploy note: an existing prod network needs `docker compose down` then `up` (keep volumes, never `-v`). `deploy_prod.sh` only runs `up -d --build`.
+- Still open: another device can use up a phone's send cap; `mpin_fail:{phone}` still holds the raw phone number.
+- Next: Vivek approves the push and a PR onto `feature/otp-login`.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): PR #79 opened
+- Changed: pushed `claude/otp-pre-s4-fixes` (`74213dc`) and opened #79 onto `feature/otp-login`, with Vivek's yes.
+- Evidence: backend pytest 360 passed on that commit; the commit after it is docs only.
+- Next: review #79; with Vivek's OK, the read-only server check for the per-IP limit. No merge or deploy without Vivek's yes.
+
 ## 2026-12-01 14:42 IST, Claude Code (Sonnet 5.5): `0005_webhook_dedupe` upgrades a database that already has the table (#77)
 - Changed: `0005` creates `whatsapp_webhook_dedupe` and its `created_at` index only when missing. The #76 edit of `0004` made the table on some databases, and `0005` failed there with "table already exists".
 - Evidence: new test failed with that error before the fix. After it, `tests/test_migrations.py` 5 passed, 1 skipped; backend pytest 351 passed, 1 skipped on Python 3.11; one Alembic head `0005_webhook_dedupe`.
 - Unverified: Postgres (`TEST_POSTGRES_URL` unset), any real database, staging. Not merged or deployed.
 - Next: Vivek approves the merge of #77.
+
+## 2026-12-01 14:52 IST, Claude Code (Sonnet 5.5): #77 merged, and `feature/otp-login` merged into the pre-S4 branch
+- Changed: #77 was merged into `feature/otp-login` (`df2d326`) with Vivek's yes. Merged that branch into `claude/otp-pre-s4-fixes` (#79). Kept both sides in `PROGRESS.md` and `FEATURES.json`; the `off` signup row of the contract says a legacy or null hash is refused with `ACCOUNT_EXISTS` and signup does not change the MPIN. Updated the #77 and `feature/otp-login` rows in `docs/STATUS.md`.
+- Evidence: backend pytest 364 passed, 1 skipped on Python 3.11 on the merged tree; one Alembic head `0005_webhook_dedupe`. `FEATURES.json` parses, 65 ids, none repeated.
+- Unverified: Postgres, real Redis, real WhatsApp, server client address behind Caddy, device, staging. Not pushed, not deployed.
+- Next: review #79; Vivek approves the push and the merge.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): review of PR #79 on the merged branch (`45941f0`)
+- Result: no blocker found. Not pushed, not merged.
+- Evidence: read the app, compose, env example and contract changes against `origin/feature/otp-login`; backend pytest 364 passed, 1 skipped on this tree. Signup refuses any existing phone with `ACCOUNT_EXISTS`, matching the merged contract row. New OTP routes keep 422; only check-phone, signup and login map a bad phone to 400.
+- Follow-ups for S4: staging trusts loopback only, so behind a proxy or Docker NAT all clients may share one per-IP bucket; the pepper checks in `config.py` now always end in the mode refusal; the pinned subnet and a network recreate are unchecked on the server.
+- Found outside this PR, also on `main` (`8a10779`): `backend/scripts/deploy_prod.sh` line 15 lacks a space in `'venv'--exclude '.env*'`. `venv` and env files are not excluded and rsync exits 23, so `set -e` stops the script after copying. Reproduced locally with dummy files on openrsync. Do not run the script until fixed.
+- Unverified: Postgres, real Redis, WhatsApp, server client address behind Caddy, device, deploy.

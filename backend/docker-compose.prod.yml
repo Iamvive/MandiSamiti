@@ -10,6 +10,8 @@ services:
     env_file: .env.prod
     environment:
       - REDIS_URL=redis://redis:6379/0
+      # Host Caddy reaches the API through this network's gateway. Keep equal to the gateway below.
+      - TRUSTED_PROXY_IPS=172.30.85.1
     depends_on:
       - db
       - redis
@@ -33,6 +35,13 @@ services:
     restart: always
     volumes:
       - mandisamiti_prod_redis_data:/data
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.85.0/24
+          gateway: 172.30.85.1
 
 volumes:
   mandisamiti_prod_postgres_data:

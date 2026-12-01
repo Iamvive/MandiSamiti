@@ -111,7 +111,9 @@ async def request_otp(req: OtpRequest, request: Request, redis=Depends(get_redis
 async def verify_otp(req: OtpVerifyRequest, db: AsyncSession = Depends(get_db), redis=Depends(get_redis)):
     """A correct code is used up, whatever the account answer is. S4 consumes the pass."""
     _require_otp_enabled()
-    await otp_service.check_code(redis, phone=req.phone, purpose=req.purpose, code=req.code)
+    await otp_service.check_code(
+        redis, phone=req.phone, purpose=req.purpose, device_id=req.device_id, code=req.code,
+    )
     user = await _user_for_phone(db, req.phone)
     purpose, is_new_user = _resolve_pass(user, req.purpose)
     if user is not None:

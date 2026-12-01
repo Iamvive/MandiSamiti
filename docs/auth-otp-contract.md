@@ -71,7 +71,7 @@ sequenceDiagram
 | `optional` | S4 enforces a pass when the client sends one. A missing pass still works, so old builds keep working. Signup refuses an existing phone in every mode. | S2 sends codes. | Unchanged. |
 | `required` | Signup needs a `signup` pass. An unknown device needs a `new_device` pass and the MPIN. A known device needs the MPIN only. `device_id` is required. A legacy hash changes its MPIN only through `/mpin/reset`. | S2 sends codes. Delivery failure is 503. | 410 `CHECK_PHONE_RETIRED`. |
 
-S1 implements the `check-phone` row now. Pass enforcement and the trust rules below are S4. Leave the flag `off` until then.
+S1 implements the `check-phone` row now. Pass enforcement and the trust rules below are S4. Leave the flag `off` until then. Staging and prod refuse to boot with `optional` or `required` until S4 ships. Development loads all three.
 
 ## Known device
 
@@ -138,11 +138,13 @@ Success **202**, same body whether or not the number is registered:
 
 Rate-limit and delivery errors are identical for registered and unregistered numbers.
 
-A refused (429) request counts against no limit. When several limits are over, the one with the longest `retry_after_s` is reported. A send that ends in 503 after reaching the sender still counts, because Meta may have accepted it, and it leaves any earlier live code usable. An unconfigured sender is 503 and counts nothing.
+A refused (429) request counts against no limit. When several limits are over, the one with the longest `retry_after_s` is reported. A send that ends in 503 after reaching the sender still counts, because Meta may have accepted it, and it leaves any earlier live code usable. An unconfigured sender is 503 and counts nothing. A new request replaces only that device's code. Cooldown and phone windows are still shared by every device, so another device can use up a phone's sends and delay its owner.
 
 ### POST `/otp/verify`
 
 Body: `phone`, `purpose`, `code` (6 digits), `device_id`.
+
+A code works only for the `device_id` that requested it, so the app sends the same one on request and verify. Another device gets `OTP_EXPIRED`, writes nothing, and uses up none of the attempts.
 
 Success **200**:
 
@@ -168,7 +170,7 @@ Wrong, expired, and locked codes do not reveal whether the number exists. Unknow
 | HTTP | code | When |
 | --- | --- | --- |
 | 401 | `OTP_INVALID` | Wrong code. Includes `attempts_left`. |
-| 401 | `OTP_EXPIRED` | No live code. |
+| 401 | `OTP_EXPIRED` | No live code for this phone, purpose, and `device_id`. |
 | 401 | `OTP_LOCKED` | Attempt limit reached. The code is burned. `attempts_left` is 0. |
 | 404 | `ACCOUNT_NOT_FOUND` | Code was correct, and the purpose needs an account that is not there. |
 | 409 | `ACCOUNT_EXISTS` | Code was correct. Signup against a bcrypt user. |
@@ -182,7 +184,7 @@ Existing body, plus optional `signup_pass` and optional `device_id`.
 
 | Mode | Rule |
 | --- | --- |
-| `off` | Pass is ignored. An existing phone, including a legacy or null hash, is refused. Signup does not change the MPIN. |
+| `off` | Pass is ignored. An existing phone, including a legacy or null hash, is refused with `ACCOUNT_EXISTS`. Signup does not change the MPIN. |
 | `optional` | S4 checks `signup_pass` when it is present (purpose `signup`, same phone, single use). A missing pass still creates a new account. An existing phone is refused. |
 | `required` | `signup_pass` and `device_id` are required. Purpose must be `signup`. An existing phone, legacy hash included, is refused. |
 
@@ -338,7 +340,7 @@ Use `app.core.auth_hmac.hmac_sha256_hex`. It refuses an empty pepper. Do not sto
 - Peer trusted and header missing: return None. Do not bucket `127.0.0.1`.
 - Peer trusted: split `X-Forwarded-For` on commas, walk from the right, skip trusted proxies, return the first other hop.
 
-`TRUSTED_PROXY_IPS` defaults to `127.0.0.1,::1`.
+`TRUSTED_PROXY_IPS` defaults to `127.0.0.1,::1`. `docker-compose.prod.yml` pins its network and sets the value to the gateway (`172.30.85.1`), the address host Caddy is expected to arrive from. That has not been observed on a server yet.
 
 ## Redis keys (S2)
 
@@ -346,7 +348,7 @@ S2 stores `code_hmac` over `phone:purpose:code`, never the code alone. Redis key
 
 | Key | Contents | TTL |
 | --- | --- | --- |
-| `otp:{purpose}:{phone_key}` | `code_hmac`, `fails`, `wamid` | `OTP_EXPIRE_SECONDS` (300) |
+| `otp:{purpose}:{phone_key}:{device_id}` | `code_hmac`, `fails`, `wamid` | `OTP_EXPIRE_SECONDS` (300) |
 | `otp_cooldown:{phone_key}` | marker | 60 seconds |
 | `otp_phone_15m:{phone_key}` | counter | 900 seconds |
 | `otp_phone_1h:{phone_key}` | counter | 3600 seconds |

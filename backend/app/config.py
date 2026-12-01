@@ -1,11 +1,8 @@
-import logging
 import re
 import secrets
 from typing import List, Literal
 from pydantic import ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
-logger = logging.getLogger(__name__)
 
 DEFAULT_SECRET_KEY = "mandisamiti-super-secure-production-jwt-key-32chars-min"
 MIN_PROD_SECRET_LEN = 32
@@ -230,10 +227,9 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "AUTH_EVENT_PEPPER and OTP_PEPPER must differ when OTP_MODE is not off."
                 )
-            logger.warning(
-                "OTP_MODE=%s. Pass-token enforcement ships in slice S4. "
-                "Leave OTP_MODE=off until that slice is deployed.",
-                self.OTP_MODE,
+            raise ValueError(
+                f"OTP_MODE={self.OTP_MODE} is refused when APP_ENV={self.APP_ENV}. "
+                "Pass-token enforcement ships in slice S4. Keep OTP_MODE=off until then."
             )
         return self
 

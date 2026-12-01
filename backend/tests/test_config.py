@@ -1,9 +1,12 @@
+import re
 import secrets
+from ipaddress import ip_address, ip_network
 from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 from app.config import Settings, DEFAULT_SECRET_KEY
+from app.core.client_ip import client_ip
 
 _APP_SECRET = "app-secret-for-tests"
 _VERIFY_TOKEN = "verify-token-for-tests"
@@ -194,10 +197,56 @@ def test_prod_requires_peppers_when_otp_mode_is_on():
             AUTH_EVENT_PEPPER=event_pepper,
             OTP_PEPPER=event_pepper,
         )
-    s = _deployed(
-        APP_ENV="staging",
-        OTP_MODE="optional",
-        AUTH_EVENT_PEPPER=event_pepper,
-        OTP_PEPPER=otp_pepper,
-    )
-    assert s.OTP_MODE == "optional"
+
+
+@pytest.mark.parametrize("env", ["staging", "prod"])
+@pytest.mark.parametrize("mode", ["optional", "required"])
+def test_deployed_env_refuses_otp_mode_until_s4(env, mode):
+    with pytest.raises(ValueError, match="S4"):
+        _deployed(
+            APP_ENV=env,
+            OTP_MODE=mode,
+            AUTH_EVENT_PEPPER=secrets.token_hex(32),
+            OTP_PEPPER=secrets.token_hex(32),
+        )
+
+
+_OTP_DEPLOY_NAMES = ("OTP_MODE", "AUTH_EVENT_PEPPER", "OTP_PEPPER", "TRUSTED_PROXY_IPS")
+
+
+def test_staging_compose_passes_the_otp_settings():
+    compose = Path("docker-compose.staging.yml").read_text()
+    for line in (
+        "- OTP_MODE=${OTP_MODE:-off}",
+        "- AUTH_EVENT_PEPPER=${AUTH_EVENT_PEPPER:-}",
+        "- OTP_PEPPER=${OTP_PEPPER:-}",
+        "- TRUSTED_PROXY_IPS=${TRUSTED_PROXY_IPS:-127.0.0.1,::1}",
+    ):
+        assert line in compose
+
+
+@pytest.mark.parametrize("filename", [".env.staging.example", ".env.prod.example"])
+def test_env_examples_list_the_otp_settings_with_empty_peppers(filename):
+    lines = Path(filename).read_text().splitlines()
+    for name in _OTP_DEPLOY_NAMES:
+        assert any(line.startswith(f"{name}=") for line in lines), name
+    assert "OTP_MODE=off" in lines
+    assert "AUTH_EVENT_PEPPER=" in lines and "OTP_PEPPER=" in lines
+
+
+def test_prod_example_leaves_static_otp_off():
+    lines = Path(".env.prod.example").read_text().splitlines()
+    assert "OTP_STATIC_ENABLED=false" in lines
+
+
+def test_prod_compose_trusts_its_own_network_gateway():
+    compose = Path("docker-compose.prod.yml").read_text()
+    subnet = re.search(r"- subnet: (\S+)", compose)
+    gateway = re.search(r"gateway: (\S+)", compose)
+    trusted = re.search(r"- TRUSTED_PROXY_IPS=(\S+)", compose)
+    assert subnet and gateway and trusted
+    assert trusted.group(1) == gateway.group(1)
+    assert ip_address(gateway.group(1)) in ip_network(subnet.group(1))
+    # Caddy appends the real client, so a hop the client prepended is ignored.
+    proxies = Settings(_env_file=None, TRUSTED_PROXY_IPS=trusted.group(1)).trusted_proxy_ips()
+    assert client_ip(gateway.group(1), "198.51.100.7, 203.0.113.5", proxies) == "203.0.113.5"
