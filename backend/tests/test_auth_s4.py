@@ -295,3 +295,65 @@ async def test_refresh_requires_device_id(client, redis):
     response = await client.post(f"{URL}/refresh", json={"refresh_token": token})
     assert _code(response) == (400, "DEVICE_ID_REQUIRED")
     assert _code(await _refresh(client, "junk")) == (401, "INVALID_REFRESH")
+
+
+async def _reset(client, token, device_id=OTHER, mpin="9999"):
+    body = {"phone": PHONE, "reset_pass": token, "new_mpin": mpin, "device_id": device_id}
+    return await client.post(f"{URL}/mpin/reset", json=body)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("purpose, event", [
+    ("forgot_mpin", "mpin_reset"), ("legacy_reset", "legacy_reset"),
+])
+async def test_reset_revokes_all_and_trusts_one_device(client, redis, db_sessionmaker, purpose, event):
+    old = (await _signup(client, redis))["refresh_token"]
+    await redis.set(f"mpin_fail:{PHONE}", 10)
+    response = await _reset(client, await _pass(redis, purpose))
+    assert response.status_code == 200, response.text
+
+    assert _code(await _refresh(client, old)) == (401, "INVALID_REFRESH")
+    assert (await _device(db_sessionmaker)).trusted_at is None
+    assert (await _device(db_sessionmaker, OTHER)).trusted_at
+    assert (await _login(client, OTHER, mpin="9999")).status_code == 200  # lock cleared
+    assert (await _refresh(client, response.json()["refresh_token"], OTHER)).status_code == 200
+    reasons = {t.revoked_reason for t in await _rows(db_sessionmaker, RefreshToken) if t.device_id == DEVICE}
+    assert reasons == {purpose}
+    assert event in await _event_names(db_sessionmaker)
+
+
+@pytest.mark.asyncio
+async def test_reset_refusals(client, redis, db_sessionmaker):
+    assert _code(await _reset(client, await _pass(redis, "new_device"))) == (401, "PASS_PURPOSE")
+    assert _code(await _reset(client, await _pass(redis, "forgot_mpin"))) == (404, "ACCOUNT_NOT_FOUND")
+    async with db_sessionmaker() as session:
+        session.add(User(phone_number=PHONE, name="Staff", role="MUNIM", mpin_hash=None))
+        await session.commit()
+    assert _code(await _reset(client, await _pass(redis, "legacy_reset"))) == (403, "ACCOUNT_DISABLED")
+
+
+@pytest.mark.asyncio
+async def test_reset_pass_works_once(client, redis):
+    await _signup(client, redis)
+    token = await _pass(redis, "forgot_mpin")
+    assert (await _reset(client, token)).status_code == 200
+    assert _code(await _reset(client, token)) == (401, "PASS_USED")
+
+
+@pytest.mark.asyncio
+async def test_logout_everywhere(client, redis, db_sessionmaker):
+    first = (await _signup(client, redis))["refresh_token"]
+    token = await _pass(redis, "new_device")
+    second = (await _login(client, OTHER, login_pass=token)).json()["refresh_token"]
+
+    url = f"{URL}/logout-everywhere"
+    assert (await client.post(url, json={"refresh_token": first})).status_code == 204
+    assert _code(await client.post(url, json={"refresh_token": first})) == (401, "INVALID_REFRESH")
+    assert _code(await _refresh(client, second, OTHER)) == (401, "INVALID_REFRESH")
+    for device in await _rows(db_sessionmaker, Device):
+        assert device.trusted_at is None and device.revoked_at
+    assert "logout_everywhere" in await _event_names(db_sessionmaker)
+
+    again = await _pass(redis, "new_device")
+    assert (await _login(client, login_pass=again)).status_code == 200
+    assert (await _login(client)).status_code == 200

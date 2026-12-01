@@ -994,7 +994,7 @@ async def logout(req: LogoutRequest, request: Request, db: AsyncSession = Depend
 **Interfaces:**
 - Consumes: `check_pass`, `consume_pass`, `find_device`, `trust`, `logged_in`, `revoke_all_sessions`, `add_event`, and from `auth.py`: `_issue_session`, `_is_bcrypt`, `_user_for_phone`.
 
-- [ ] **Step 1: Write the failing tests** (append)
+- [x] **Step 1: Write the failing tests** (append)
 
 ```python
 async def _reset(client, token, device_id=OTHER, mpin="9999"):
@@ -1059,9 +1059,9 @@ async def test_logout_everywhere(client, redis, db_sessionmaker):
     assert (await _login(client)).status_code == 200
 ```
 
-- [ ] **Step 2: Run and see them fail** with 501.
+- [x] **Step 2: Run and see them fail** with 501.
 
-- [ ] **Step 3: Implement both routes** in `auth_otp.py`. New imports: `_issue_session` with the other `auth` imports; `get_password_hash, decode_token` from `app.core.security`; `check_pass, consume_pass` from `app.core.auth_pass`; `find_device, logged_in, trust` from `app.core.device_trust`; `revoke_all_sessions` from `app.core.session_revoke`; `select` from `sqlalchemy`; `run_in_threadpool` from `starlette.concurrency`; `Device`, `RefreshToken`, `ShopProfile` models; `AuthSession` is already a response schema import (add it if missing). Add `(501, "NOT_IMPLEMENTED while OTP_MODE=off")` text to both route `responses` in place of "until S4".
+- [x] **Step 3: Implement both routes** in `auth_otp.py`. New imports: `_issue_session` with the other `auth` imports; `get_password_hash, decode_token` from `app.core.security`; `check_pass, consume_pass` from `app.core.auth_pass`; `find_device, logged_in, trust` from `app.core.device_trust`; `revoke_all_sessions` from `app.core.session_revoke`; `select` from `sqlalchemy`; `run_in_threadpool` from `starlette.concurrency`; `Device`, `RefreshToken`, `ShopProfile` models; `AuthSession` is already a response schema import (add it if missing). Add `(501, "NOT_IMPLEMENTED while OTP_MODE=off")` text to both route `responses` in place of "until S4".
 
 ```python
 def _require_s4() -> None:
@@ -1143,9 +1143,9 @@ async def logout_everywhere(
     await db.commit()
 ```
 
-- [ ] **Step 4: Run** the three files. Expected: all pass. The contract test still sees 501 in `off` mode.
+- [x] **Step 4: Run** the three files. Expected: all pass. The contract test still sees 501 in `off` mode.
 
-- [ ] **Step 5: Commit** `feat(otp): mpin reset and logout everywhere`
+- [x] **Step 5: Commit** `feat(otp): mpin reset and logout everywhere`
 
 ---
 

@@ -1,23 +1,31 @@
 """OTP routes. Schemas and error codes are final.
 
 otp/request and otp/verify answer 501 while OTP_MODE=off.
-mpin/reset and logout-everywhere are slice S4. Until then a valid body returns 501.
+mpin/reset and logout-everywhere answer 501 while OTP_MODE=off.
 SMS is slice S9 and is rejected here.
 See docs/auth-otp-contract.md.
 """
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
-from app.api.v1.endpoints.auth import _is_bcrypt, _user_for_phone
+from app.api.v1.endpoints.auth import _is_bcrypt, _issue_session, _user_for_phone
 from app.config import settings
 from app.core import otp_service
 from app.core.auth_events import add_event
+from app.core.auth_pass import check_pass, consume_pass
 from app.core.client_ip import request_ip
+from app.core.device_trust import find_device, logged_in, trust
 from app.core.redis_client import get_redis
+from app.core.security import decode_token, get_password_hash
+from app.core.session_revoke import revoke_all_sessions
 from app.database import get_db
-from app.models.user import User
+from app.models.device import Device
+from app.models.refresh_token import RefreshToken
+from app.models.user import ShopProfile, User
 from app.schemas.auth import (
     AuthErrorResponse,
     AuthSession,
@@ -46,6 +54,11 @@ def _errors(*pairs: tuple[int, str]) -> dict:
 def _require_otp_enabled() -> None:
     if settings.OTP_MODE == "off":
         _not_implemented("S2")
+
+
+def _require_s4() -> None:
+    if settings.OTP_MODE == "off":
+        _not_implemented("S4")
 
 
 def _resolve_pass(user: User | None, requested: str) -> tuple[str, bool]:
@@ -154,12 +167,47 @@ async def verify_otp(
         (401, "PASS_REQUIRED, PASS_INVALID, PASS_PURPOSE, PASS_PHONE, PASS_USED"),
         (403, "ACCOUNT_DISABLED"),
         (404, "ACCOUNT_NOT_FOUND"),
-        (501, "NOT_IMPLEMENTED until S4"),
+        (501, "NOT_IMPLEMENTED while OTP_MODE=off"),
     ),
 )
-async def reset_mpin(req: MpinResetRequest):
-    """S4 consumes the pass, sets the MPIN, revokes every refresh token, and clears trusted_at on every device."""
-    _not_implemented("S4")
+async def reset_mpin(
+    req: MpinResetRequest, request: Request,
+    db: AsyncSession = Depends(get_db), redis=Depends(get_redis),
+):
+    """Set a new MPIN, revoke every session, and trust this device only."""
+    _require_s4()
+    jti, purpose = await check_pass(
+        redis, req.reset_pass, phone=req.phone, purposes=("forgot_mpin", "legacy_reset"),
+    )
+    user = await _user_for_phone(db, req.phone)
+    if user is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail={"code": "ACCOUNT_NOT_FOUND"})
+    legacy_staff = not _is_bcrypt(user.mpin_hash) and user.role != "OWNER"
+    shop = (await db.execute(select(ShopProfile).where(ShopProfile.id == user.shop_id))).scalars().first()
+    # The refusal for a missing shop keeps the pass: nothing was changed.
+    if not user.is_active or legacy_staff or (shop is None):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail={"code": "ACCOUNT_DISABLED"})
+    new_hash = await run_in_threadpool(get_password_hash, req.new_mpin)
+    await consume_pass(redis, jti)
+
+    now = int(time.time() * 1000)
+    user.mpin_hash = new_hash
+    user.phone_verified_at = now
+    await revoke_all_sessions(db, user.id, purpose, now)
+    device = await find_device(db, user.id, req.device_id)
+    if device is None:
+        device = Device(user_id=user.id, device_id=req.device_id)
+        db.add(device)
+    trust(device, now)
+    logged_in(device, now)
+    add_event(
+        db, "legacy_reset" if purpose == "legacy_reset" else "mpin_reset",
+        phone=req.phone, ip=request_ip(request), purpose=purpose,
+        user_id=user.id, device_id=req.device_id,
+    )
+    session = await _issue_session(db, user, shop, device_id=req.device_id)  # commits
+    await redis.delete(f"mpin_fail:{req.phone}")
+    return session
 
 
 @router.post(
@@ -168,9 +216,35 @@ async def reset_mpin(req: MpinResetRequest):
     summary="Revoke every refresh token for the user",
     responses=_errors(
         (401, "INVALID_REFRESH"),
-        (501, "NOT_IMPLEMENTED until S4"),
+        (501, "NOT_IMPLEMENTED while OTP_MODE=off"),
     ),
 )
-async def logout_everywhere(req: LogoutEverywhereRequest):
-    """S4 revokes every family and marks every device revoked. One device logout stays on /logout."""
-    _not_implemented("S4")
+async def logout_everywhere(
+    req: LogoutEverywhereRequest, request: Request, db: AsyncSession = Depends(get_db),
+):
+    """Revoke every session and every device. No new session."""
+    _require_s4()
+    invalid = HTTPException(status.HTTP_401_UNAUTHORIZED, detail={"code": "INVALID_REFRESH"})
+    try:
+        payload = decode_token(req.refresh_token)
+    except HTTPException:
+        raise invalid from None
+    if payload.get("type") != "refresh" or not payload.get("jti"):
+        raise invalid
+    now = int(time.time() * 1000)
+    row = (await db.execute(
+        select(RefreshToken).where(
+            RefreshToken.jti == payload["jti"],
+            RefreshToken.revoked_at.is_(None),
+            RefreshToken.expires_at > now,
+        )
+    )).scalars().first()
+    if row is None:
+        raise invalid
+    user = await db.get(User, row.user_id)
+    await revoke_all_sessions(db, row.user_id, "logout_everywhere", now)
+    add_event(
+        db, "logout_everywhere", phone=user.phone_number if user else None,
+        ip=request_ip(request), user_id=row.user_id, device_id=row.device_id,
+    )
+    await db.commit()
