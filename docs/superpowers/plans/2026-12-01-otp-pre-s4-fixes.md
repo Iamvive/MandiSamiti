@@ -27,6 +27,7 @@ Today `required` only logs a warning, so `check-phone` returns 410 while passes 
 - Test first: the four names appear in `docker-compose.staging.yml` and in both env examples.
 - Compose `api.environment`: `OTP_MODE=${OTP_MODE:-off}`, `AUTH_EVENT_PEPPER=${AUTH_EVENT_PEPPER:-}`, `OTP_PEPPER=${OTP_PEPPER:-}`, `TRUSTED_PROXY_IPS=${TRUSTED_PROXY_IPS:-127.0.0.1,::1}`.
 - `.env.staging.example` and `.env.prod.example`: add the four names, peppers empty. Real peppers go only in the server env file.
+- From the #76 review: `.env.prod.example` still has `OTP_STATIC_ENABLED=true`, which #76 refuses at boot. Set it to `false`, and check the server `.env.prod` before the first prod deploy.
 
 ## Task 3: per-IP limit behind Docker (finding 1)
 

@@ -1920,3 +1920,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: backend pytest 342 passed on Python 3.11; `alembic heads` shows `0004_auth_otp` only. Kotlin not rerun: every file outside `backend/`, `docs/`, `FEATURES.json` and `PROGRESS.md` is identical to `main` (`6c0c8c8`), whose tree matches `7376af4` (875 JVM tests, 0 failures).
 - Unverified: real Redis, real WhatsApp send, device or app, staging. Not deployed.
 - Next: Vivek approves the push. Then review #76 and plan the remaining OTP fixes before S4.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): review of PR #76 (`2c2c516`) against `feature/otp-login` (`60d9d18`)
+- Result: no blocker. Not merged; waiting for Vivek's yes. Heads unchanged since the trial merge.
+- Evidence: backend pytest on the PR head 301 passed. Scratch probes passed: signup, login and 3 refreshes with no `device_id` all 200; a token without `device_id`/`family_id` claims refreshes and keeps the row's family; once bound, a refresh without the id is 401 `DEVICE_MISMATCH`; bad `check-phone` bodies are 422. No `.kt` or `.swift` commit on any local ref has ever contained `device_id`.
+- Follow-ups: `.env.prod.example` sets `OTP_STATIC_ENABLED=true`, which now refuses prod boot; a hook that raises loses that delivery event; `DeliveryDeduper`/`get_deduper` are dead code; `check-phone` request body left OpenAPI; dedupe table has no retention.
+- Unverified: Postgres migration, real Redis, real WhatsApp, device, staging. Not deployed.
