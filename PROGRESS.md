@@ -1940,3 +1940,8 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Deploy note: an existing prod network needs `docker compose down` then `up` (keep volumes, never `-v`). `deploy_prod.sh` only runs `up -d --build`.
 - Still open: another device can use up a phone's send cap; `mpin_fail:{phone}` still holds the raw phone number.
 - Next: Vivek approves the push and a PR onto `feature/otp-login`.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): PR #79 opened
+- Changed: pushed `claude/otp-pre-s4-fixes` (`74213dc`) and opened #79 onto `feature/otp-login`, with Vivek's yes.
+- Evidence: backend pytest 360 passed on that commit; the commit after it is docs only.
+- Next: review #79; with Vivek's OK, the read-only server check for the per-IP limit. No merge or deploy without Vivek's yes.
