@@ -4,6 +4,7 @@ import com.appwork.mandisamiti.Screen
 import com.appwork.mandisamiti.backTarget
 import com.appwork.mandisamiti.domain.model.LendDirection
 import com.appwork.mandisamiti.partyKhataScreen
+import com.appwork.mandisamiti.resolveVisibleScreen
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -68,5 +69,36 @@ class ScreenRoutingTest {
         assertEquals(farmerKhata, prefilledBuy.backTarget())
         assertEquals("buyer-1", prefilledSell.initialPartyId)
         assertEquals(buyerKhata, prefilledSell.backTarget())
+    }
+
+    @Test
+    fun sixRScreensAreGatedBehindFeatureFlag() {
+        val pending = Screen.SixRPending
+        val sixR = Screen.SixR("buy-1", "lot-1", Screen.Home)
+
+        assertEquals(
+            Screen.Home,
+            resolveVisibleScreen(hasSession = true, currentScreen = pending, emandi6r9rEnabled = false),
+        )
+        assertEquals(
+            Screen.Home,
+            resolveVisibleScreen(hasSession = true, currentScreen = sixR, emandi6r9rEnabled = false),
+        )
+        assertEquals(
+            Screen.BuyEntry(),
+            resolveVisibleScreen(hasSession = true, currentScreen = Screen.BuyEntry(), emandi6r9rEnabled = false),
+        )
+        assertEquals(
+            pending,
+            resolveVisibleScreen(hasSession = true, currentScreen = pending, emandi6r9rEnabled = true),
+        )
+        assertEquals(
+            sixR,
+            resolveVisibleScreen(hasSession = true, currentScreen = sixR, emandi6r9rEnabled = true),
+        )
+        assertEquals(
+            Screen.Register(),
+            resolveVisibleScreen(hasSession = false, currentScreen = pending, emandi6r9rEnabled = true),
+        )
     }
 }

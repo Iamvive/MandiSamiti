@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     OPS_TELEGRAM_BOT_TOKEN: str = ""
     OPS_TELEGRAM_CHAT_ID: str = ""
 
+    # Feature Flags
+    EMANDI_6R_9R_ENABLED: bool = False
+
     @model_validator(mode="after")
     def _check_prod_secrets(self):
         env = self.APP_ENV.strip().lower()

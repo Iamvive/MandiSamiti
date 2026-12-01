@@ -106,6 +106,7 @@ fun BuyTransactionReceiptScreen(
     onSixRClick: (String) -> Unit = {},
     needsSixR: Boolean = false,
     onToggleNeedsSixR: (Boolean) -> Unit = {},
+    emandi6r9rEnabled: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     MandiBackHandler { onBack() }
@@ -476,7 +477,7 @@ fun BuyTransactionReceiptScreen(
                 }
             }
 
-            if (sixRLots.isNotEmpty()) {
+            if (emandi6r9rEnabled && sixRLots.isNotEmpty()) {
                 MandiCard(
                     onClick = { onToggleNeedsSixR(!needsSixR) },
                     padding = 12.dp,

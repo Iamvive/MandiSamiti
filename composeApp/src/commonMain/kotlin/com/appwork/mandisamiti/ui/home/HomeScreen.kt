@@ -99,6 +99,7 @@ fun HomeScreen(
     onSixRDryRunChange: (Boolean) -> Unit = {},
     emandiUsername: String = "",
     onEmandiUsernameChange: (String) -> Unit = {},
+    emandi6r9rEnabled: Boolean = false,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
@@ -224,7 +225,8 @@ fun HomeScreen(
                             needsLogin = needsLogin,
                             isEnglish = uiState.isEnglish,
                             pendingSixRCount = pendingSixRCount,
-                            onOpenPendingSixR = onOpenPendingSixR
+                            onOpenPendingSixR = onOpenPendingSixR,
+                            emandi6r9rEnabled = emandi6r9rEnabled
                         )
                     }
 
@@ -295,7 +297,8 @@ fun HomeScreen(
                             sixRDryRun = sixRDryRun,
                             onSixRDryRunChange = onSixRDryRunChange,
                             emandiUsername = emandiUsername,
-                            onEmandiUsernameChange = onEmandiUsernameChange
+                            onEmandiUsernameChange = onEmandiUsernameChange,
+                            emandi6r9rEnabled = emandi6r9rEnabled
                         )
                     }
                 }
