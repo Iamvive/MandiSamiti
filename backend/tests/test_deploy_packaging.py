@@ -10,7 +10,8 @@ BACKEND = Path(__file__).resolve().parents[1]
 @pytest.mark.parametrize("script", ["deploy_staging.sh", "deploy_prod.sh"])
 def test_deploy_sync_excludes_local_files(script):
     text = (BACKEND / "scripts" / script).read_text()
-    excluded = set(re.findall(r"--exclude '([^']+)'", text))
+    # A quote glued to the next flag joins the two into one wrong pattern, so require a space.
+    excluded = set(re.findall(r"--exclude '([^']+)'(?=\s)", text))
     assert {"venv", ".venv", ".env*"} <= excluded
 
 
