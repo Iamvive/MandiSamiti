@@ -9,10 +9,7 @@ private fun kgText(grams: Long): String {
 }
 
 /** Quintal quantity for slips, always 2 decimals (12.50), rounded half-up from grams. */
-fun slipQuintalText(grams: Long): String {
-    val hundredths = (grams + 500L) / 1000L
-    return "${hundredths / 100}.${(hundredths % 100).toString().padStart(2, '0')}"
-}
+fun slipQuintalText(grams: Long): String = MandiMathEngine.formatQuintals(grams)
 
 /** Slip line: bori x wt per bori + extra = qtl x rate. Weights in kg. */
 fun slipEquation(

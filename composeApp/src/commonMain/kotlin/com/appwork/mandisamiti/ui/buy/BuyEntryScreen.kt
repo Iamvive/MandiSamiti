@@ -714,8 +714,9 @@ fun BuyEntryScreenContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val lotWeightText = MandiMathEngine.formatQuintals(lot.netWeightGrams)
                         Text(
-                            text = if (isEnglish) "Weight: ${MandiMathEngine.gramsToQuintals(lot.netWeightGrams)} qtl" else "वजन: ${MandiMathEngine.gramsToQuintals(lot.netWeightGrams)} क्विंटल",
+                            text = if (isEnglish) "Weight: $lotWeightText qtl" else "वजन: $lotWeightText क्विंटल",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = MandiTextPrimary

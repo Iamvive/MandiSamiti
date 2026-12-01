@@ -200,4 +200,58 @@ class SellTransactionReceiptTest {
         createdAt = 1731672000000L,
         updatedAt = 1731672000000L,
     )
+
+    @Test
+    fun billOfSupplyDecimalRateRendersWithTwoDecimalsInTextAndHtml() {
+        val lot = SellCropLot.create(
+            cropName = "गेहूं",
+            bags = 10,
+            weightPerBagGrams = 50_000L,
+            extraWeightGrams = 0L,
+            ratePaisaPerQuintal = 250_050L, // ₹2,500.50
+            id = "lot-bos-dec",
+        )
+        val entry = SellEntry(
+            id = "sell-bos-dec",
+            shopId = "shop-1",
+            buyerId = "Kisan Seeds Corp",
+            commodityId = "गेहूं",
+            entryDate = 1731672000000L,
+            billMode = BillMode.BILL_OF_SUPPLY,
+            partyKind = SellPartyKind.MERCHANT,
+            gstin = "23AAAAA0000A1Z5",
+            bagsCount = 10,
+            weightPerBagGrams = 50_000L,
+            totalWeightGrams = 500_000L,
+            ratePaisaPerQuintal = 250_050L,
+            aratBps = 150L,
+            tulakPaisa = 0L,
+            grossPaisa = lot.grossPaisa, // 1_250_250L (₹12,502.50)
+            aratPaisa = 18_754L,
+            mandiShulkPaisa = 18_754L,
+            totalReceivablePaisa = lot.grossPaisa + 18_754L + 18_754L,
+            receivedPaisa = 0L,
+            balanceDuePaisa = lot.grossPaisa + 18_754L + 18_754L,
+            remarks = "DATA: ${Json.encodeToString(listOf(lot))}",
+            createdAt = 1731672000000L,
+            updatedAt = 1731672000000L,
+        )
+
+        val billText = buildSellBillText(entry, "Kisan Seeds Corp")
+        assertTrue(billText.contains("कुल वजन: 5.00 क्विंटल"), billText)
+        assertTrue(billText.contains("10 × 50 + 0 = 5.00 क्विंटल × ₹2,500.50"), billText)
+
+        val html = sellReceiptPrintHtml(
+            entry = entry,
+            buyerName = "Kisan Seeds Corp",
+            shopName = "श्री गणेश आढ़त",
+            mandiName = "सीहोर मंडी",
+            shopAddress = null,
+            shopGstin = null,
+            shopLicenceNo = null,
+            shopPhone = null,
+            partyPhone = null,
+        )
+        assertTrue(html.contains("10 × 50 + 0 = 5.00 क्विंटल × ₹2,500.50"), html)
+    }
 }

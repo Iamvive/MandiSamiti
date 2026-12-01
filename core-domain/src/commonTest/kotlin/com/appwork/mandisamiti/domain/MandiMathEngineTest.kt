@@ -118,4 +118,15 @@ class MandiMathEngineTest {
         assertEquals(100_000L, calc.grossAmountPaisa)
         assertEquals(-50_000L, calc.netFarmerPayablePaisa) // farmer owes ₹500
     }
+
+    @Test
+    fun formatQuintalsAlwaysShowsTwoDecimalsWithHalfUpRounding() {
+        assertEquals("0.00", MandiMathEngine.formatQuintals(0L))
+        assertEquals("5.00", MandiMathEngine.formatQuintals(500_000L))
+        assertEquals("18.40", MandiMathEngine.formatQuintals(1_840_000L))
+        assertEquals("5.21", MandiMathEngine.formatQuintals(521_000L))
+        assertEquals("5.13", MandiMathEngine.formatQuintals(512_500L))
+        assertEquals("5.12", MandiMathEngine.formatQuintals(512_499L))
+        assertEquals("-2.50", MandiMathEngine.formatQuintals(-250_000L))
+    }
 }
