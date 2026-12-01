@@ -96,6 +96,8 @@ fun BuyTransactionReceiptScreen(
     gallaCashPaisa: Long = 0L,
     onSettleCash: ((amountPaisa: Long) -> Unit)? = null,
     payments: List<CashTransaction> = emptyList(),
+    sixRLots: List<com.appwork.mandisamiti.ui.sixr.LotSixR> = emptyList(),
+    onSixRClick: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     MandiBackHandler { onBack() }
@@ -464,6 +466,10 @@ fun BuyTransactionReceiptScreen(
                         )
                     }
                 }
+            }
+
+            if (sixRLots.isNotEmpty()) {
+                com.appwork.mandisamiti.ui.sixr.SixRLotActions(sixRLots, isEnglish, onSixRClick)
             }
         }
     }

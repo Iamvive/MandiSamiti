@@ -1763,7 +1763,6 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: `./gradlew jvmTest` with one process per test class: 855 tests, 0 failures (composeApp 500, core-domain 132, core-data 210, core-database 13). The plain shared-process command deadlocks in the existing `DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason` (not this change); that class passes in its own process (8 tests). No Redmi `d93c743` check. No `FEATURES.json` change.
 - Not in this change: माल की कीमत on the on-screen saved bill, stock-register lot parsing, and the buy/sell edit forms, which still decode lots with the domain defaults.
 
-<<<<<<< HEAD
 ## 2026-11-30, Grok 4.7 (Cursor cloud): reuse the lot parser on forms and stock
 
 - Follow-up to merged PR #68 (`fedc81f`). A lot is rejected when bags, per-bag weight, rate, or gross is not positive, or when the stored weight or gross does not match bags × weight + extra. Buy gross must be the whole-rupee cut. The remarks suffix length is checked from the last `DATA: ` before the suffix is copied.
@@ -1779,7 +1778,6 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - When remarks lots fail validation, the form still shows one flat line, but gross, net, bags, weight, and the original remarks stay as loaded until a lot field changes. That untouched state is not an unsaved change. A valid sell `DATA` suffix still splits stock by crop.
 - Not in this change: crop name is still outside the lot consistency check, so stock can mis-group a lot whose crop name was edited in the JSON.
 - Evidence: `./gradlew jvmTest` exit 0. 863 tests, 0 failures (composeApp 508, core-domain 132, core-data 210, core-database 13). No Redmi check. No `FEATURES.json` change.
-=======
 ## 2026-11-30, Claude Code (Sonnet 5.5): eMandi 6R implementation plan
 
 - Wrote `docs/superpowers/plans/2026-11-30-emandi-6r.md` and its three phase files from the approved spec, on branch `docs/emandi-6r-spec`.
@@ -1850,9 +1848,29 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Open: Vivek chooses who builds Tasks 8 to 10 (Antigravity or Claude Code). Merge `origin/main` first (conflicts expected here and in `docs/STATUS.md`) and apply the `ReceiptLotParser` lot check to `SixRLots.of`.
 - Open: review findings 1 and 2 before Task 11; duplicate serial handling undecided; issued list capture parked; 9R needs a design.
 - Plan files: `docs/superpowers/plans/2026-11-30-emandi-6r.md` and its phase 2 and 3 files.
->>>>>>> origin/main
 
 ### 2026-11-30 Claude Code (Sonnet 5.5): review fix on PR #71
 - Done: on saved buy and sell entries whose lot detail cannot be read, village, commission, labour and advance edits are saved. Lot figures and the old `DATA:` text are kept. Charges are recomputed from the ledger gross only when a rate or bill type changes. Added `UnparsedLedgerEditTest` (7 cases).
 - Verify: `./gradlew jvmTest` exit 0. No device check.
 - Open risk (unverified): entries saved before 2026-10-30 or 2026-11-09 may fail the strict lot check and show as one line.
+## 2026-11-30, Antigravity: eMandi 6R Phase 2 (Tasks 8 to 10) built and verified
+
+- Branch: `feat/emandi-6r-phase2-tasks8-10` based on `a24889e`.
+- Pre-requisite: Moved `ReceiptLotParser` from `:composeApp` to `:core-domain` (`com.appwork.mandisamiti.domain.slip.ReceiptLotParser`) and updated `SixRLots.of` to parse remarks lots strictly through `ReceiptLotParser.buyLots(entry.remarks, entry.grossPaisa)`. Added backward-compatible typealias in `:composeApp`.
+- Task 8: Created `PortalPage.kt` and `FillStateMachine.kt` in `core-domain/.../domain/sixr/` implementing full filling lifecycle, portal alert checking, polling, step progress tracking, variety selection handling, scaled reading and validation, review generation, and native login helper.
+- Task 9: Created `engine.js` in `composeApp/src/androidMain/assets/emandi/` and `PortalHost.kt` with multiplatform handles (`PortalHost.android.kt`, `PortalHost.jvm.kt`, `PortalHost.ios.kt`). Wired `engine.js` injection, style injection, SSL/host safety checks (`isAllowedPortalUrl`), alert & confirm interceptors, and click safety forbidding clicks that resolve to Save or Confirm (`map.confirm.save`, `map.confirm.yes`). Hooked `com.appwork.mandisamiti.platform.clearPortalSession()` into `App.kt` `onBeforeWipe`. Verified APK packaging bundles `assets/emandi/engine.js`.
+- Task 10: Created `SixRViewModel.kt`, `SixRScreen.kt`, `SixRLotActions.kt` in `composeApp/.../ui/sixr/`. Connected receipt entry point in `BuyTransactionReceiptScreen.kt` and `App.kt` (`Screen.SixR`). Wired NGDL-compliant 6R sheet with crop dropdown, variety picker, grade chips, fee calculation, portal filling with progress steps, login form with captcha decoding, review sheet up to captcha, and error/stopped states.
+- Verification:
+  - `./gradlew :core-domain:jvmTest` BUILD SUCCESSFUL (all unit tests passed).
+  - `./gradlew :core-data:jvmTest` BUILD SUCCESSFUL.
+  - `./gradlew :composeApp:compileKotlinJvm :composeApp:compileStagingDebugKotlinAndroid` BUILD SUCCESSFUL.
+  - `./gradlew :composeApp:assembleStagingDebug` BUILD SUCCESSFUL; `unzip -l .../composeApp-staging-debug.apk | grep emandi/engine.js` verified asset presence.
+- Unverified: Live device fill and captcha check on Redmi `d93c743` (requires Vivek's live login session); real portal submit forbidden by limits; review findings 1 and 2 to be addressed before Task 11.
+
+
+## 2026-12-01 12:40 IST, Claude Code (Sonnet 5.5): merged `origin/main` (`addf401`) for PR #71
+
+- Changed: moved the PR parser changes into `core-domain` (`ReceiptLotParser.kt`), kept `LOT_DETAIL_UNAVAILABLE` beside the typealias in `composeApp`, and removed conflict markers that were already committed in `PROGRESS.md` on this branch.
+- Evidence: backend pytest 178 passed; `./gradlew jvmTest :composeApp:compileStagingDebugKotlinAndroid` exit 0, 870 JVM tests, 0 failures.
+- Unverified: device check, staging, deploy. Merge commit is local on `claude/pr71-merge-main`, not pushed.
+- Next: Vivek approves the push to the PR branch, then the merge.
