@@ -320,7 +320,7 @@ with `from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 - Consumes: `add_event`, `request_ip`, `otp_service.issue_pass`.
 - Produces: `require_device_id(device_id: str | None) -> None`; `check_pass(redis, token, *, phone, purposes) -> tuple[str, str]` (jti, purpose); `consume_pass(redis, jti) -> None`; `pass_for_route(redis, token, *, phone, purposes, needed: bool) -> str | None` (jti to consume).
 
-- [ ] **Step 1: Write the failing tests** (append)
+- [x] **Step 1: Write the failing tests** (append)
 
 ```python
 async def _pass(redis, purpose="signup", phone=PHONE) -> str:
@@ -394,9 +394,9 @@ async def test_optional_mode_signup_without_pass_still_works(client, monkeypatch
 
 Add `create_access_token` to the `app.core.security` import.
 
-- [ ] **Step 2: Run and see them fail** (`DEVICE_ID_REQUIRED` and `PASS_*` tests get 200).
+- [x] **Step 2: Run and see them fail** (`DEVICE_ID_REQUIRED` and `PASS_*` tests get 200).
 
-- [ ] **Step 3: Create `backend/app/core/auth_pass.py`**
+- [x] **Step 3: Create `backend/app/core/auth_pass.py`**
 
 ```python
 """Pass tokens: check them, then consume the jti once. S2 wrote auth_pass:{jti} to Redis."""
@@ -461,7 +461,7 @@ async def pass_for_route(
     return jti
 ```
 
-- [ ] **Step 4: Rewrite `signup` in `auth.py`.** Add imports `import time` (already there), `from app.core.auth_events import add_event`, `from app.core.auth_pass import consume_pass, pass_for_route, require_device_id`, `from app.core.client_ip import request_ip`.
+- [x] **Step 4: Rewrite `signup` in `auth.py`.** Add imports `import time` (already there), `from app.core.auth_events import add_event`, `from app.core.auth_pass import consume_pass, pass_for_route, require_device_id`, `from app.core.client_ip import request_ip`.
 
 ```python
 @router.post("/signup", response_model=AuthSession)
@@ -501,9 +501,9 @@ async def signup(
     return await _issue_session(db, user, shop, device_id=req.device_id)
 ```
 
-- [ ] **Step 5: Run** `... -m pytest tests/test_auth_s4.py tests/test_auth_flow.py tests/test_auth_otp_contract.py -q`. Expected: all pass.
+- [x] **Step 5: Run** `... -m pytest tests/test_auth_s4.py tests/test_auth_flow.py tests/test_auth_otp_contract.py -q`. Expected: all pass.
 
-- [ ] **Step 6: Commit** `feat(otp): enforce the signup pass`
+- [x] **Step 6: Commit** `feat(otp): enforce the signup pass`
 
 ---
 

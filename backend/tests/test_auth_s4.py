@@ -7,7 +7,7 @@ from app.config import settings
 from app.core import otp_service
 from app.core.auth_hmac import hmac_sha256_hex
 from app.core.redis_client import get_redis
-from app.core.security import decode_token
+from app.core.security import create_access_token, decode_token
 from app.core.whatsapp_sender import FakeWhatsAppSender, WhatsAppSendError
 from app.main import app
 from app.models.auth_event import AuthEvent
@@ -89,3 +89,72 @@ async def test_failed_send_writes_an_event(client, monkeypatch, db_sessionmaker)
 async def test_expired_code_writes_no_event(client, db_sessionmaker):
     assert (await _otp(client, "verify", code="123456")).status_code == 401
     assert await _event_names(db_sessionmaker) == []
+
+
+async def _pass(redis, purpose="signup", phone=PHONE) -> str:
+    token, _ = await otp_service.issue_pass(redis, purpose=purpose, phone=phone)
+    return token
+
+
+def _signup_body(**extra):
+    return {
+        "phone": PHONE, "shop_name": "Shop", "owner_name": "Owner",
+        "mandi_name": "Mandi", "mpin": "1234", **extra,
+    }
+
+
+async def _signup(client, redis, device_id=DEVICE):
+    body = _signup_body(device_id=device_id, signup_pass=await _pass(redis))
+    response = await client.post(f"{URL}/signup", json=body)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def _code(response):
+    return response.status_code, response.json()["detail"]["code"]
+
+
+@pytest.mark.asyncio
+async def test_signup_requires_device_and_pass(client, redis):
+    response = await client.post(f"{URL}/signup", json=_signup_body())
+    assert _code(response) == (400, "DEVICE_ID_REQUIRED")
+    response = await client.post(f"{URL}/signup", json=_signup_body(device_id=DEVICE))
+    assert _code(response) == (401, "PASS_REQUIRED")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case, code", [
+    ("garbage", "PASS_INVALID"),
+    ("access_token", "PASS_INVALID"),
+    ("purpose", "PASS_PURPOSE"),
+    ("phone", "PASS_PHONE"),
+    ("used", "PASS_USED"),
+])
+async def test_bad_signup_pass(client, redis, case, code):
+    token = {
+        "garbage": "not-a-token",
+        "access_token": create_access_token(subject="x"),
+        "purpose": await _pass(redis, "new_device"),
+        "phone": await _pass(redis, phone="9876500002"),
+        "used": await _pass(redis),
+    }[case]
+    if case == "used":
+        await redis.delete(f"auth_pass:{decode_token(token)['jti']}")
+    body = _signup_body(device_id=DEVICE, signup_pass=token)
+    assert _code(await client.post(f"{URL}/signup", json=body)) == (401, code)
+
+
+@pytest.mark.asyncio
+async def test_signup_consumes_the_pass_once(client, redis, db_sessionmaker):
+    token = await _pass(redis)
+    body = _signup_body(device_id=DEVICE, signup_pass=token)
+    assert (await client.post(f"{URL}/signup", json=body)).status_code == 200
+    assert not await redis.exists(f"auth_pass:{decode_token(token)['jti']}")
+    assert (await _rows(db_sessionmaker, User))[0].phone_verified_at
+    assert "signup" in await _event_names(db_sessionmaker)
+
+
+@pytest.mark.asyncio
+async def test_optional_mode_signup_without_pass_still_works(client, monkeypatch):
+    monkeypatch.setattr(settings, "OTP_MODE", "optional")
+    assert (await client.post(f"{URL}/signup", json=_signup_body())).status_code == 200

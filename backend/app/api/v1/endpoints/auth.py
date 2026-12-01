@@ -15,6 +15,9 @@ from app.schemas.auth import (
     CheckPhoneRequest, CheckPhoneResponse, SignupRequest, LoginRequest,
     RefreshRequest, LogoutRequest, AuthSession, ShopOut, RefreshResponse,
 )
+from app.core.auth_events import add_event
+from app.core.auth_pass import consume_pass, pass_for_route, require_device_id
+from app.core.client_ip import request_ip
 from app.core.phone import clean_phone
 from app.core.security import (
     create_access_token, create_refresh_token, decode_token,
@@ -133,11 +136,18 @@ async def check_phone(request: Request, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/signup", response_model=AuthSession)
-async def signup(req: SignupRequest, db: AsyncSession = Depends(get_db)):
+async def signup(
+    req: SignupRequest, request: Request,
+    db: AsyncSession = Depends(get_db), redis=Depends(get_redis),
+):
+    require_device_id(req.device_id)
     phone = _clean_phone(req.phone)
+    jti = await pass_for_route(redis, req.signup_pass, phone=phone, purposes=("signup",), needed=True)
     existing = await _user_for_phone(db, phone)
     if existing:
         raise _account_exists()
+    if jti:
+        await consume_pass(redis, jti)
     shop = ShopProfile(
         id=str(uuid.uuid4()), shop_name=req.shop_name, owner_name=req.owner_name,
         mandi_name=req.mandi_name, phone_number=phone,
@@ -145,6 +155,7 @@ async def signup(req: SignupRequest, db: AsyncSession = Depends(get_db)):
     user = User(
         phone_number=phone, name=req.owner_name, role="OWNER", shop_id=shop.id,
         mpin_hash=await run_in_threadpool(get_password_hash, req.mpin),
+        phone_verified_at=int(time.time() * 1000) if jti else None,
     )
     db.add(shop)
     await db.flush()
@@ -154,6 +165,10 @@ async def signup(req: SignupRequest, db: AsyncSession = Depends(get_db)):
     except IntegrityError:
         await db.rollback()
         raise _account_exists()
+    add_event(
+        db, "signup", phone=phone, ip=request_ip(request),
+        user_id=user.id, device_id=req.device_id,
+    )
     return await _issue_session(db, user, shop, device_id=req.device_id)
 
 
