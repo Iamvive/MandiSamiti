@@ -2109,3 +2109,16 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Result: the `0003` edit bug does not affect staging. On an OTP branch upgrade, `0006` should find the column and skip it (read from code, not run).
 - Unverified: upgrade from `0003` to `0006` on Postgres, device, deploy.
 - Next: none for this bug.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 plan written
+- Changed: added `docs/superpowers/plans/2026-12-01-otp-s4-enforcement.md` (7 tasks) on local branch `claude/otp-s4` from `feature/otp-login` (`aaae4cf`). No product code. Not committed.
+- Evidence: written against the contract and the branch code. The plan's code and tests were not run.
+- Unverified: everything in the plan.
+- Next: Vivek confirms the plan's four choices, then the build.
+- Requirement added by Vivek after the plan: after the pilot, sessions last 1 month, then auto logout. Recorded in the plan as open; no task covers it yet.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 plan, decisions confirmed and one month session added
+- Changed: Vivek confirmed the plan's four choices and set the session rule: 30 days from sign-in, then OTP plus MPIN; the app locks only when the server rejects the session and keeps local entries. Added as Task 7 (8 tasks now). The app lock screen is listed as a later app slice. No product code. Not committed.
+- Evidence: decisions given by Vivek in session. App behaviour on a rejected session and the `refresh` expiry check were read from code, not run. The plan's code and tests were not run.
+- Unverified: everything in the plan.
+- Next: Vivek approves the commit, then Antigravity builds.
