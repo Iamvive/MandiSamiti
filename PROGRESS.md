@@ -2130,3 +2130,10 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Review (code read, not tested): a pass is not tied to the device that did the OTP; MPIN lock and per-device count are checked before the failure is counted, so parallel guesses can pass the limit (the phone lock behaved this way before S4); replaying an old rotated token with its device id clears that device's trust again; `SESSION_DAYS=0` is not refused on staging or prod.
 - Unverified: Postgres, real Redis, real WhatsApp, device, deploy, and the client address behind Docker.
 - Next: Vivek decides on the review points, then push and a PR to `feature/otp-login`.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 parallel MPIN guesses closed
+- Changed: with Vivek's yes, `/login` counts each try on the device and the phone before the MPIN is checked. The phone part applies in every `OTP_MODE`; sequential answers are unchanged. In `required`, a known device with no pass gets `PASS_REQUIRED` after its fifth try. S4 tests now use a file SQLite database.
+- Evidence: two new tests failed first (8 checks for a limit of 5, 15 for 10). From `backend/`, pytest 403 passed, 1 skipped; `tests/test_auth_s4.py` passed 5 runs in a row; one head `0006_six_r_other_serials`.
+- Still open: a try with a valid pass is bounded by the phone lock (10) only; a pass is not tied to the OTP device; an old rotated token can clear device trust again; `SESSION_DAYS=0` is not refused on staging or prod.
+- Unverified: row locking on Postgres, real Redis, real WhatsApp, device, deploy.
+- Next: Vivek approves the push and a PR to `feature/otp-login`.

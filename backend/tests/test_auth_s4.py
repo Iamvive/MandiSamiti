@@ -1,4 +1,5 @@
 """Slice S4: passes, device trust, refresh reuse, resets, and auth_events."""
+import asyncio
 import hashlib
 import hmac
 import json
@@ -7,13 +8,16 @@ import time
 import pytest
 import pytest_asyncio
 from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from app.api.v1.endpoints import auth as auth_routes
 from app.config import settings
 from app.core import otp_service
 from app.core.auth_hmac import hmac_sha256_hex
 from app.core.redis_client import get_redis
 from app.core.security import create_access_token, decode_token
 from app.core.whatsapp_sender import FakeWhatsAppSender, WhatsAppSendError
+from app.database import Base
 from app.main import app
 from app.models.auth_event import AuthEvent
 from app.models.device import Device
@@ -26,6 +30,16 @@ DEVICE = "device-abc12345"
 OTHER = "other-device-999"
 OTP_PEPPER = "test-otp-pepper-" + "o" * 32
 EVENT_PEPPER = "test-event-pepper-" + "e" * 32
+
+
+@pytest_asyncio.fixture
+async def db_sessionmaker(tmp_path):
+    """A file database: parallel requests need one connection each."""
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path}/s4.db")
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    yield async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    await engine.dispose()
 
 
 @pytest.fixture(autouse=True)
@@ -420,3 +434,41 @@ async def test_off_mode_session_keeps_90_days(client, monkeypatch, db_sessionmak
     assert (await client.post(f"{URL}/signup", json=_signup_body())).status_code == 200
     [expires] = await _expiries(db_sessionmaker)
     assert expires - int(time.time() * 1000) > 89 * DAY
+
+
+@pytest.fixture
+def pin_checks(monkeypatch):
+    """Count the MPIN comparisons that really run."""
+    calls = []
+    real = auth_routes._pin_matches
+
+    def counted(plain, stored):
+        calls.append(plain)
+        return real(plain, stored)
+
+    monkeypatch.setattr(auth_routes, "_pin_matches", counted)
+    return calls
+
+
+async def _burst(client, count, **extra):
+    responses = await asyncio.gather(*(_login(client, mpin="0000", **extra) for _ in range(count)))
+    return [_code(r) for r in responses]
+
+
+@pytest.mark.asyncio
+async def test_parallel_guesses_stop_at_the_device_limit(client, redis, db_sessionmaker, pin_checks):
+    await _signup(client, redis)
+    codes = await _burst(client, 8)
+    assert len(pin_checks) == 5
+    assert codes.count((401, "PASS_REQUIRED")) == 3
+    assert (await _device(db_sessionmaker)).otp_required_at
+
+
+@pytest.mark.asyncio
+async def test_parallel_guesses_stop_at_the_phone_lock(client, redis, monkeypatch, pin_checks):
+    monkeypatch.setattr(settings, "OTP_MODE", "optional")
+    await _signup(client, redis)
+    codes = await _burst(client, 15)
+    assert len(pin_checks) == 10
+    assert codes.count((401, "MPIN_INVALID")) == 9
+    assert codes.count((401, "ACCOUNT_LOCKED")) == 6

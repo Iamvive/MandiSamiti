@@ -20,7 +20,7 @@ from app.core.auth_events import add_event
 from app.core.auth_pass import consume_pass, discard_pass, pass_for_route, require_device_id
 from app.core.client_ip import request_ip
 from app.core.device_trust import (
-    DAY_MS, expire_trust, find_device, get_or_create_device, is_known, logged_in,
+    DAY_MS, count_mpin_try, expire_trust, find_device, get_or_create_device, is_known, logged_in,
     record_failed_mpin, trust,
 )
 from app.core.phone import clean_phone
@@ -237,11 +237,22 @@ async def login(
     if req.device_id and device is None:
         device = await get_or_create_device(db, user, req.device_id)
 
+    # Both limits count the try before the MPIN is checked, so parallel guesses cannot all pass them.
+    # A success clears both counts.
+    tries = 0
+    if device:
+        tries = await count_mpin_try(db, device)
+        # A pass proves an OTP, so only the phone lock bounds a try that has one.
+        if settings.OTP_MODE == "required" and not jti and tries > settings.DEVICE_MPIN_FAILS_BEFORE_OTP:
+            raise _unauthorized({"code": "PASS_REQUIRED"})
+    user_fails = await redis.incr(fail_key)
+    await redis.expire(fail_key, PHONE_LOCK_S, nx=True)
+    if user_fails > MAX_MPIN_FAILS_PER_PHONE:
+        raise _unauthorized({"code": "ACCOUNT_LOCKED"})
+
     is_valid = await run_in_threadpool(_pin_matches, req.mpin, user.mpin_hash)
     if not is_valid:
-        user_fails = await redis.incr(fail_key)
-        await redis.expire(fail_key, PHONE_LOCK_S, nx=True)
-        if device and await record_failed_mpin(db, device) and jti:
+        if device and record_failed_mpin(device, tries) and jti:
             await discard_pass(redis, jti)
         add_event(db, "login_failed", user_id=user.id, **event)
         await db.commit()

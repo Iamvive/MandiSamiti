@@ -80,16 +80,22 @@ def logged_in(device: Device, now_ms: int) -> None:
     device.mpin_fail_count = 0
 
 
-async def record_failed_mpin(db: AsyncSession, device: Device) -> bool:
-    """Count one wrong MPIN. True on the failure that reaches the limit."""
-    now = _now()
-    await db.execute(
+async def count_mpin_try(db: AsyncSession, device: Device) -> int:
+    """Count one try before the MPIN is checked, and commit. Parallel tries get different numbers."""
+    tries = (await db.execute(
         update(Device)
         .where(Device.id == device.id)
-        .values(mpin_fail_count=Device.mpin_fail_count + 1, last_seen_at=now)
-    )
-    await db.refresh(device)
+        .values(mpin_fail_count=Device.mpin_fail_count + 1, last_seen_at=_now())
+        .returning(Device.mpin_fail_count)
+    )).scalar_one()
+    await db.commit()
+    await db.refresh(device)  # so a later reset to 0 is written
+    return tries
+
+
+def record_failed_mpin(device: Device, tries: int) -> bool:
+    """The try counted as `tries` was wrong. True on the failure that reaches the limit."""
     limit = settings.DEVICE_MPIN_FAILS_BEFORE_OTP
-    if device.mpin_fail_count >= limit and device.otp_required_at is None:
-        device.otp_required_at = now
-    return device.mpin_fail_count == limit
+    if tries >= limit and device.otp_required_at is None:
+        device.otp_required_at = _now()
+    return tries == limit
