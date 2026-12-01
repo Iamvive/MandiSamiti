@@ -79,10 +79,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.appwork.mandisamiti.domain.math.MandiMathEngine
-import com.appwork.mandisamiti.domain.model.BuyCropLot
 import com.appwork.mandisamiti.domain.model.BuyEntry
 import com.appwork.mandisamiti.domain.model.CommodityParser
-import com.appwork.mandisamiti.domain.model.SellCropLot
 import com.appwork.mandisamiti.domain.model.SellEntry
 import com.appwork.mandisamiti.domain.model.StockLine
 import com.appwork.mandisamiti.domain.model.StockVarietyLine
@@ -113,7 +111,7 @@ import com.appwork.mandisamiti.ui.theme.MandiTextSecondary
 import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.serialization.json.Json
+import com.appwork.mandisamiti.ui.slip.ReceiptLotParser
 import kotlin.math.abs
 
 enum class StockViewMode {
@@ -1489,7 +1487,6 @@ internal fun buildBills(
     sells: List<SellEntry>,
     names: Map<String, String>
 ): Map<String, List<StockBill>> {
-    val json = Json { ignoreUnknownKeys = true }
     fun day(ms: Long) = Instant.fromEpochMilliseconds(ms)
         .toLocalDateTime(TimeZone.currentSystemDefault())
         .date
@@ -1498,9 +1495,8 @@ internal fun buildBills(
     val out = mutableMapOf<String, MutableList<StockBill>>()
 
     buys.filter { !it.isVoid }.forEach { e ->
-        val raw = e.remarks?.takeIf { it.contains("DATA: ") }?.substringAfter("DATA: ")?.trim()
-        val lots = raw?.let { runCatching { json.decodeFromString<List<BuyCropLot>>(it) }.getOrNull() }
-        if (!lots.isNullOrEmpty()) {
+        val lots = ReceiptLotParser.readBuy(e.remarks, e.grossPaisa, e.totalWeightGrams).lots
+        if (lots.isNotEmpty()) {
             lots.groupBy { CommodityParser.parseBaseCommodity(it.cropName) }.forEach { (base, ls) ->
                 out.getOrPut(base) { mutableListOf() }.add(
                     StockBill(
@@ -1533,9 +1529,8 @@ internal fun buildBills(
     }
 
     sells.filter { !it.isVoid }.forEach { e ->
-        val raw = e.remarks?.trim()
-        val lots = raw?.takeIf { it.startsWith("[") }?.let { runCatching { json.decodeFromString<List<SellCropLot>>(it) }.getOrNull() }
-        if (!lots.isNullOrEmpty()) {
+        val lots = ReceiptLotParser.readSell(e.remarks, e.grossPaisa, e.totalWeightGrams).lots
+        if (lots.isNotEmpty()) {
             lots.groupBy { CommodityParser.parseBaseCommodity(it.cropName) }.forEach { (base, ls) ->
                 out.getOrPut(base) { mutableListOf() }.add(
                     StockBill(

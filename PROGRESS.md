@@ -1763,6 +1763,21 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: `./gradlew jvmTest` with one process per test class: 855 tests, 0 failures (composeApp 500, core-domain 132, core-data 210, core-database 13). The plain shared-process command deadlocks in the existing `DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason` (not this change); that class passes in its own process (8 tests). No Redmi `d93c743` check. No `FEATURES.json` change.
 - Not in this change: माल की कीमत on the on-screen saved bill, stock-register lot parsing, and the buy/sell edit forms, which still decode lots with the domain defaults.
 
+## 2026-11-30, Grok 4.7 (Cursor cloud): reuse the lot parser on forms and stock
+
+- Follow-up to merged PR #68 (`fedc81f`). A lot is rejected when bags, per-bag weight, rate, or gross is not positive, or when the stored weight or gross does not match bags × weight + extra. Buy gross must be the whole-rupee cut. The remarks suffix length is checked from the last `DATA: ` before the suffix is copied.
+- Buy and sell edit forms load lots only through that parser, and also require the lot weight to sum to the entry weight. A tampered suffix prefills one lot from the ledger fields. Saving that form keeps gross, net, and bags. `addLot` stops at 50.
+- Stock bills use the same parser. An invalid suffix, including `[{}]`, uses the entry weight and crop instead of 0 g.
+- When print or share drops lot lines, the slip shows `विवरण उपलब्ध नहीं` and no amount on that line.
+- composeApp `jvmTest` sets `forkEvery = 1`, so `DayClosingSheetTest` and `DrawerLayoutTest` do not share a JVM with the suite.
+- Evidence: `./gradlew jvmTest` exit 0. 861 tests, 0 failures (composeApp 506, core-domain 132, core-data 210, core-database 13). No Redmi `d93c743` check. No `FEATURES.json` change.
+
+## 2026-11-30, Grok 4.7 (Cursor cloud): lab slips and unparsed multi-lot saves
+
+- A lab slip (lab value and base value both above 0) matches `BuyCropLot.create`: weight is the lab weight, bags may be 0, and gross is the whole-rupee amount. Opening and saving it with no edits keeps lab mode and the same entry.
+- When remarks lots fail validation, the form still shows one flat line, but gross, net, bags, weight, and the original remarks stay as loaded until a lot field changes. That untouched state is not an unsaved change. A valid sell `DATA` suffix still splits stock by crop.
+- Not in this change: crop name is still outside the lot consistency check, so stock can mis-group a lot whose crop name was edited in the JSON.
+- Evidence: `./gradlew jvmTest` exit 0. 863 tests, 0 failures (composeApp 508, core-domain 132, core-data 210, core-database 13). No Redmi check. No `FEATURES.json` change.
 ## 2026-11-30, Claude Code (Sonnet 5.5): eMandi 6R implementation plan
 
 - Wrote `docs/superpowers/plans/2026-11-30-emandi-6r.md` and its three phase files from the approved spec, on branch `docs/emandi-6r-spec`.
@@ -1834,6 +1849,24 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Open: review findings 1 and 2 before Task 11; duplicate serial handling undecided; issued list capture parked; 9R needs a design.
 - Plan files: `docs/superpowers/plans/2026-11-30-emandi-6r.md` and its phase 2 and 3 files.
 
+### 2026-11-30 Claude Code (Sonnet 5.5): review fix on PR #71
+- Done: on saved buy and sell entries whose lot detail cannot be read, village, commission, labour and advance edits are saved. Lot figures and the old `DATA:` text are kept. Charges are recomputed from the ledger gross only when a rate or bill type changes. Added `UnparsedLedgerEditTest` (7 cases).
+- Verify: `./gradlew jvmTest` exit 0. No device check.
+- Open risk (unverified): entries saved before 2026-10-30 or 2026-11-09 may fail the strict lot check and show as one line.
+## 2026-11-30, Antigravity: eMandi 6R Phase 2 (Tasks 8 to 10) built and verified
+
+- Branch: `feat/emandi-6r-phase2-tasks8-10` based on `a24889e`.
+- Pre-requisite: Moved `ReceiptLotParser` from `:composeApp` to `:core-domain` (`com.appwork.mandisamiti.domain.slip.ReceiptLotParser`) and updated `SixRLots.of` to parse remarks lots strictly through `ReceiptLotParser.buyLots(entry.remarks, entry.grossPaisa)`. Added backward-compatible typealias in `:composeApp`.
+- Task 8: Created `PortalPage.kt` and `FillStateMachine.kt` in `core-domain/.../domain/sixr/` implementing full filling lifecycle, portal alert checking, polling, step progress tracking, variety selection handling, scaled reading and validation, review generation, and native login helper.
+- Task 9: Created `engine.js` in `composeApp/src/androidMain/assets/emandi/` and `PortalHost.kt` with multiplatform handles (`PortalHost.android.kt`, `PortalHost.jvm.kt`, `PortalHost.ios.kt`). Wired `engine.js` injection, style injection, SSL/host safety checks (`isAllowedPortalUrl`), alert & confirm interceptors, and click safety forbidding clicks that resolve to Save or Confirm (`map.confirm.save`, `map.confirm.yes`). Hooked `com.appwork.mandisamiti.platform.clearPortalSession()` into `App.kt` `onBeforeWipe`. Verified APK packaging bundles `assets/emandi/engine.js`.
+- Task 10: Created `SixRViewModel.kt`, `SixRScreen.kt`, `SixRLotActions.kt` in `composeApp/.../ui/sixr/`. Connected receipt entry point in `BuyTransactionReceiptScreen.kt` and `App.kt` (`Screen.SixR`). Wired NGDL-compliant 6R sheet with crop dropdown, variety picker, grade chips, fee calculation, portal filling with progress steps, login form with captcha decoding, review sheet up to captcha, and error/stopped states.
+- Verification:
+  - `./gradlew :core-domain:jvmTest` BUILD SUCCESSFUL (all unit tests passed).
+  - `./gradlew :core-data:jvmTest` BUILD SUCCESSFUL.
+  - `./gradlew :composeApp:compileKotlinJvm :composeApp:compileStagingDebugKotlinAndroid` BUILD SUCCESSFUL.
+  - `./gradlew :composeApp:assembleStagingDebug` BUILD SUCCESSFUL; `unzip -l .../composeApp-staging-debug.apk | grep emandi/engine.js` verified asset presence.
+- Unverified: Live device fill and captcha check on Redmi `d93c743` (requires Vivek's live login session); real portal submit forbidden by limits; review findings 1 and 2 to be addressed before Task 11.
+
 ### 2026-11-30 Claude Code (Sonnet 5.5): review fix on PR #67
 - Done: `normalizePhoneDigits` drops a leading `91` only from a 12-digit number, so `91234567890` stays `9123456789`. Merged `origin/main` (`a24889e`) and resolved `docs/STATUS.md`.
 - Verify: `./gradlew jvmTest` exit 0; `cd backend && PYTHONPATH=. pytest` 191 passed. No device check, not deployed.
@@ -1861,3 +1894,29 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: `cd backend && PYTHONPATH=. python -m pytest` 342 passed on `3e9f8bc` before the push. Secret-pattern scan of the diff found nothing. PR is mergeable and has no CI checks.
 - Unverified: real Redis 7, real WhatsApp send, device or app, per-IP limit behind Docker. Not merged or deployed.
 - Next: Vivek reviews #74 after #69. Check `TRUSTED_PROXY_IPS` behind Docker on staging, then S4.
+
+## 2026-12-01 12:40 IST, Claude Code (Sonnet 5.5): merged `origin/main` (`addf401`) for PR #67
+
+- Changed: resolved the `PROGRESS.md` conflict, keeping both sides.
+- Evidence: backend pytest 191 passed; `./gradlew jvmTest` exit 0, 860 JVM tests, 0 failures.
+- Unverified: device check, staging, deploy. Pushed as `dffea60` and merged into `main` as `e00bc17` on 2026-12-01.
+
+## 2026-12-01 12:40 IST, Claude Code (Sonnet 5.5): merged `origin/main` (`addf401`) for PR #71
+
+- Changed: moved the PR parser changes into `core-domain` (`ReceiptLotParser.kt`), kept `LOT_DETAIL_UNAVAILABLE` beside the typealias in `composeApp`, and removed conflict markers that were already committed in `PROGRESS.md` on this branch.
+- Evidence: backend pytest 178 passed; `./gradlew jvmTest :composeApp:compileStagingDebugKotlinAndroid` exit 0, 870 JVM tests, 0 failures.
+- Unverified: device check, staging, deploy. Pushed as `9cb2560`. #71 not merged into `main`. Correction 2026-12-01: merged later as `6c0c8c8`.
+- Next: Vivek approves the push to the PR branch, then the merge.
+
+## 2026-12-01 12:55 IST, Claude Code (Sonnet 5.5): merged `origin/main` (`e00bc17`) for PR #71
+
+- Changed: merged `main` after #67 landed; resolved `PROGRESS.md` and `docs/STATUS.md`, keeping both sides; corrected the earlier push status lines.
+- Evidence: backend pytest 191 passed; `./gradlew cleanJvmTest jvmTest :composeApp:compileStagingDebugKotlinAndroid --no-build-cache` exit 0, 875 JVM tests, 0 failures, 0 errors.
+- Unverified: device check, staging, deploy. #71 not merged into `main`. Correction 2026-12-01: merged later as `6c0c8c8`.
+- Next: Vivek approves the push to the PR branch, then the merge.
+
+## 2026-12-01 13:17 IST, Claude Code (Sonnet 5.5): `main` merged into `feature/otp-login`
+- Changed: retargeted #74 and merged it (`108ba66`), then merged `origin/main` (`6c0c8c8`). Resolved `FEATURES.json` by feature id, `PROGRESS.md` keeping both sides, and `docs/STATUS.md`; corrected the "#71 not merged" lines.
+- Evidence: backend pytest 342 passed on Python 3.11; `alembic heads` shows `0004_auth_otp` only. Kotlin not rerun: every file outside `backend/`, `docs/`, `FEATURES.json` and `PROGRESS.md` is identical to `main` (`6c0c8c8`), whose tree matches `7376af4` (875 JVM tests, 0 failures).
+- Unverified: real Redis, real WhatsApp send, device or app, staging. Not deployed.
+- Next: Vivek approves the push. Then review #76 and plan the remaining OTP fixes before S4.

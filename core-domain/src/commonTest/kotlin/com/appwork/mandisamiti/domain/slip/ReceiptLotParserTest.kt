@@ -1,4 +1,4 @@
-package com.appwork.mandisamiti.ui.slip
+package com.appwork.mandisamiti.domain.slip
 
 import com.appwork.mandisamiti.domain.model.BuyCropLot
 import com.appwork.mandisamiti.domain.model.SellCropLot
@@ -62,7 +62,9 @@ class ReceiptLotParserTest {
         )
         val labJson = Json.encodeToString(listOf(lab))
         assertFalse(labJson.contains("\"bags\""))
-        assertEquals(listOf(lab), ReceiptLotParser.buyLots("DATA: $labJson", lab.grossPaisa))
+        val read = ReceiptLotParser.readBuy("DATA: $labJson", lab.grossPaisa, lab.totalWeightGrams)
+        assertFalse(read.dropped)
+        assertEquals(listOf(lab), read.lots)
     }
 
     @Test
@@ -73,22 +75,48 @@ class ReceiptLotParserTest {
             append("0]")
         }
         assertTrue(huge.length > ReceiptLotParser.MAX_JSON_CHARS)
-        assertEquals(emptyList(), ReceiptLotParser.buyLots("DATA: $huge", 0L))
+        val read = ReceiptLotParser.readBuy("DATA: $huge", 0L)
+        assertEquals(emptyList(), read.lots)
+        assertTrue(read.dropped)
     }
 
     @Test
     fun lotCountAboveTheCapIsRejected() {
-        val over = (1..ReceiptLotParser.MAX_LOTS + 1).joinToString(prefix = "[", postfix = "]") { i ->
-            """{"id":"l$i","totalWeightGrams":100000,"ratePaisaPerQuintal":100,"grossPaisa":1}"""
-        }
-        assertEquals(emptyList(), ReceiptLotParser.sellLots(over, (ReceiptLotParser.MAX_LOTS + 1).toLong()))
+        fun priced(i: Int) =
+            """{"id":"l$i","bags":1,"weightPerBagGrams":100000,"extraWeightGrams":0,"totalWeightGrams":100000,"ratePaisaPerQuintal":100,"grossPaisa":100}"""
+        val over = (1..ReceiptLotParser.MAX_LOTS + 1).joinToString(prefix = "[", postfix = "]", transform = ::priced)
+        assertEquals(emptyList(), ReceiptLotParser.sellLots(over, (ReceiptLotParser.MAX_LOTS + 1) * 100L))
 
-        val atCap = (1..ReceiptLotParser.MAX_LOTS).joinToString(prefix = "[", postfix = "]") { i ->
-            """{"id":"l$i","totalWeightGrams":100000,"ratePaisaPerQuintal":100,"grossPaisa":1}"""
-        }
-        val parsed = ReceiptLotParser.sellLots(atCap, ReceiptLotParser.MAX_LOTS.toLong())
+        val atCap = (1..ReceiptLotParser.MAX_LOTS).joinToString(prefix = "[", postfix = "]", transform = ::priced)
+        val parsed = ReceiptLotParser.sellLots(atCap, ReceiptLotParser.MAX_LOTS * 100L)
         assertEquals(ReceiptLotParser.MAX_LOTS, parsed.size)
-        assertEquals(ReceiptLotParser.MAX_LOTS.toLong(), parsed.sumOf { it.grossPaisa })
+        assertEquals(ReceiptLotParser.MAX_LOTS * 100L, parsed.sumOf { it.grossPaisa })
+    }
+
+    @Test
+    fun nonPositiveOrInconsistentLotFiguresAreRejected() {
+        fun lot(gross: Long, bags: Long = 1, weightPerBag: Long = 100_000, total: Long = 100_000, rate: Long = 100) =
+            """[{"id":"a","bags":$bags,"weightPerBagGrams":$weightPerBag,"extraWeightGrams":0,"totalWeightGrams":$total,"ratePaisaPerQuintal":$rate,"grossPaisa":$gross}]"""
+
+        assertTrue(ReceiptLotParser.readSell(lot(gross = 0), 0L).dropped)
+        assertTrue(ReceiptLotParser.readSell(lot(gross = 100, bags = 0, total = 0), 100L).dropped)
+        assertTrue(ReceiptLotParser.readSell(lot(gross = 100, weightPerBag = 0, total = 0), 100L).dropped)
+        assertTrue(ReceiptLotParser.readSell(lot(gross = 100, rate = 0), 100L).dropped)
+        assertTrue(ReceiptLotParser.readSell(lot(gross = 100, total = 50_000), 100L).dropped)
+        assertTrue(ReceiptLotParser.readSell(lot(gross = 50), 50L).dropped)
+
+        // 1 quintal at ₹1.01 is 101 paisa. Buy keeps the whole rupee, ₹1.00.
+        val cut = lot(gross = 100, rate = 101)
+        assertEquals(100L, ReceiptLotParser.buyLots(cut, 100L).single().grossPaisa)
+        assertTrue(ReceiptLotParser.readSell(cut, 100L).dropped)
+        val exact = lot(gross = 101, rate = 101)
+        assertEquals(101L, ReceiptLotParser.sellLots(exact, 101L).single().grossPaisa)
+        assertTrue(ReceiptLotParser.readBuy(exact, 101L).dropped)
+
+        val real = SellCropLot.create("गेहूं", 4, 50_000L, 0L, 100_000L, id = "raw")
+        val remarks = Json.encodeToString(listOf(real))
+        assertEquals(listOf(real), ReceiptLotParser.sellLots(remarks, real.grossPaisa, real.totalWeightGrams))
+        assertTrue(ReceiptLotParser.readSell(remarks, real.grossPaisa, real.totalWeightGrams + 1).dropped)
     }
 
     @Test
