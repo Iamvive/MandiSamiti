@@ -1843,3 +1843,21 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Done: merged the fixed PR #67 branch (which carries `origin/main` `a24889e`) into this branch. OTP migration is now `0004_auth_otp` after `0003_six_r_entries`. Signup never resets a legacy PIN and answers `ACCOUNT_EXISTS` (contract updated; `PHONE_EXISTS` and `LEGACY_RESET_REQUIRED` removed). Old and OTP routes share `app/core/phone.py`.
 - Verify: `cd backend && PYTHONPATH=. pytest` 296 passed; `alembic heads` shows one head. Kotlin not run on this branch, no device check.
 - Open for S4: a legacy-hash account changes its PIN only through `/mpin/reset`, which still returns 501. Check per-IP limits behind Docker (`TRUSTED_PROXY_IPS`). `OTP_MODE` stays `off` until S4 is deployed.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): OTP slice S2
+- Changed: rewrote `backend/app/core/otp_service.py`; wired `otp/request` and `otp/verify` in `endpoints/auth_otp.py`; replaced `tests/test_otp_service.py`; task steps in the OTP plan; contract notes on per-IP code, refused and failed sends.
+- Evidence: `cd backend && PYTHONPATH=. pytest` 341 passed (baseline 296). Concurrency tests fail without the atomic verify.
+- Unverified: real Redis 7, real WhatsApp send, device or app, per-IP limit behind Docker. `OTP_MODE` stays `off` until S4 is deployed.
+- Found, not changed: Sentry keeps stack locals by default, so an error during send or verify could report an OTP. `core/otp_sender.py` (static OTP) has no caller.
+- Next: S4. Local commit only, not pushed.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): Sentry stack locals off
+- Changed: `include_local_variables=False` in `init_sentry`, so an error cannot report an OTP or MPIN held in a local. Closes the Sentry item in the S2 entry.
+- Evidence: new test failed before the change; `cd backend && PYTHONPATH=. pytest` 342 passed. No event was sent to a real Sentry project.
+- Next: check `TRUSTED_PROXY_IPS` behind Docker on staging, then S4. Not pushed.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): OTP S2 pushed, PR #74
+- Changed: pushed `claude/otp-s2-request-verify` and opened https://github.com/Iamvive/MandiSamiti/pull/74 onto `cursor/otp-s1-contract-a5dd` (PR #69). Updated own rows in `docs/STATUS.md`.
+- Evidence: `cd backend && PYTHONPATH=. python -m pytest` 342 passed on `3e9f8bc` before the push. Secret-pattern scan of the diff found nothing. PR is mergeable and has no CI checks.
+- Unverified: real Redis 7, real WhatsApp send, device or app, per-IP limit behind Docker. Not merged or deployed.
+- Next: Vivek reviews #74 after #69. Check `TRUSTED_PROXY_IPS` behind Docker on staging, then S4.

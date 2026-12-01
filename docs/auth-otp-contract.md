@@ -60,14 +60,14 @@ sequenceDiagram
 5. Refresh reuse (family revoke, clear `trusted_at`, set `otp_required_at`, `auth_event`) is specified here and implemented in S4. S1 still answers a replay with 401 and the string detail `INVALID_REFRESH`, and it does not revoke sibling tokens.
 6. There is no Play-review code in config. `OTP_REVIEW_PHONE` is an allowlisted number. It still has to pass OTP. WhatsApp down fails closed for that number too.
 7. SMS is accepted in the schema and rejected with `CHANNEL_UNAVAILABLE` until slice S9.
-8. `app/core/otp_service.py` is unchanged. S2 replaces it. The limits below are the ones S2 implements. They default on. Prod and staging reject 0.
+8. S2 replaced `app/core/otp_service.py`. It enforces the limits below. They default on. Prod and staging reject 0.
 9. `OTP_GLOBAL_DAILY_CAP` defaults to 500. That number is a placeholder pending owner decision.
 
 ## OTP_MODE
 
 | Mode | signup / login | otp routes | check-phone |
 | --- | --- | --- | --- |
-| `off` (default) | Today's behaviour. `signup_pass` and `login_pass` are ignored. `device_id` is stored when the client sends it. | Stubs return 501. | `is_new_user` as today. |
+| `off` (default) | Today's behaviour. `signup_pass` and `login_pass` are ignored. `device_id` is stored when the client sends it. | `otp/request`, `otp/verify`, and the S4 stubs return 501. | `is_new_user` as today. |
 | `optional` | S4 enforces a pass when the client sends one. A missing pass still works, so old builds keep working. Signup refuses an existing phone in every mode. | S2 sends codes. | Unchanged. |
 | `required` | Signup needs a `signup` pass. An unknown device needs a `new_device` pass and the MPIN. A known device needs the MPIN only. `device_id` is required. A legacy hash changes its MPIN only through `/mpin/reset`. | S2 sends codes. Delivery failure is 503. | 410 `CHECK_PHONE_RETIRED`. |
 
@@ -130,13 +130,15 @@ Success **202**, same body whether or not the number is registered:
 | 202 | | Accepted. No account hint. |
 | 400 | `CHANNEL_UNAVAILABLE` | `channel` is `sms`. S1 returns this now. S9 removes it. |
 | 422 | | Bad phone, purpose, channel, or device id. |
-| 429 | `OTP_RATE_LIMITED` | Phone cooldown or phone window. Includes `retry_after_s`. |
+| 429 | `OTP_RATE_LIMITED` | Phone cooldown, phone window, or per-IP window. Includes `retry_after_s`. |
 | 429 | `OTP_DEVICE_RATE_LIMITED` | Device window. Includes `retry_after_s`. |
 | 429 | `OTP_DAILY_CAP` | Global cap is set and reached. Includes `retry_after_s`. |
 | 503 | `OTP_DELIVERY_UNAVAILABLE` | WhatsApp is down. `message` is `try again shortly`. Same body for every purpose and every number. |
-| 501 | `NOT_IMPLEMENTED` | S1 stub after validation. `slice` is `S2`. |
+| 501 | `NOT_IMPLEMENTED` | `OTP_MODE=off`, after validation. `slice` is `S2`. |
 
 Rate-limit and delivery errors are identical for registered and unregistered numbers.
+
+A refused (429) request counts against no limit. When several limits are over, the one with the longest `retry_after_s` is reported. A send that ends in 503 after reaching the sender still counts, because Meta may have accepted it, and it leaves any earlier live code usable. An unconfigured sender is 503 and counts nothing.
 
 ### POST `/otp/verify`
 
@@ -172,7 +174,7 @@ Wrong, expired, and locked codes do not reveal whether the number exists. Unknow
 | 409 | `ACCOUNT_EXISTS` | Code was correct. Signup against a bcrypt user. |
 | 409 | `NOT_LEGACY` | Code was correct. `legacy_reset` against a bcrypt user. |
 | 422 | | Bad phone, purpose, code, or device id. |
-| 501 | `NOT_IMPLEMENTED` | S1 stub. `slice` is `S2`. |
+| 501 | `NOT_IMPLEMENTED` | `OTP_MODE=off`. `slice` is `S2`. |
 
 ### POST `/signup`
 

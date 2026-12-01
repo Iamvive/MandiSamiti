@@ -6,6 +6,8 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-11-30 | Claude Code (Sonnet 5.5) | `claude/otp-s2-request-verify` pushed and opened as PR #74 onto the #69 branch. Backend pytest 342 passed on `3e9f8bc`. Not merged or deployed. |
+| 2026-11-30 | Claude Code (Sonnet 5.5) | Branch `claude/otp-s2-request-verify`: OTP slice S2 built, backend pytest 341 passed, local commit only. |
 | 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/otp-s1-contract-a5dd`: Goat CTO trust and rate-limit rulings folded into the S1 contract and `0003_auth_otp`. `legacy_reset` revokes every token and clears device trust. Daily OTP cap default 500. |
 | 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/signup-refuse-existing-account-ab14`: signup refuses an existing phone and does not change the stored PIN. Check-phone treats any existing row as not new. Phone input is normalized before that check. Legacy SHA-256 login still verifies and locks. The owner accepted the account-exists copy. Support call and WhatsApp use one constant. Backend pytest 191 passed. `./gradlew jvmTest` 849 tests, 0 failures. No Redmi check. |
 | 2026-11-30 | Antigravity | Branch `docs/emandi-6r-spec` (since merged to main): eMandi 6R Phase 1 (Tasks 1 to 6) built and verified. Models, fee calc, field map, SQLDelight table & repo, sync engine integration, backend models, alembic migration 0003, and fieldmap endpoint. `./gradlew jvmTest` exit 0, pytest 178 passed. Staging deploy pending Vivek approval. `emandi-6r-autofill` failing. |
@@ -37,6 +39,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
+| `claude/otp-s2-request-verify` | [#74](https://github.com/Iamvive/MandiSamiti/pull/74) | Claude Code (Sonnet 5.5) | OTP S2: `otp/request` and `otp/verify` with the fake sender. Stacked on PR #69. Pushed, not merged. |
 | `cursor/otp-s1-contract-a5dd` | [#69](https://github.com/Iamvive/MandiSamiti/pull/69) | Cursor cloud (Grok 4.7) | OTP login S1 plus the trust and rate-limit rulings. Migration `0003_auth_otp` includes `last_login_at` and `mpin_fail_count`. Base is `feature/otp-login` at `267d9f5`. No device check. |
 | `cursor/signup-refuse-existing-account-ab14` | this PR | Cursor cloud (Grok 4.7) | Signup returns `ACCOUNT_EXISTS` for a phone that already has an account and leaves the PIN hash, name, and shop unchanged. Check-phone says not new for any existing row. Phone forms are normalized. Legacy SHA-256 login still works and locks. App shows login plus WhatsApp and Call. The owner accepted the copy. Not deployed. No Redmi check. |
 | `docs/emandi-6r-spec` | — | Unassigned | Phase 1 (Tasks 1 to 6) and Task 7 capture (issued list parked) merged to main on 2026-11-30. Tasks 8 to 10 not started; no 6R screens yet. Backend not deployed. |
@@ -61,6 +64,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Item | Owner | Link | Note |
 | --- | --- | --- | --- |
+| Review OTP S2 | Vivek | [#74](https://github.com/Iamvive/MandiSamiti/pull/74) | Stacked on #69. No CI checks on the PR. Not run against real Redis or WhatsApp. |
 | WhatsApp secrets before this deploy | Vivek | [#70](https://github.com/Iamvive/MandiSamiti/pull/70) | Staging and prod refuse to boot until `WHATSAPP_APP_SECRET` and `WHATSAPP_VERIFY_TOKEN` hold real values. Set them in the env file before deploying this branch. Do not reload `Caddyfile.mandi-api` on the live host until #70 is merged and that deploy is done. |
 | Staging deploy script | Vivek | `backend/scripts/deploy_staging.sh` | Fails at migration: exclude `venv/` and add `backend/.dockerignore`. |
 | Backend observability go-live | Vivek | [owner actions](product/observability-owner-actions.md) | Telegram ops bot, Sentry backend DSN (`appworkx/mandisamiti-backend`), UptimeRobot monitor on `/health/ready`, digest cron, prod deploy. Code is on `main`, off until set. |
@@ -177,6 +181,8 @@ PR #65 is on `main` (`bc497b7`).
 Still open from earlier (not this branch): Parchi-to-Khata back navigation, committed `backend/mandi_backend.db`, compose secrets, static OTP, and pull-request CI.
 
 ### Claude
+
+2026-11-30, `claude/otp-s2-request-verify`: S2 built and tested with the fake sender (341 passed). Sentry stack locals are off (342 passed). Pushed as PR #74, not merged, no real Redis or WhatsApp run. Before S4 ships: check per-IP limits behind Docker.
 
 Done: 2026-11-18, Task 12. Udhaar direction, kind, receiver, and cash `lend_id` sync both ways (`0008_udhaar_fields`). Tests passed. Not deployed. `udhaar-sync-and-backend-schema` stays failing until Vivek deploys and a device sync is checked.
 
