@@ -1,0 +1,158 @@
+package com.appwork.mandisamiti.ui.sixr
+
+import com.appwork.mandisamiti.domain.model.BuyEntry
+import com.appwork.mandisamiti.domain.model.Party
+import com.appwork.mandisamiti.domain.model.ShopProfile
+import com.appwork.mandisamiti.domain.repository.BuyRepository
+import com.appwork.mandisamiti.domain.repository.PartyRepository
+import com.appwork.mandisamiti.domain.repository.ShopProfileRepository
+import com.appwork.mandisamiti.domain.repository.SixRRepository
+import com.appwork.mandisamiti.domain.sixr.*
+import com.appwork.mandisamiti.domain.parchi.ParchiDate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.datetime.Clock
+import kotlinx.datetime.LocalDate
+
+sealed interface SixRUiState {
+    data object Loading : SixRUiState
+    data class Sheet(
+        val result: DraftResult,
+        val issues: List<SixRIssue>,
+        val varieties: List<PortalOption>,
+        val fees: Fees?,
+    ) : SixRUiState
+    data class Working(val step: FillStep) : SixRUiState
+    data class Login(val captcha: ByteArray?, val failed: Boolean) : SixRUiState
+    data class PickVariety(val options: List<PortalOption>) : SixRUiState
+    data class Review(val review: SixRReview) : SixRUiState
+    data class Stopped(val outcome: FillOutcome.Stopped) : SixRUiState
+    /** The lot already has a SENT or ISSUED row. */
+    data class Existing(val record: SixRRecord) : SixRUiState
+}
+
+class SixRViewModel(
+    private val shopId: String,
+    private val entryId: String,
+    private val lotId: String,
+    private val buyRepository: BuyRepository,
+    private val partyRepository: PartyRepository,
+    private val shopRepository: ShopProfileRepository,
+    private val sixR: SixRRepository,
+    val fieldMap: FieldMap,
+    page: PortalPage,
+    private val scope: CoroutineScope,
+    private val today: () -> LocalDate = { ParchiDate.today(Clock.System.now(), SIXR_TIME_ZONE) },
+) {
+    private val _state = MutableStateFlow<SixRUiState>(SixRUiState.Loading)
+    val state: StateFlow<SixRUiState> = _state.asStateFlow()
+
+    private val machine = FillStateMachine(page, fieldMap, sixR::saveCropCache) { _state.value = SixRUiState.Working(it) }
+    private var entry: BuyEntry? = null
+    private var farmer: Party? = null
+    private var shop: ShopProfile? = null
+    private var records: List<SixRRecord> = emptyList()
+    private var choices = SheetChoices()
+    private var draft: Form6Draft? = null
+    private var job: Job? = null
+
+    fun load() {
+        scope.launch {
+            val e = buyRepository.getBuyEntryById(entryId) ?: return@launch
+            entry = e
+            farmer = partyRepository.getPartyById(e.farmerId)
+            shop = shopRepository.getShopProfileStream().first()
+            records = sixR.stream(shopId).first()
+            val existing = sixR.byId(sixRId(entryId, lotId))
+            if (existing != null && existing.status != SixRStatus.DRAFT) {
+                _state.value = SixRUiState.Existing(existing)
+            } else {
+                existing?.let {
+                    choices = SheetChoices(
+                        it.tradeMandi, it.sellerDetails, it.sellerMobile, it.district,
+                        it.cropCode, it.varietyCode, it.varietyName, it.gradeCode,
+                    )
+                }
+                showSheet()
+            }
+        }
+    }
+
+    fun edit(change: (SheetChoices) -> SheetChoices) {
+        choices = change(choices)
+        scope.launch { showSheet() }
+    }
+
+    private suspend fun showSheet() {
+        val e = entry ?: return
+        val lot = SixRLots.of(e).firstOrNull { it.id == lotId } ?: return
+        val last = LastChoices.from(records, lot.cropName, e.farmerId)
+        val cropCode = choices.cropCode ?: last.cropCode
+        val cache = if (cropCode.isBlank()) null else sixR.cropCache(cropCode)
+        val result = Form6DraftBuilder.build(
+            lot, e, farmer, shop, last, choices, today(), hasSavedVarieties = !cache?.varieties.isNullOrEmpty(),
+        )
+        draft = result.draft
+        _state.value = SixRUiState.Sheet(
+            result,
+            Form6Validator.validate(result.draft, today(), cache),
+            cache?.varieties.orEmpty(),
+            Form6Fees.calculate(result.draft.weightGrams, result.draft.ratePaisaPerQuintal, cache),
+        )
+    }
+
+    /** Saves the draft and fills the portal form from a fresh load. */
+    fun fill() {
+        val d = draft?.copy(dateOfIssue = today()) ?: return
+        if (job?.isActive == true) return
+        job = scope.launch {
+            if (isLocked()) return@launch
+            sixR.saveDraft(shopId, d)
+            _state.value = SixRUiState.Working(FillStep.SESSION)
+            show(machine.fill(d))
+        }
+    }
+
+    private suspend fun isLocked(): Boolean {
+        val row = sixR.byId(sixRId(entryId, lotId))
+        if (row == null || row.status == SixRStatus.DRAFT) return false
+        _state.value = SixRUiState.Existing(row)
+        return true
+    }
+
+    private suspend fun show(outcome: FillOutcome) {
+        _state.value = when (outcome) {
+            FillOutcome.NeedLogin -> SixRUiState.Login(machine.loginCaptcha(), failed = false)
+            is FillOutcome.PickVariety -> SixRUiState.PickVariety(outcome.options)
+            is FillOutcome.AwaitCaptcha -> SixRUiState.Review(outcome.review)
+            is FillOutcome.Stopped -> SixRUiState.Stopped(outcome)
+        }
+    }
+
+    fun login(username: String, password: String, captcha: String) {
+        if (job?.isActive == true) return
+        job = scope.launch {
+            _state.value = SixRUiState.Working(FillStep.SESSION)
+            val ok = machine.login(username, password, captcha)
+            job = null
+            if (ok) fill() else _state.value = SixRUiState.Login(machine.loginCaptcha(), failed = true)
+        }
+    }
+
+    fun pickVariety(option: PortalOption) {
+        val d = draft ?: return
+        choices = choices.copy(varietyCode = option.value, varietyName = option.label)
+        draft = d.copy(varietyCode = option.value, varietyName = option.label)
+        fill()
+    }
+
+    fun backToSheet() {
+        job?.cancel()
+        scope.launch { showSheet() }
+    }
+}

@@ -168,6 +168,10 @@ Done: 2026-11-26, review fixes on `mgr/2-backend-only-harden-post-api-v`. Verify
 
 Done: 2026-11-30, eMandi 6R plan on `docs/emandi-6r-spec`. Vivek approved the plan and its six choices the same day. Next: Antigravity builds from the plan index, stopping after each phase. Vivek's yes is still needed for the portal page capture (Task 7), the staging deploy after Task 6, and any real filing.
 
+### Antigravity
+
+Done: 2026-11-30, eMandi 6R Phase 2 (Tasks 8 to 10) on branch `feat/emandi-6r-phase2-tasks8-10`. Applied `ReceiptLotParser` check to `SixRLots.of`. Created `PortalPage.kt` and `FillStateMachine.kt` (Task 8), `engine.js` asset and `PortalHost` with WebView and session clear (Task 9), and `SixRViewModel.kt`, `SixRScreen.kt`, `SixRLotActions.kt`, `Screen.SixR` route and `BuyTransactionReceiptScreen` entry point (Task 10). Verified with `./gradlew :core-domain:jvmTest :core-data:jvmTest :composeApp:compileKotlinJvm :composeApp:compileStagingDebugKotlinAndroid :composeApp:assembleStagingDebug`. APK verified to contain `assets/emandi/engine.js`. Next: Task 11 and Phase 3 (findings 1 and 2 to be resolved before Task 11).
+
 ### Codex
 
 Done: 2026-11-16, udhaar rewrite Tasks 0 and 1. No open Codex PRs. Udhaar model in `docs/decisions/2026-11-16-udhaar-model.md`.

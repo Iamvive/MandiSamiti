@@ -78,6 +78,7 @@ import com.appwork.mandisamiti.ui.theme.MandiSamitiTheme
 import com.appwork.mandisamiti.ui.settings.StartupLanguage
 import com.appwork.mandisamiti.ui.settings.startupLanguage
 import androidx.compose.foundation.layout.fillMaxSize
+import com.appwork.mandisamiti.domain.sixr.differsFrom
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -104,6 +105,7 @@ sealed interface Screen {
     data class ExpenseEntry(val existingId: String? = null) : Screen
     data object ExpenseList : Screen
     data class StockSheet(val returnScreen: Screen = Screen.Home) : Screen
+    data class SixR(val entryId: String, val lotId: String, val returnScreen: Screen) : Screen
     data object AllKhata : Screen
     data object SubscriptionContact : Screen
 }
@@ -131,6 +133,7 @@ fun Screen.backTarget(): Screen = when (this) {
     is Screen.ExpenseEntry -> if (existingId != null) Screen.ExpenseList else Screen.Home
     is Screen.ExpenseList -> Screen.ExpenseEntry()
     is Screen.StockSheet -> returnScreen
+    is Screen.SixR -> returnScreen
     is Screen.AllKhata -> Screen.Home
     is Screen.SubscriptionContact -> Screen.Home
     is Screen.DealEntry -> Screen.Home
@@ -191,15 +194,29 @@ fun App(
             wiper = wiper,
         )
     }
+    val syncApi = remember {
+        KtorMandiSyncApiClient(mandiHttpClient(), apiBaseUrl, sessionStore, authApi::refresh)
+    }
+    val sixRRepo = remember { com.appwork.mandisamiti.data.repository.OfflineFirstSixRRepository(database) }
+    val fieldMapRepo = remember { com.appwork.mandisamiti.data.repository.FieldMapRepository(syncApi, sixRRepo) }
     val syncEngine = remember {
         SyncEngine(
             database,
-            KtorMandiSyncApiClient(mandiHttpClient(), apiBaseUrl, sessionStore, authApi::refresh),
+            syncApi,
             analytics = analytics,
         )
     }
     val logoutUseCase = remember {
-        LogoutUseCase(syncEngine, authApi, sessionStore, wiper, onBeforeWipe = { syncScheduler.cancelAll() })
+        LogoutUseCase(
+            syncEngine,
+            authApi,
+            sessionStore,
+            wiper,
+            onBeforeWipe = {
+                syncScheduler.cancelAll()
+                com.appwork.mandisamiti.platform.clearPortalSession()
+            },
+        )
     }
     val cameraPicker = rememberCameraSlipPicker()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -844,6 +861,18 @@ fun App(
                         }
                         .sortedBy { it.transactionDate }
                 }
+                val sixRRows by remember(shopId) { sixRRepo.stream(shopId ?: "") }.collectAsState(initial = emptyList())
+                val sixRLots = buyEntry?.takeIf { !it.isVoid && !it.isKhaate }?.let { e ->
+                    com.appwork.mandisamiti.domain.sixr.SixRLots.of(e).map { lot ->
+                        val record = sixRRows.firstOrNull { it.id == com.appwork.mandisamiti.domain.sixr.sixRId(e.id, lot.id) }
+                        com.appwork.mandisamiti.ui.sixr.LotSixR(
+                            lot.id,
+                            "${lot.cropName} · ${com.appwork.mandisamiti.ui.buy.formatQuintals2(lot.totalWeightGrams)}",
+                            record,
+                            record?.differsFrom(lot) == true
+                        )
+                    }
+                }.orEmpty()
                 BuyTransactionReceiptScreen(
                     id = screen.id,
                     entry = buyEntry,
@@ -932,6 +961,8 @@ fun App(
                             returnScreen = screen.returnScreen ?: Screen.BuyList
                         )
                     },
+                    sixRLots = sixRLots,
+                    onSixRClick = { lotId -> currentScreen = Screen.SixR(screen.id, lotId, screen) },
                     isEnglish = tradeSettings?.isEnglish ?: false,
                     onBack = { currentScreen = screen.backTarget() }
                 )
@@ -1347,6 +1378,45 @@ fun App(
                     isEnglish = tradeSettings?.isEnglish ?: false,
                     onBack = { currentScreen = Screen.Home }
                 )
+            }
+            is Screen.SixR -> {
+                var map by remember { mutableStateOf<com.appwork.mandisamiti.domain.sixr.FieldMap?>(null) }
+                LaunchedEffect(Unit) { map = fieldMapRepo.current() }
+                val loaded = map
+                if (loaded != null) {
+                    val portal = com.appwork.mandisamiti.platform.rememberPortalHandle(loaded.css)
+                    if (portal == null) {
+                        com.appwork.mandisamiti.ui.sixr.SixRUnsupported(
+                            isEnglish = tradeSettings?.isEnglish ?: false,
+                            onBack = { currentScreen = screen.backTarget() }
+                        )
+                    } else {
+                        val scope = rememberCoroutineScope()
+                        val vm = remember(screen, portal) {
+                            com.appwork.mandisamiti.ui.sixr.SixRViewModel(
+                                shopId = shopId.orEmpty(),
+                                entryId = screen.entryId,
+                                lotId = screen.lotId,
+                                buyRepository = buyRepo,
+                                partyRepository = partyRepo,
+                                shopRepository = shopRepo,
+                                sixR = sixRRepo,
+                                fieldMap = loaded,
+                                page = portal.page,
+                                scope = scope
+                            )
+                        }
+                        com.appwork.mandisamiti.ui.sixr.SixRScreen(
+                            viewModel = vm,
+                            portal = portal,
+                            isEnglish = tradeSettings?.isEnglish ?: false,
+                            onBack = {
+                                syncScheduler.scheduleOneTimeSync()
+                                currentScreen = screen.backTarget()
+                            }
+                        )
+                    }
+                }
             }
         }
     }

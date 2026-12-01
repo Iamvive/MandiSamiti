@@ -1834,6 +1834,20 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Open: review findings 1 and 2 before Task 11; duplicate serial handling undecided; issued list capture parked; 9R needs a design.
 - Plan files: `docs/superpowers/plans/2026-11-30-emandi-6r.md` and its phase 2 and 3 files.
 
+## 2026-11-30, Antigravity: eMandi 6R Phase 2 (Tasks 8 to 10) built and verified
+
+- Branch: `feat/emandi-6r-phase2-tasks8-10` based on `a24889e`.
+- Pre-requisite: Moved `ReceiptLotParser` from `:composeApp` to `:core-domain` (`com.appwork.mandisamiti.domain.slip.ReceiptLotParser`) and updated `SixRLots.of` to parse remarks lots strictly through `ReceiptLotParser.buyLots(entry.remarks, entry.grossPaisa)`. Added backward-compatible typealias in `:composeApp`.
+- Task 8: Created `PortalPage.kt` and `FillStateMachine.kt` in `core-domain/.../domain/sixr/` implementing full filling lifecycle, portal alert checking, polling, step progress tracking, variety selection handling, scaled reading and validation, review generation, and native login helper.
+- Task 9: Created `engine.js` in `composeApp/src/androidMain/assets/emandi/` and `PortalHost.kt` with multiplatform handles (`PortalHost.android.kt`, `PortalHost.jvm.kt`, `PortalHost.ios.kt`). Wired `engine.js` injection, style injection, SSL/host safety checks (`isAllowedPortalUrl`), alert & confirm interceptors, and click safety forbidding clicks that resolve to Save or Confirm (`map.confirm.save`, `map.confirm.yes`). Hooked `com.appwork.mandisamiti.platform.clearPortalSession()` into `App.kt` `onBeforeWipe`. Verified APK packaging bundles `assets/emandi/engine.js`.
+- Task 10: Created `SixRViewModel.kt`, `SixRScreen.kt`, `SixRLotActions.kt` in `composeApp/.../ui/sixr/`. Connected receipt entry point in `BuyTransactionReceiptScreen.kt` and `App.kt` (`Screen.SixR`). Wired NGDL-compliant 6R sheet with crop dropdown, variety picker, grade chips, fee calculation, portal filling with progress steps, login form with captcha decoding, review sheet up to captcha, and error/stopped states.
+- Verification:
+  - `./gradlew :core-domain:jvmTest` BUILD SUCCESSFUL (all unit tests passed).
+  - `./gradlew :core-data:jvmTest` BUILD SUCCESSFUL.
+  - `./gradlew :composeApp:compileKotlinJvm :composeApp:compileStagingDebugKotlinAndroid` BUILD SUCCESSFUL.
+  - `./gradlew :composeApp:assembleStagingDebug` BUILD SUCCESSFUL; `unzip -l .../composeApp-staging-debug.apk | grep emandi/engine.js` verified asset presence.
+- Unverified: Live device fill and captcha check on Redmi `d93c743` (requires Vivek's live login session); real portal submit forbidden by limits; review findings 1 and 2 to be addressed before Task 11.
+
 ### 2026-11-30 Claude Code (Sonnet 5.5): review fix on PR #67
 - Done: `normalizePhoneDigits` drops a leading `91` only from a 12-digit number, so `91234567890` stays `9123456789`. Merged `origin/main` (`a24889e`) and resolved `docs/STATUS.md`.
 - Verify: `./gradlew jvmTest` exit 0; `cd backend && PYTHONPATH=. pytest` 191 passed. No device check, not deployed.
