@@ -1932,3 +1932,11 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: backend pytest on the merged tree 347 passed; `alembic heads` shows `0004_auth_otp` only. GitHub reported no status checks.
 - Unverified: Postgres migration, real Redis, real WhatsApp, device, staging. Not on `main`, not deployed.
 - Next: merge `origin/feature/otp-login` into `claude/otp-pre-s4-fixes`, then Tasks 1 to 5 of the pre-S4 plan.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): pre-S4 OTP fixes, Tasks 1 to 5
+- Changed: merged `origin/feature/otp-login` (`3b90daf`). Staging and prod refuse `OTP_MODE` other than off (`e9a5732`). Staging compose and env examples carry the OTP settings, prod example has `OTP_STATIC_ENABLED=false` (`21ef2b5`). Prod compose pins `172.30.85.0/24` and trusts the gateway (`3577258`). Codes are stored per device, keys use `phone_key`, `code_hmac` covers `phone:purpose:code`. Contract corrected (`c571827`).
+- Evidence: backend pytest 360 passed on Python 3.11 (347 before); new tests for Tasks 1 to 4 failed before each change. `alembic heads` shows `0004_auth_otp` only. Compose files parse as YAML.
+- Unverified: Task 3 server observation (client address through Caddy, existing Docker subnets) and the staging access log; no Docker here. Also real Redis, WhatsApp send, device, deploy.
+- Deploy note: an existing prod network needs `docker compose down` then `up` (keep volumes, never `-v`). `deploy_prod.sh` only runs `up -d --build`.
+- Still open: another device can use up a phone's send cap; `mpin_fail:{phone}` still holds the raw phone number.
+- Next: Vivek approves the push and a PR onto `feature/otp-login`.

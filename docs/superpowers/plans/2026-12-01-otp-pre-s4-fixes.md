@@ -19,6 +19,8 @@ Done 2026-12-01: merged into `feature/otp-login` as `3b90daf` (347 tests on the 
 
 ## Task 1: refuse OTP_MODE before S4 (finding 5)
 
+Done 2026-12-01 (`e9a5732`).
+
 Today `required` only logs a warning, so `check-phone` returns 410 while passes are not enforced.
 
 - Test first (`tests/test_config.py`): staging and prod settings with `optional` or `required` raise. Update the existing cases that expect them to load. Dev keeps loading all three modes.
@@ -26,12 +28,16 @@ Today `required` only logs a warning, so `check-phone` returns 410 while passes 
 
 ## Task 2: pass the OTP settings to staging (finding 2)
 
+Done 2026-12-01 (`21ef2b5`). The server `.env.prod` check is still pending.
+
 - Test first: the four names appear in `docker-compose.staging.yml` and in both env examples.
 - Compose `api.environment`: `OTP_MODE=${OTP_MODE:-off}`, `AUTH_EVENT_PEPPER=${AUTH_EVENT_PEPPER:-}`, `OTP_PEPPER=${OTP_PEPPER:-}`, `TRUSTED_PROXY_IPS=${TRUSTED_PROXY_IPS:-127.0.0.1,::1}`.
 - `.env.staging.example` and `.env.prod.example`: add the four names, peppers empty. Real peppers go only in the server env file.
 - From the #76 review: `.env.prod.example` still has `OTP_STATIC_ENABLED=true`, which #76 refuses at boot. Set it to `false`, and check the server `.env.prod` before the first prod deploy.
 
 ## Task 3: per-IP limit behind Docker (finding 1)
+
+Code and test done 2026-12-01 (`3577258`). The server observation and the staging access log check are still pending and need Vivek's OK.
 
 Prod publishes `127.0.0.1:8050` behind host Caddy, so the API's peer should be the Docker gateway. It is not trusted, so every user would share one per-IP bucket. This is read from config and not yet observed.
 
@@ -42,6 +48,8 @@ Prod publishes `127.0.0.1:8050` behind host Caddy, so the API's peer should be t
 - Deploy note: changing the network needs `docker compose down` then `up` (short outage; keep volumes, never pass `-v`).
 
 ## Task 4: bind codes to the device (finding 4) and match #76's key format
+
+Done 2026-12-01.
 
 Today `otp/verify` ignores `device_id`, so anyone who knows a phone number can burn its live code with 5 wrong guesses.
 
@@ -55,6 +63,8 @@ Today `otp/verify` ignores `device_id`, so anyone who knows a phone number can b
 - For S4 and the app: send the same `device_id` on request and verify. S4 decides whether the pass is bound to it too.
 
 ## Task 5: correct the contract (finding 3)
+
+Done 2026-12-01 (`c571827`).
 
 `docs/auth-otp-contract.md`:
 
