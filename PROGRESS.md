@@ -1852,3 +1852,10 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Done: `normalizePhoneDigits` drops a leading `91` only from a 12-digit number, so `91234567890` stays `9123456789`. Merged `origin/main` (`a24889e`) and resolved `docs/STATUS.md`.
 - Verify: `./gradlew jvmTest` exit 0; `cd backend && PYTHONPATH=. pytest` 191 passed. No device check, not deployed.
 - Next: Vivek decides the merge. Check what production runs before the backend deploy.
+
+## 2026-12-01 12:40 IST, Claude Code (Sonnet 5.5): merged `origin/main` (`addf401`) for PR #67
+
+- Changed: resolved the `PROGRESS.md` conflict, keeping both sides.
+- Evidence: backend pytest 191 passed; `./gradlew jvmTest` exit 0, 860 JVM tests, 0 failures.
+- Unverified: device check, staging, deploy. Merge commit is local on `claude/pr67-merge-main`, not pushed.
+- Next: Vivek approves the push to the PR branch, then the merge.
