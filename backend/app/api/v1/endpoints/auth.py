@@ -24,6 +24,7 @@ from app.core.device_trust import (
     record_failed_mpin, trust,
 )
 from app.core.phone import clean_phone
+from app.core.session_revoke import revoke_family_on_reuse
 from app.core.security import (
     create_access_token, create_refresh_token, decode_token,
     get_password_hash, verify_password,
@@ -39,6 +40,13 @@ PHONE_LOCK_S = 86400
 
 def _unauthorized(detail="INVALID_MPIN"):
     return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=detail)
+
+
+def _invalid_refresh() -> HTTPException:
+    # off keeps the string detail that builds in the field already receive.
+    if settings.OTP_MODE == "off":
+        return _unauthorized("INVALID_REFRESH")
+    return _unauthorized({"code": "INVALID_REFRESH"})
 
 
 def _bound_device_id(existing: RefreshToken | None, payload: dict) -> str | None:
@@ -249,13 +257,14 @@ async def login(
 
 
 @router.post("/refresh", response_model=RefreshResponse)
-async def refresh(req: RefreshRequest, db: AsyncSession = Depends(get_db)):
+async def refresh(req: RefreshRequest, request: Request, db: AsyncSession = Depends(get_db)):
+    require_device_id(req.device_id)
     try:
         payload = decode_token(req.refresh_token)
     except HTTPException:
-        raise _unauthorized("INVALID_REFRESH")
+        raise _invalid_refresh()
     if payload.get("type") != "refresh" or not payload.get("jti"):
-        raise _unauthorized("INVALID_REFRESH")
+        raise _invalid_refresh()
     existing = (
         await db.execute(select(RefreshToken).where(RefreshToken.jti == payload["jti"]))
     ).scalars().first()
@@ -277,16 +286,22 @@ async def refresh(req: RefreshRequest, db: AsyncSession = Depends(get_db)):
     )
     if res.rowcount != 1:
         await db.rollback()
-        raise _unauthorized("INVALID_REFRESH")
+        if settings.OTP_MODE != "off" and await revoke_family_on_reuse(db, payload["jti"], request_ip(request)):
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail={"code": "REFRESH_REUSE"})
+        raise _invalid_refresh()
     user = (await db.execute(select(User).where(User.id == payload["sub"]))).scalars().first()
     if not user or not user.is_active:
         await db.rollback()
-        raise _unauthorized("INVALID_REFRESH")
+        raise _invalid_refresh()
     device_id = req.device_id or (existing.device_id if existing else None) or payload.get("device_id")
     new_refresh, jti, exp_ms = create_refresh_token(user.id, device_id=device_id, family_id=family_id)
     db.add(RefreshToken(
         jti=jti, user_id=user.id, expires_at=exp_ms, device_id=device_id, family_id=family_id,
     ))
+    add_event(
+        db, "refresh", phone=user.phone_number, ip=request_ip(request),
+        user_id=user.id, device_id=device_id,
+    )
     await db.commit()
     return RefreshResponse(
         access_token=create_access_token(subject=user.id, shop_id=user.shop_id, role=user.role),
@@ -295,16 +310,21 @@ async def refresh(req: RefreshRequest, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-async def logout(req: LogoutRequest, db: AsyncSession = Depends(get_db)):
+async def logout(req: LogoutRequest, request: Request, db: AsyncSession = Depends(get_db)):
     try:
         payload = decode_token(req.refresh_token)
     except HTTPException:
         return Response(status_code=status.HTTP_204_NO_CONTENT)
     if payload.get("type") == "refresh" and payload.get("jti"):
-        await db.execute(
+        res = await db.execute(
             update(RefreshToken)
             .where(RefreshToken.jti == payload["jti"], RefreshToken.revoked_at.is_(None))
             .values(revoked_at=int(time.time() * 1000), revoked_reason="logout")
         )
+        if res.rowcount == 1:
+            add_event(
+                db, "logout", ip=request_ip(request),
+                user_id=payload.get("sub"), device_id=payload.get("device_id"),
+            )
         await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

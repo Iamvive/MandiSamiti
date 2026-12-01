@@ -818,7 +818,7 @@ async def login(
 - Consumes: `add_event`, `require_device_id`.
 - Produces: `revoke_family_on_reuse(db, jti: str, ip: str | None) -> bool` (commits when true); `revoke_all_sessions(db, user_id: str, reason: str, now_ms: int) -> None` (caller commits).
 
-- [ ] **Step 1: Write the failing tests** (append)
+- [x] **Step 1: Write the failing tests** (append)
 
 ```python
 async def _refresh(client, token, device_id=DEVICE):
@@ -859,9 +859,9 @@ async def test_refresh_requires_device_id(client, redis):
     assert _code(await _refresh(client, "junk")) == (401, "INVALID_REFRESH")
 ```
 
-- [ ] **Step 2: Run and see them fail.**
+- [x] **Step 2: Run and see them fail.**
 
-- [ ] **Step 3: Create `backend/app/core/session_revoke.py`**
+- [x] **Step 3: Create `backend/app/core/session_revoke.py`**
 
 ```python
 """Revoke refresh tokens and device trust."""
@@ -922,7 +922,7 @@ async def revoke_all_sessions(db: AsyncSession, user_id: str, reason: str, now_m
     await db.execute(update(Device).where(Device.user_id == user_id).values(**values))
 ```
 
-- [ ] **Step 4: Change `refresh` and `logout` in `auth.py`.** Add a helper:
+- [x] **Step 4: Change `refresh` and `logout` in `auth.py`.** Add a helper:
 
 ```python
 def _invalid_refresh() -> HTTPException:
@@ -979,9 +979,9 @@ async def logout(req: LogoutRequest, request: Request, db: AsyncSession = Depend
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 ```
 
-- [ ] **Step 5: Run** the three files. Expected: all pass, including the existing `off` mode replay assertion in `test_auth_otp_contract.py`.
+- [x] **Step 5: Run** the three files. Expected: all pass, including the existing `off` mode replay assertion in `test_auth_otp_contract.py`.
 
-- [ ] **Step 6: Commit** `feat(otp): revoke the token family on refresh reuse`
+- [x] **Step 6: Commit** `feat(otp): revoke the token family on refresh reuse`
 
 ---
 

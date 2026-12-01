@@ -257,3 +257,41 @@ async def test_optional_mode_mpin_only_login_does_not_trust(client, monkeypatch,
     assert (await _login(client, OTHER)).status_code == 200
     for row in await _rows(db_sessionmaker, Device):
         assert row.trusted_at is None and row.last_login_at
+
+
+async def _refresh(client, token, device_id=DEVICE):
+    return await client.post(f"{URL}/refresh", json={"refresh_token": token, "device_id": device_id})
+
+
+@pytest.mark.asyncio
+async def test_reuse_revokes_that_family_only(client, redis, db_sessionmaker):
+    first = (await _signup(client, redis))["refresh_token"]
+    token = await _pass(redis, "new_device")
+    other = (await _login(client, OTHER, login_pass=token)).json()["refresh_token"]
+    child = (await _refresh(client, first)).json()["refresh_token"]
+
+    assert _code(await _refresh(client, first)) == (401, "REFRESH_REUSE")
+    assert _code(await _refresh(client, child)) == (401, "REFRESH_REUSE")
+    assert (await _refresh(client, other, OTHER)).status_code == 200
+    device = await _device(db_sessionmaker)
+    assert device.trusted_at is None and device.otp_required_at
+    assert (await _device(db_sessionmaker, OTHER)).trusted_at
+    assert "refresh_reuse" in await _event_names(db_sessionmaker)
+    assert _code(await _login(client)) == (401, "PASS_REQUIRED")
+
+
+@pytest.mark.asyncio
+async def test_logged_out_token_is_invalid_not_reuse(client, redis, db_sessionmaker):
+    token = (await _signup(client, redis))["refresh_token"]
+    assert (await client.post(f"{URL}/logout", json={"refresh_token": token})).status_code == 204
+    assert _code(await _refresh(client, token)) == (401, "INVALID_REFRESH")
+    assert "logout" in await _event_names(db_sessionmaker)
+    assert (await _login(client)).status_code == 200  # logout keeps trust
+
+
+@pytest.mark.asyncio
+async def test_refresh_requires_device_id(client, redis):
+    token = (await _signup(client, redis))["refresh_token"]
+    response = await client.post(f"{URL}/refresh", json={"refresh_token": token})
+    assert _code(response) == (400, "DEVICE_ID_REQUIRED")
+    assert _code(await _refresh(client, "junk")) == (401, "INVALID_REFRESH")
