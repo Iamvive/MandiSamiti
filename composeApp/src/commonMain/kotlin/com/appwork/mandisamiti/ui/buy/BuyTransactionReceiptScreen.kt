@@ -493,7 +493,7 @@ fun BuyTransactionReceiptScreen(
                                 color = MandiTextPrimary,
                             )
                             Text(
-                                text = if (isEnglish) "Show in Pending 6R list" else "बाकी 6R सूची में दिखाएं",
+                                text = if (isEnglish) "Enable 6R filing for this slip" else "इस पर्ची के लिए 6R विकल्प चालू करें",
                                 fontSize = 12.sp,
                                 color = MandiTextSecondary,
                             )
@@ -508,7 +508,13 @@ fun BuyTransactionReceiptScreen(
                         )
                     }
                 }
-                com.appwork.mandisamiti.ui.sixr.SixRLotActions(sixRLots, isEnglish, onSixRClick)
+                val hasActiveSixR = sixRLots.any {
+                    it.record?.status == com.appwork.mandisamiti.domain.sixr.SixRStatus.SENT ||
+                        it.record?.status == com.appwork.mandisamiti.domain.sixr.SixRStatus.ISSUED
+                }
+                if (needsSixR || hasActiveSixR) {
+                    com.appwork.mandisamiti.ui.sixr.SixRLotActions(sixRLots, isEnglish, onSixRClick)
+                }
             }
         }
     }
