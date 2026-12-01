@@ -186,10 +186,15 @@ def test_prod_requires_peppers_when_otp_mode_is_on():
             AUTH_EVENT_PEPPER=event_pepper,
             OTP_PEPPER=event_pepper,
         )
-    s = _deployed(
-        APP_ENV="staging",
-        OTP_MODE="optional",
-        AUTH_EVENT_PEPPER=event_pepper,
-        OTP_PEPPER=otp_pepper,
-    )
-    assert s.OTP_MODE == "optional"
+
+
+@pytest.mark.parametrize("env", ["staging", "prod"])
+@pytest.mark.parametrize("mode", ["optional", "required"])
+def test_deployed_env_refuses_otp_mode_until_s4(env, mode):
+    with pytest.raises(ValueError, match="S4"):
+        _deployed(
+            APP_ENV=env,
+            OTP_MODE=mode,
+            AUTH_EVENT_PEPPER=secrets.token_hex(32),
+            OTP_PEPPER=secrets.token_hex(32),
+        )
