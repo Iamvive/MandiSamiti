@@ -43,8 +43,8 @@ async def get_or_create_device(db: AsyncSession, user: User, device_id: str) -> 
 
 def _expired(device: Device, now_ms: int) -> bool:
     return (
-        device.last_login_at is None
-        or now_ms - device.last_login_at > settings.DEVICE_TRUST_DAYS * DAY_MS
+        device.trusted_at is None
+        or now_ms - device.trusted_at > settings.DEVICE_TRUST_DAYS * DAY_MS
     )
 
 

@@ -100,8 +100,10 @@ class Settings(BaseSettings):
     OTP_SENDS_PER_IP_HOUR: int = 30
     # placeholder pending owner decision
     OTP_GLOBAL_DAILY_CAP: int = 500
-    # Days after last_login_at before a device must do OTP and MPIN again.
-    DEVICE_TRUST_DAYS: int = 180
+    # Days after trusted_at (the last OTP) before a device must do OTP and MPIN again.
+    DEVICE_TRUST_DAYS: int = 30
+    # With OTP_MODE not off, a session ends this many days after sign-in.
+    SESSION_DAYS: int = 30
     # Wrong MPINs on one device before otp_required_at is set.
     DEVICE_MPIN_FAILS_BEFORE_OTP: int = 5
 

@@ -1236,7 +1236,7 @@ async def record_delivery(db: AsyncSession, wamid: str, status: str, error_code:
 
 The `refresh_tokens.expires_at` row decides when a session ends, because `refresh` already requires `expires_at > now`. The JWT `exp` stays at 90 days.
 
-- [ ] **Step 1: Write the failing tests** (append; add `time`, `sqlalchemy.update` and `RefreshToken` imports if missing). In the same file, replace `test_trust_ends_after_180_days` with the first test below.
+- [x] **Step 1: Write the failing tests** (append; add `time`, `sqlalchemy.update` and `RefreshToken` imports if missing). In the same file, replace `test_trust_ends_after_180_days` with the first test below.
 
 ```python
 DAY = 86_400_000
@@ -1282,9 +1282,9 @@ async def test_off_mode_session_keeps_90_days(client, monkeypatch, db_sessionmak
     assert expires - int(time.time() * 1000) > 89 * DAY
 ```
 
-- [ ] **Step 2: Run and see them fail.** The first three fail; the `off` test passes already.
+- [x] **Step 2: Run and see them fail.** The first three fail; the `off` test passes already.
 
-- [ ] **Step 3: Settings.** In `config.py` replace the `DEVICE_TRUST_DAYS` comment and value, and add `SESSION_DAYS`:
+- [x] **Step 3: Settings.** In `config.py` replace the `DEVICE_TRUST_DAYS` comment and value, and add `SESSION_DAYS`:
 
 ```python
     # Days after trusted_at (the last OTP) before a device must do OTP and MPIN again.
@@ -1295,7 +1295,7 @@ async def test_off_mode_session_keeps_90_days(client, monkeypatch, db_sessionmak
 
 In `.env.example` set `DEVICE_TRUST_DAYS=30` and add `SESSION_DAYS=30`. In `tests/test_config.py` change the `DEVICE_TRUST_DAYS` assertion to 30. Update the `models/device.py` docstring from `last_login_at` to `trusted_at` for the trust window.
 
-- [ ] **Step 4: In `device_trust.py`** count trust from the OTP:
+- [x] **Step 4: In `device_trust.py`** count trust from the OTP:
 
 ```python
 def _expired(device: Device, now_ms: int) -> bool:
@@ -1305,7 +1305,7 @@ def _expired(device: Device, now_ms: int) -> bool:
     )
 ```
 
-- [ ] **Step 5: In `auth.py`** import `DAY_MS` from `app.core.device_trust` and add:
+- [x] **Step 5: In `auth.py`** import `DAY_MS` from `app.core.device_trust` and add:
 
 ```python
 def _session_expiry(exp_ms: int, parent_ms: int | None = None) -> int:
@@ -1318,9 +1318,9 @@ def _session_expiry(exp_ms: int, parent_ms: int | None = None) -> int:
 
 In `_issue_session` store `expires_at=_session_expiry(exp_ms)`. In `refresh` store `expires_at=_session_expiry(exp_ms, existing.expires_at)`. A token issued under `off` gets at most 30 days from its first rotation after the switch.
 
-- [ ] **Step 6: Run** the full suite. Expected: all pass.
+- [x] **Step 6: Run** the full suite. Expected: all pass.
 
-- [ ] **Step 7: Commit** `feat(otp): end a session 30 days after sign-in`
+- [x] **Step 7: Commit** `feat(otp): end a session 30 days after sign-in`
 
 ---
 

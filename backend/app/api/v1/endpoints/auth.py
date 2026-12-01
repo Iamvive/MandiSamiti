@@ -20,7 +20,7 @@ from app.core.auth_events import add_event
 from app.core.auth_pass import consume_pass, discard_pass, pass_for_route, require_device_id
 from app.core.client_ip import request_ip
 from app.core.device_trust import (
-    expire_trust, find_device, get_or_create_device, is_known, logged_in,
+    DAY_MS, expire_trust, find_device, get_or_create_device, is_known, logged_in,
     record_failed_mpin, trust,
 )
 from app.core.phone import clean_phone
@@ -78,6 +78,14 @@ async def _user_for_phone(db: AsyncSession, phone: str) -> User | None:
     return (await db.execute(select(User).where(User.phone_number == phone))).scalars().first()
 
 
+def _session_expiry(exp_ms: int, parent_ms: int | None = None) -> int:
+    """off: the token's own 90 days. Otherwise 30 days from sign-in; a rotation never extends it."""
+    if settings.OTP_MODE == "off":
+        return exp_ms
+    cap = int(time.time() * 1000) + settings.SESSION_DAYS * DAY_MS
+    return min(exp_ms, cap, parent_ms or cap)
+
+
 async def _issue_session(
     db: AsyncSession,
     user: User,
@@ -87,7 +95,7 @@ async def _issue_session(
     family_id = str(uuid.uuid4())
     refresh, jti, exp_ms = create_refresh_token(user.id, device_id=device_id, family_id=family_id)
     db.add(RefreshToken(
-        jti=jti, user_id=user.id, expires_at=exp_ms, device_id=device_id, family_id=family_id,
+        jti=jti, user_id=user.id, expires_at=_session_expiry(exp_ms), device_id=device_id, family_id=family_id,
     ))
     await db.commit()
     return AuthSession(
@@ -296,7 +304,8 @@ async def refresh(req: RefreshRequest, request: Request, db: AsyncSession = Depe
     device_id = req.device_id or (existing.device_id if existing else None) or payload.get("device_id")
     new_refresh, jti, exp_ms = create_refresh_token(user.id, device_id=device_id, family_id=family_id)
     db.add(RefreshToken(
-        jti=jti, user_id=user.id, expires_at=exp_ms, device_id=device_id, family_id=family_id,
+        jti=jti, user_id=user.id, expires_at=_session_expiry(exp_ms, existing.expires_at),
+        device_id=device_id, family_id=family_id,
     ))
     add_event(
         db, "refresh", phone=user.phone_number, ip=request_ip(request),

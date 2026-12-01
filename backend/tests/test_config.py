@@ -144,7 +144,7 @@ def test_otp_mode_defaults_off_and_peppers_empty():
     assert s.OTP_SENDS_PER_DEVICE_HOUR > 0
     assert s.OTP_SENDS_PER_DEVICE_DAY > 0
     assert s.OTP_SENDS_PER_IP_HOUR > 0
-    assert s.DEVICE_TRUST_DAYS == 180
+    assert s.DEVICE_TRUST_DAYS == 30
     assert s.DEVICE_MPIN_FAILS_BEFORE_OTP == 5
     assert s.trusted_proxy_ips() == {"127.0.0.1", "::1"}
 

@@ -2,10 +2,11 @@
 import hashlib
 import hmac
 import json
+import time
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.config import settings
 from app.core import otp_service
@@ -246,15 +247,6 @@ async def test_success_resets_the_fail_count(client, redis, db_sessionmaker):
 
 
 @pytest.mark.asyncio
-async def test_trust_ends_after_180_days(client, redis, db_sessionmaker):
-    await _signup(client, redis)
-    old = (await _device(db_sessionmaker)).last_login_at - 181 * 86_400_000
-    await _set_device(db_sessionmaker, last_login_at=old)
-    assert _code(await _login(client)) == (401, "PASS_REQUIRED")
-    assert (await _device(db_sessionmaker)).trusted_at is None
-
-
-@pytest.mark.asyncio
 async def test_optional_mode_mpin_only_login_does_not_trust(client, monkeypatch, db_sessionmaker):
     monkeypatch.setattr(settings, "OTP_MODE", "optional")
     assert (await client.post(f"{URL}/signup", json=_signup_body(device_id=DEVICE))).status_code == 200
@@ -385,3 +377,46 @@ async def test_delivery_status_lands_on_the_request_event(client, sender, monkey
     await _webhook(client, wamid, "failed", errors=[{"code": 131026}])
     row = (await _rows(db_sessionmaker, AuthEvent))[0]
     assert row.status == "failed" and row.error_code == "131026"
+
+
+DAY = 86_400_000
+
+
+async def _expiries(db_sessionmaker):
+    return [row.expires_at for row in await _rows(db_sessionmaker, RefreshToken)]
+
+
+@pytest.mark.asyncio
+async def test_trust_ends_30_days_after_the_otp(client, redis, db_sessionmaker):
+    await _signup(client, redis)
+    old = (await _device(db_sessionmaker)).trusted_at - 31 * DAY
+    await _set_device(db_sessionmaker, trusted_at=old)  # last_login_at stays recent
+    assert _code(await _login(client)) == (401, "PASS_REQUIRED")
+    assert (await _device(db_sessionmaker)).trusted_at is None
+
+
+@pytest.mark.asyncio
+async def test_rotation_keeps_the_sign_in_expiry(client, redis, db_sessionmaker):
+    before = int(time.time() * 1000)
+    token = (await _signup(client, redis))["refresh_token"]
+    [first] = await _expiries(db_sessionmaker)
+    assert before + 30 * DAY - 1000 <= first <= int(time.time() * 1000) + 30 * DAY
+    assert (await _refresh(client, token)).status_code == 200
+    assert await _expiries(db_sessionmaker) == [first, first]
+
+
+@pytest.mark.asyncio
+async def test_session_past_its_end_cannot_refresh(client, redis, db_sessionmaker):
+    token = (await _signup(client, redis))["refresh_token"]
+    async with db_sessionmaker() as session:
+        await session.execute(update(RefreshToken).values(expires_at=int(time.time() * 1000) - 1))
+        await session.commit()
+    assert _code(await _refresh(client, token)) == (401, "INVALID_REFRESH")
+
+
+@pytest.mark.asyncio
+async def test_off_mode_session_keeps_90_days(client, monkeypatch, db_sessionmaker):
+    monkeypatch.setattr(settings, "OTP_MODE", "off")
+    assert (await client.post(f"{URL}/signup", json=_signup_body())).status_code == 200
+    [expires] = await _expiries(db_sessionmaker)
+    assert expires - int(time.time() * 1000) > 89 * DAY

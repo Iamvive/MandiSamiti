@@ -376,7 +376,8 @@ OTP_EXPIRE_SECONDS=300
 AUTH_PASS_EXPIRE_MINUTES=10
 AUTH_EVENT_RETENTION_DAYS=180
 OTP_GLOBAL_DAILY_CAP=500
-DEVICE_TRUST_DAYS=180
+DEVICE_TRUST_DAYS=30
+SESSION_DAYS=30
 DEVICE_MPIN_FAILS_BEFORE_OTP=5
 ```
 
@@ -402,7 +403,8 @@ DEVICE_MPIN_FAILS_BEFORE_OTP=5
 | `OTP_RESEND_COOLDOWN_SECONDS` | `60` | On by default. Prod and staging reject 0. |
 | `OTP_MAX_ATTEMPTS` | `5` | On by default. Prod and staging reject 0. |
 | `OTP_GLOBAL_DAILY_CAP` | `500` | Placeholder pending owner decision. Prod and staging reject 0. |
-| `DEVICE_TRUST_DAYS` | `180` | Trust ends this many days after `last_login_at`. |
+| `DEVICE_TRUST_DAYS` | `30` | Trust ends this many days after `trusted_at`. |
+| `SESSION_DAYS` | `30` | With `OTP_MODE` not `off`, a session ends this many days after sign-in. |
 | `DEVICE_MPIN_FAILS_BEFORE_OTP` | `5` | Sets `otp_required_at` on that device. |
 
 No secret belongs in the repo. `.env.example` has empty peppers and an empty review number.
