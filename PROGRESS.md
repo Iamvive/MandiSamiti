@@ -2181,3 +2181,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: GitHub reports MERGED at 2026-12-01T12:55:59Z. The merged tree has no diff against `5e25036`, whose backend run was 412 passed, 1 skipped.
 - Unverified: Postgres, real Redis, real WhatsApp, device, deploy, client IP behind Docker.
 - Next: integration checks on Postgres, real Redis, real WhatsApp and a device; the app screens slice.
+
+## 2026-12-01 20:27 IST, Claude Code (Sonnet 5.5): Postgres 0005 migration test URL fixed
+- Changed: `backend/tests/test_migrations.py` rewrites the driver with one regex. The two chained `replace` calls turned `+asyncpg` into `+psycopg22`. Branch `claude/migration-0005-url` from `feature/otp-login`.
+- Evidence: Postgres 16, `pytest tests/test_migrations.py -k postgres`: 1 failed before, 1 passed after. From `backend/`, full run on SQLite: 412 passed, 1 skipped.
+- Unverified: the full suite was not rerun on Postgres. `psycopg2` is not in the project venv; it was installed into a temporary folder for this run.
+- Next: Vivek decides on pushing this branch and `claude/sync-push-fk`.
