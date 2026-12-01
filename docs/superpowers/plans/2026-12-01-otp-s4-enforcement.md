@@ -1329,7 +1329,7 @@ In `_issue_session` store `expires_at=_session_expiry(exp_ms)`. In `refresh` sto
 **Files:**
 - Modify: `backend/app/config.py`, `backend/tests/test_config.py`, `docs/auth-otp-contract.md`, `PROGRESS.md`, `FEATURES.json`, `docs/STATUS.md`
 
-- [ ] **Step 1: Change the config test.** Replace `test_deployed_env_refuses_otp_mode_until_s4` with:
+- [x] **Step 1: Change the config test.** Replace `test_deployed_env_refuses_otp_mode_until_s4` with:
 
 ```python
 @pytest.mark.parametrize("env", ["staging", "prod"])
@@ -1344,11 +1344,11 @@ def test_deployed_env_accepts_otp_mode_with_peppers(env, mode):
     assert s.OTP_MODE == mode
 ```
 
-- [ ] **Step 2: Run and see it fail** with the S4 `ValueError`.
+- [x] **Step 2: Run and see it fail** with the S4 `ValueError`.
 
-- [ ] **Step 3: In `config.py`** delete only the last `raise ValueError(... "Pass-token enforcement ships in slice S4. Keep OTP_MODE=off until then.")`. The pepper checks above it stay.
+- [x] **Step 3: In `config.py`** delete only the last `raise ValueError(... "Pass-token enforcement ships in slice S4. Keep OTP_MODE=off until then.")`. The pepper checks above it stay.
 
-- [ ] **Step 4: Update `docs/auth-otp-contract.md`.**
+- [x] **Step 4: Update `docs/auth-otp-contract.md`.**
   - Line 7 becomes: `OTP_MODE` defaults to `off`, which keeps today's MPIN behaviour. Move to `optional` only after S4 is deployed and the rollout checks pass.
   - Under "OTP_MODE", replace "Staging and prod refuse to boot with `optional` or `required` until S4 ships. Development loads all three." with "Staging and prod boot with `optional` or `required` only when both peppers are set and differ."
   - Under "Known device", add the rows' missing rule: "A pass on this device also clears `revoked_at` and `revoked_reason`."
@@ -1356,14 +1356,14 @@ def test_deployed_env_accepts_otp_mode_with_peppers(env, mode):
   - One month session: with `OTP_MODE` not `off`, a session ends 30 days after sign-in and rotation keeps that end; `off` keeps 90 days. Device trust is 30 days from `trusted_at`, replacing 180 days from `last_login_at`, in the flow diagram, the rules, deviation 4, the trust table and the env tables (add `SESSION_DAYS`).
   - In "S1 versus later slices" nothing changes.
 
-- [ ] **Step 5: Run the full suite and check the head**
+- [x] **Step 5: Run the full suite and check the head**
 
 Run: `... -m pytest -q` then `PYTHONPATH=. /Users/appworx/Desktop/Vivek-K/projects/MandiSamiti/backend/.venv/bin/python -m alembic heads`
 Expected: 0 failures (369 baseline plus the new tests, 1 skipped); one head `0006_six_r_other_serials`.
 
-- [ ] **Step 6: Record.** Append a `PROGRESS.md` entry (changes, the real pytest numbers, unverified list below), add or update the OTP entry at the end of `FEATURES.json` with status `failing`, and update the `feature/otp-login` row in `docs/STATUS.md`.
+- [x] **Step 6: Record.** Append a `PROGRESS.md` entry (changes, the real pytest numbers, unverified list below), add or update the OTP entry at the end of `FEATURES.json` with status `failing`, and update the `feature/otp-login` row in `docs/STATUS.md`.
 
-- [ ] **Step 7: Commit** `feat(otp): allow optional and required modes when deployed`. Do not push without Vivek's yes.
+- [x] **Step 7: Commit** `feat(otp): allow optional and required modes when deployed`. Do not push without Vivek's yes.
 
 ---
 

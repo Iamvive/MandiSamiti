@@ -113,7 +113,7 @@ class SignupRequest(BaseModel):
     owner_name: str = Field(..., min_length=1, max_length=120)
     mandi_name: str = Field(..., min_length=1, max_length=120)
     mpin: str = Mpin
-    # Consumed when OTP_MODE is optional (if present) or required. Ignored while S4 is unshipped.
+    # Consumed when OTP_MODE is optional (if present) or required. Ignored while off.
     signup_pass: Optional[str] = None
     device_id: Optional[str] = OptionalDeviceId
 

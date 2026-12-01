@@ -2122,3 +2122,11 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: decisions given by Vivek in session. App behaviour on a rejected session and the `refresh` expiry check were read from code, not run. The plan's code and tests were not run.
 - Unverified: everything in the plan.
 - Next: Vivek approves the commit, then Antigravity builds.
+
+## 2026-12-01 17:43 IST, Claude Code (Sonnet 5.5): OTP S4 built (Tasks 1 to 8)
+- Changed: on local branch `claude/otp-s4` from `feature/otp-login` (`aaae4cf`): single-use passes, device trust, refresh reuse, `mpin/reset`, logout everywhere, `auth_events` with delivery status, 30 day session and trust with `OTP_MODE` not `off`, and staging and prod now boot with `optional` or `required` when both peppers are set. `OTP_MODE` still defaults to `off`.
+- Evidence: from `backend/`, pytest 401 passed, 1 skipped (baseline 369 passed, 1 skipped); `alembic heads` shows one head, `0006_six_r_other_serials`. No new revision or dependency. SQLite and fakeredis only.
+- Deviations: Task 7 also updated the contract policy block and config table, plus one line in `test_auth_otp_contract.py` for `SESSION_DAYS` (Vivek approved moving the doc lines forward). In Task 7 two new tests failed first, not three, because the expired-session check already existed. Task 8 also corrected stale "until slice S4" comments in the env examples, staging compose, `config.py`, `schemas/auth.py` and two 501 rows in the contract.
+- Review (code read, not tested): a pass is not tied to the device that did the OTP; MPIN lock and per-device count are checked before the failure is counted, so parallel guesses can pass the limit (the phone lock behaved this way before S4); replaying an old rotated token with its device id clears that device's trust again; `SESSION_DAYS=0` is not refused on staging or prod.
+- Unverified: Postgres, real Redis, real WhatsApp, device, deploy, and the client address behind Docker.
+- Next: Vivek decides on the review points, then push and a PR to `feature/otp-login`.

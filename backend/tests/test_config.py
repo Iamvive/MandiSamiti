@@ -201,14 +201,14 @@ def test_prod_requires_peppers_when_otp_mode_is_on():
 
 @pytest.mark.parametrize("env", ["staging", "prod"])
 @pytest.mark.parametrize("mode", ["optional", "required"])
-def test_deployed_env_refuses_otp_mode_until_s4(env, mode):
-    with pytest.raises(ValueError, match="S4"):
-        _deployed(
-            APP_ENV=env,
-            OTP_MODE=mode,
-            AUTH_EVENT_PEPPER=secrets.token_hex(32),
-            OTP_PEPPER=secrets.token_hex(32),
-        )
+def test_deployed_env_accepts_otp_mode_with_peppers(env, mode):
+    s = _deployed(
+        APP_ENV=env,
+        OTP_MODE=mode,
+        AUTH_EVENT_PEPPER=secrets.token_hex(32),
+        OTP_PEPPER=secrets.token_hex(32),
+    )
+    assert s.OTP_MODE == mode
 
 
 _OTP_DEPLOY_NAMES = ("OTP_MODE", "AUTH_EVENT_PEPPER", "OTP_PEPPER", "TRUSTED_PROXY_IPS")
