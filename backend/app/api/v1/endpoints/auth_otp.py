@@ -153,7 +153,9 @@ async def verify_otp(
     if user is not None:
         user.phone_verified_at = int(time.time() * 1000)
         await db.commit()
-    token, lifetime = await otp_service.issue_pass(redis, purpose=purpose, phone=req.phone)
+    token, lifetime = await otp_service.issue_pass(
+        redis, purpose=purpose, phone=req.phone, device_id=req.device_id,
+    )
     return OtpVerifyResponse(
         pass_token=token, purpose=purpose, expires_in_s=lifetime, is_new_user=is_new_user,
     )
@@ -177,7 +179,8 @@ async def reset_mpin(
     """Set a new MPIN, revoke every session, and trust this device only."""
     _require_s4()
     jti, purpose = await check_pass(
-        redis, req.reset_pass, phone=req.phone, purposes=("forgot_mpin", "legacy_reset"),
+        redis, req.reset_pass, phone=req.phone, device_id=req.device_id,
+        purposes=("forgot_mpin", "legacy_reset"),
     )
     user = await _user_for_phone(db, req.phone)
     if user is None:

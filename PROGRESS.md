@@ -2148,3 +2148,11 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Changed: added PR #83 to the `otp-s4-enforcement` evidence (status stays `failing`) and marked the push done in the S4 handoff.
 - Evidence: `gh pr view 83` shows the PR open with no CI checks attached.
 - Next: Vivek decides on the open review points and the merge.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 pass bound to the OTP device
+- Changed: with Vivek's yes, the pass carries the `device_id` that did the OTP. Signup, login and `mpin/reset` answer 401 `PASS_INVALID` for a different or missing `device_id` and keep the pass. No new error code. Contract updated.
+- Evidence: four new tests failed first. From `backend/`, pytest 407 passed, 1 skipped; one head `0006_six_r_other_serials`.
+- Limit: someone who holds both the pass and the device id can still use it.
+- Still open: a try with a valid pass is bounded by the phone lock (10) only; an old rotated token can clear device trust again; `SESSION_DAYS=0` is not refused on staging or prod.
+- Unverified: Postgres, real Redis, real WhatsApp, device, deploy.
+- Next: Vivek decides on the remaining review points and the merge.

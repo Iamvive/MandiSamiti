@@ -197,7 +197,7 @@ Existing body, plus optional `signup_pass` and optional `device_id`.
 | --- | --- | --- |
 | 400 | `DEVICE_ID_REQUIRED` | Mode `required` and `device_id` is missing. S4. |
 | 401 | `PASS_REQUIRED` | Mode `required` and the pass is missing. S4. |
-| 401 | `PASS_INVALID` | Bad or expired pass. S4. |
+| 401 | `PASS_INVALID` | Bad or expired pass, or a `device_id` other than the one that did the OTP. S4. |
 | 401 | `PASS_PURPOSE` | Purpose is not `signup`. S4. |
 | 401 | `PASS_PHONE` | Pass phone does not match the body. S4. |
 | 401 | `PASS_USED` | Pass `jti` was already consumed. S4. |
@@ -223,7 +223,7 @@ MPIN errors stay `MPIN_INVALID` (with `attempts_left`) and `ACCOUNT_LOCKED`.
 | --- | --- | --- |
 | 400 | `DEVICE_ID_REQUIRED` | Mode `required` and `device_id` is missing. S4. |
 | 401 | `PASS_REQUIRED` | Mode `required`, device is not known, pass missing. S4. |
-| 401 | `PASS_INVALID` | S4. |
+| 401 | `PASS_INVALID` | Bad or expired pass, or a `device_id` other than the one that did the OTP. S4. |
 | 401 | `PASS_PURPOSE` | Pass purpose is not `new_device`. S4. |
 | 401 | `PASS_PHONE` | S4. |
 | 401 | `PASS_USED` | S4. |
@@ -267,7 +267,7 @@ A legacy staff account that is not an active OWNER returns 403 `ACCOUNT_DISABLED
 | HTTP | code | When |
 | --- | --- | --- |
 | 401 | `PASS_REQUIRED` | S4. |
-| 401 | `PASS_INVALID` | S4. |
+| 401 | `PASS_INVALID` | Bad or expired pass, or a `device_id` other than the one that did the OTP. S4. |
 | 401 | `PASS_PURPOSE` | Purpose is not `forgot_mpin` or `legacy_reset`. S4. |
 | 401 | `PASS_PHONE` | S4. |
 | 401 | `PASS_USED` | S4. |
@@ -302,9 +302,12 @@ JWT claims:
 | `type` | `auth_pass` |
 | `purpose` | `signup`, `new_device`, `forgot_mpin`, or `legacy_reset` |
 | `phone` | 10 digits |
+| `device_id` | the device that requested and verified the code |
 | `jti` | single-use id |
 | `exp` | unix seconds, 10 minutes (`AUTH_PASS_EXPIRE_MINUTES`) |
 | `kid` | `JWT_KEY_ID` |
+
+Only the device in `device_id` can use the pass. Signup, login and `mpin/reset` compare it with the request body. A different or missing `device_id`, or a pass without the claim, is 401 `PASS_INVALID`, and the pass stays unused. This applies in `optional` and `required`.
 
 Header `kid` is the same value. S2 writes `auth_pass:{jti}` in Redis with the purpose and the remaining TTL. S4 deletes it. Only the deleter succeeds.
 

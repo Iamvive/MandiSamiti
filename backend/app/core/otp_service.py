@@ -150,9 +150,9 @@ async def check_code(redis, *, phone: str, purpose: str, device_id: str, code: s
         raise _error(401, failure, **fields)
 
 
-async def issue_pass(redis, *, purpose: str, phone: str) -> tuple[str, int]:
+async def issue_pass(redis, *, purpose: str, phone: str, device_id: str) -> tuple[str, int]:
     """Mint a pass and record its jti for S4 to consume once. Returns (token, lifetime seconds)."""
-    token, jti = create_pass_token(purpose, phone)
+    token, jti = create_pass_token(purpose, phone, device_id)
     lifetime = settings.AUTH_PASS_EXPIRE_MINUTES * 60
     await redis.set(f"auth_pass:{jti}", purpose, ex=lifetime)
     return token, lifetime

@@ -110,8 +110,8 @@ async def test_expired_code_writes_no_event(client, db_sessionmaker):
     assert await _event_names(db_sessionmaker) == []
 
 
-async def _pass(redis, purpose="signup", phone=PHONE) -> str:
-    token, _ = await otp_service.issue_pass(redis, purpose=purpose, phone=phone)
+async def _pass(redis, purpose="signup", phone=PHONE, device_id=DEVICE) -> str:
+    token, _ = await otp_service.issue_pass(redis, purpose=purpose, phone=phone, device_id=device_id)
     return token
 
 
@@ -208,7 +208,7 @@ async def test_signup_device_is_known(client, redis, db_sessionmaker):
 async def test_new_device_needs_pass_then_mpin(client, redis, db_sessionmaker):
     await _signup(client, redis)
     assert _code(await _login(client, OTHER)) == (401, "PASS_REQUIRED")
-    token = await _pass(redis, "new_device")
+    token = await _pass(redis, "new_device", device_id=OTHER)
     assert (await _login(client, OTHER, login_pass=token)).status_code == 200
     assert (await _device(db_sessionmaker, OTHER)).trusted_at
     assert (await _login(client, OTHER)).status_code == 200
@@ -222,7 +222,7 @@ async def test_unknown_phone_answers_like_a_new_device(client):
 @pytest.mark.asyncio
 async def test_wrong_mpin_keeps_the_pass(client, redis):
     await _signup(client, redis)
-    token = await _pass(redis, "new_device")
+    token = await _pass(redis, "new_device", device_id=OTHER)
     assert _code(await _login(client, OTHER, mpin="0000", login_pass=token)) == (401, "MPIN_INVALID")
     assert (await _login(client, OTHER, login_pass=token)).status_code == 200
 
@@ -245,7 +245,7 @@ async def test_fifth_wrong_mpin_forces_otp(client, redis, db_sessionmaker):
 @pytest.mark.asyncio
 async def test_fifth_wrong_mpin_burns_the_pass(client, redis):
     await _signup(client, redis)
-    token = await _pass(redis, "new_device")
+    token = await _pass(redis, "new_device", device_id=OTHER)
     for _ in range(5):
         await _login(client, OTHER, mpin="0000", login_pass=token)
     assert _code(await _login(client, OTHER, login_pass=token)) == (401, "PASS_USED")
@@ -276,7 +276,7 @@ async def _refresh(client, token, device_id=DEVICE):
 @pytest.mark.asyncio
 async def test_reuse_revokes_that_family_only(client, redis, db_sessionmaker):
     first = (await _signup(client, redis))["refresh_token"]
-    token = await _pass(redis, "new_device")
+    token = await _pass(redis, "new_device", device_id=OTHER)
     other = (await _login(client, OTHER, login_pass=token)).json()["refresh_token"]
     child = (await _refresh(client, first)).json()["refresh_token"]
 
@@ -319,7 +319,7 @@ async def _reset(client, token, device_id=OTHER, mpin="9999"):
 async def test_reset_revokes_all_and_trusts_one_device(client, redis, db_sessionmaker, purpose, event):
     old = (await _signup(client, redis))["refresh_token"]
     await redis.set(f"mpin_fail:{PHONE}", 10)
-    response = await _reset(client, await _pass(redis, purpose))
+    response = await _reset(client, await _pass(redis, purpose, device_id=OTHER))
     assert response.status_code == 200, response.text
 
     assert _code(await _refresh(client, old)) == (401, "INVALID_REFRESH")
@@ -334,18 +334,18 @@ async def test_reset_revokes_all_and_trusts_one_device(client, redis, db_session
 
 @pytest.mark.asyncio
 async def test_reset_refusals(client, redis, db_sessionmaker):
-    assert _code(await _reset(client, await _pass(redis, "new_device"))) == (401, "PASS_PURPOSE")
-    assert _code(await _reset(client, await _pass(redis, "forgot_mpin"))) == (404, "ACCOUNT_NOT_FOUND")
+    assert _code(await _reset(client, await _pass(redis, "new_device", device_id=OTHER))) == (401, "PASS_PURPOSE")
+    assert _code(await _reset(client, await _pass(redis, "forgot_mpin", device_id=OTHER))) == (404, "ACCOUNT_NOT_FOUND")
     async with db_sessionmaker() as session:
         session.add(User(phone_number=PHONE, name="Staff", role="MUNIM", mpin_hash=None))
         await session.commit()
-    assert _code(await _reset(client, await _pass(redis, "legacy_reset"))) == (403, "ACCOUNT_DISABLED")
+    assert _code(await _reset(client, await _pass(redis, "legacy_reset", device_id=OTHER))) == (403, "ACCOUNT_DISABLED")
 
 
 @pytest.mark.asyncio
 async def test_reset_pass_works_once(client, redis):
     await _signup(client, redis)
-    token = await _pass(redis, "forgot_mpin")
+    token = await _pass(redis, "forgot_mpin", device_id=OTHER)
     assert (await _reset(client, token)).status_code == 200
     assert _code(await _reset(client, token)) == (401, "PASS_USED")
 
@@ -353,7 +353,7 @@ async def test_reset_pass_works_once(client, redis):
 @pytest.mark.asyncio
 async def test_logout_everywhere(client, redis, db_sessionmaker):
     first = (await _signup(client, redis))["refresh_token"]
-    token = await _pass(redis, "new_device")
+    token = await _pass(redis, "new_device", device_id=OTHER)
     second = (await _login(client, OTHER, login_pass=token)).json()["refresh_token"]
 
     url = f"{URL}/logout-everywhere"
@@ -472,3 +472,48 @@ async def test_parallel_guesses_stop_at_the_phone_lock(client, redis, monkeypatc
     assert len(pin_checks) == 10
     assert codes.count((401, "MPIN_INVALID")) == 9
     assert codes.count((401, "ACCOUNT_LOCKED")) == 6
+
+
+async def _verified_pass(client, sender, purpose="signup", device_id=DEVICE) -> str:
+    """A pass from the real routes, for the device that did the OTP."""
+    assert (await _otp(client, "request", purpose=purpose, device_id=device_id)).status_code == 202
+    code = sender.sent[-1][1]
+    response = await _otp(client, "verify", purpose=purpose, device_id=device_id, code=code)
+    assert response.status_code == 200, response.text
+    return response.json()["pass_token"]
+
+
+@pytest.mark.asyncio
+async def test_signup_pass_works_only_on_the_otp_device(client, sender):
+    token = await _verified_pass(client, sender)
+    body = _signup_body(signup_pass=token)
+    response = await client.post(f"{URL}/signup", json={**body, "device_id": OTHER})
+    assert _code(response) == (401, "PASS_INVALID")
+    response = await client.post(f"{URL}/signup", json={**body, "device_id": DEVICE})
+    assert response.status_code == 200, response.text
+
+
+@pytest.mark.asyncio
+async def test_login_pass_works_only_on_the_otp_device(client, redis, sender, db_sessionmaker):
+    await _signup(client, redis)
+    token = await _verified_pass(client, sender, "new_device", OTHER)
+    response = await _login(client, "third-device-0001", login_pass=token)
+    assert _code(response) == (401, "PASS_INVALID")
+    assert [d.device_id for d in await _rows(db_sessionmaker, Device)] == [DEVICE]
+    assert (await _login(client, OTHER, login_pass=token)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_reset_pass_works_only_on_the_otp_device(client, redis, sender):
+    await _signup(client, redis)
+    token = await _verified_pass(client, sender, "forgot_mpin", OTHER)
+    assert _code(await _reset(client, token, DEVICE)) == (401, "PASS_INVALID")
+    assert (await _reset(client, token, OTHER)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_optional_mode_pass_needs_the_device_id(client, sender, monkeypatch):
+    monkeypatch.setattr(settings, "OTP_MODE", "optional")
+    token = await _verified_pass(client, sender)
+    response = await client.post(f"{URL}/signup", json=_signup_body(signup_pass=token))
+    assert _code(response) == (401, "PASS_INVALID")

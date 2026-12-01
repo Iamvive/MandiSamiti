@@ -409,7 +409,7 @@
       "id": "otp-s4-enforcement",
       "description": "OTP slice S4 backend: single-use passes, device trust, refresh reuse revokes the family, mpin/reset, logout everywhere, auth_events, and a 30 day session with OTP_MODE not off",
       "status": "failing",
-      "evidence": "2026-12-01 17:43 IST (Claude Code, Sonnet 5.5), local branch claude/otp-s4: backend pytest 401 passed, 1 skipped, one alembic head 0006_six_r_other_serials. SQLite and fakeredis only. Same day, parallel MPIN guess fix: 403 passed, 1 skipped. Failing until Postgres, real Redis, real WhatsApp, device and deploy are verified. Not pushed. 2026-12-01: pushed, open as PR #83 into feature/otp-login after a rerun (403 passed, 1 skipped). Not merged or deployed."
+      "evidence": "2026-12-01 17:43 IST (Claude Code, Sonnet 5.5), local branch claude/otp-s4: backend pytest 401 passed, 1 skipped, one alembic head 0006_six_r_other_serials. SQLite and fakeredis only. Same day, parallel MPIN guess fix: 403 passed, 1 skipped. Failing until Postgres, real Redis, real WhatsApp, device and deploy are verified. Not pushed. 2026-12-01: pushed, open as PR #83 into feature/otp-login after a rerun (403 passed, 1 skipped). Not merged or deployed. Same day: pass bound to the OTP device_id, 407 passed, 1 skipped."
     }
   ]
 }

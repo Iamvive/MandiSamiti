@@ -18,8 +18,10 @@ def _key(jti: str) -> str:
     return f"auth_pass:{jti}"
 
 
-async def check_pass(redis, token: str, *, phone: str, purposes: tuple[str, ...]) -> tuple[str, str]:
-    """(jti, purpose) for a live pass that fits this phone and route. Consumes nothing."""
+async def check_pass(
+    redis, token: str, *, phone: str, device_id: str | None, purposes: tuple[str, ...]
+) -> tuple[str, str]:
+    """(jti, purpose) for a live pass that fits this phone, device and route. Consumes nothing."""
     try:
         claims = decode_token(token)
     except HTTPException:
@@ -31,6 +33,9 @@ async def check_pass(redis, token: str, *, phone: str, purposes: tuple[str, ...]
         raise _refuse(401, "PASS_PURPOSE")
     if claims.get("phone") != phone:
         raise _refuse(401, "PASS_PHONE")
+    # Only the device that did the OTP. A request or a pass with no device id is refused too.
+    if not device_id or claims.get("device_id") != device_id:
+        raise _refuse(401, "PASS_INVALID")
     if not await redis.exists(_key(jti)):
         raise _refuse(401, "PASS_USED")
     return jti, claims["purpose"]
@@ -47,7 +52,8 @@ async def discard_pass(redis, jti: str) -> None:
 
 
 async def pass_for_route(
-    redis, token: str | None, *, phone: str, purposes: tuple[str, ...], needed: bool
+    redis, token: str | None, *, phone: str, device_id: str | None,
+    purposes: tuple[str, ...], needed: bool,
 ) -> str | None:
     """The jti to consume, or None when no pass applies. off ignores the field."""
     if settings.OTP_MODE == "off":
@@ -56,5 +62,7 @@ async def pass_for_route(
         if needed and settings.OTP_MODE == "required":
             raise _refuse(401, "PASS_REQUIRED")
         return None
-    jti, _ = await check_pass(redis, token, phone=phone, purposes=purposes)
+    jti, _ = await check_pass(
+        redis, token, phone=phone, device_id=device_id, purposes=purposes
+    )
     return jti

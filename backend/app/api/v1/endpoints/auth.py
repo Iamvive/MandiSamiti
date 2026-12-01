@@ -163,7 +163,10 @@ async def signup(
 ):
     require_device_id(req.device_id)
     phone = _clean_phone(req.phone)
-    jti = await pass_for_route(redis, req.signup_pass, phone=phone, purposes=("signup",), needed=True)
+    jti = await pass_for_route(
+        redis, req.signup_pass, phone=phone, device_id=req.device_id,
+        purposes=("signup",), needed=True,
+    )
     existing = await _user_for_phone(db, phone)
     if existing:
         raise _account_exists()
@@ -224,7 +227,7 @@ async def login(
             await db.commit()
     # An unknown phone is never a known device, so both get the same answer.
     jti = await pass_for_route(
-        redis, req.login_pass, phone=phone, purposes=("new_device",),
+        redis, req.login_pass, phone=phone, device_id=req.device_id, purposes=("new_device",),
         needed=not is_known(device, now),
     )
 
