@@ -6,6 +6,8 @@ Run tests with `cd backend && PYTHONPATH=. pytest` on Python 3.11.
 
 ## Step 0: PR #76 first
 
+Done 2026-12-01: merged into `feature/otp-login` as `3b90daf` (347 tests on the merged tree). Merge `origin/feature/otp-login` into this branch before Task 1.
+
 [#76](https://github.com/Iamvive/MandiSamiti/pull/76) (Cursor, onto `feature/otp-login`) edits the same config, staging compose, contract and `0004_auth_otp` files. Merge it first, with Vivek's yes.
 
 - Checked: trial merge with `60d9d18` conflicts only in `docs/STATUS.md`. On that tree 346 tests passed and the 1 failure (a fixture left out of the export) passed once the fixture was added. One Alembic head.

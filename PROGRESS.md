@@ -1926,3 +1926,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: backend pytest on the PR head 301 passed. Scratch probes passed: signup, login and 3 refreshes with no `device_id` all 200; a token without `device_id`/`family_id` claims refreshes and keeps the row's family; once bound, a refresh without the id is 401 `DEVICE_MISMATCH`; bad `check-phone` bodies are 422. No `.kt` or `.swift` commit on any local ref has ever contained `device_id`.
 - Follow-ups: `.env.prod.example` sets `OTP_STATIC_ENABLED=true`, which now refuses prod boot; a hook that raises loses that delivery event; `DeliveryDeduper`/`get_deduper` are dead code; `check-phone` request body left OpenAPI; dedupe table has no retention.
 - Unverified: Postgres migration, real Redis, real WhatsApp, device, staging. Not deployed.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): PR #76 merged into `feature/otp-login`
+- Changed: with Vivek's yes, merged `feature/otp-login` into the PR branch (`a66f16a`, only conflict `docs/STATUS.md`), pushed it, merged #76 (`3b90daf`).
+- Evidence: backend pytest on the merged tree 347 passed; `alembic heads` shows `0004_auth_otp` only. GitHub reported no status checks.
+- Unverified: Postgres migration, real Redis, real WhatsApp, device, staging. Not on `main`, not deployed.
+- Next: merge `origin/feature/otp-login` into `claude/otp-pre-s4-fixes`, then Tasks 1 to 5 of the pre-S4 plan.
