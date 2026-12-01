@@ -98,7 +98,7 @@ async def _reserve_send(redis, phone: str, limits: list[tuple[str, int, int, str
     raise _error(429, code, retry_after_s=wait)
 
 
-async def request_code(redis, *, phone: str, purpose: str, device_id: str, ip: str | None) -> None:
+async def request_code(redis, *, phone: str, purpose: str, device_id: str, ip: str | None) -> str:
     try:
         sender = whatsapp_sender_from_settings()
     except WhatsAppSendError as err:
@@ -122,6 +122,7 @@ async def request_code(redis, *, phone: str, purpose: str, device_id: str, ip: s
         pipe.hset(key, mapping={"code_hmac": code_hmac, "fails": 0, "wamid": sent.wamid})
         pipe.expire(key, settings.OTP_EXPIRE_SECONDS)
         await pipe.execute()
+    return sent.wamid
 
 
 async def check_code(redis, *, phone: str, purpose: str, device_id: str, code: str) -> None:

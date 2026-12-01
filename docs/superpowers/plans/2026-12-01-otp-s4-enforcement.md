@@ -72,7 +72,7 @@ Tasks 1 to 6 alone do not do this: the 90 day refresh token is renewed on each r
 **Interfaces:**
 - Produces: `add_event(db, event: str, *, phone: str | None = None, ip: str | None = None, **columns) -> None` (caller commits); `request_ip(request) -> str | None`; `otp_service.request_code(...) -> str` (the wamid).
 
-- [ ] **Step 1: Write the failing tests** in `backend/tests/test_auth_s4.py`
+- [x] **Step 1: Write the failing tests** in `backend/tests/test_auth_s4.py`
 
 ```python
 """Slice S4: passes, device trust, refresh reuse, resets, and auth_events."""
@@ -168,12 +168,12 @@ async def test_expired_code_writes_no_event(client, db_sessionmaker):
     assert await _event_names(db_sessionmaker) == []
 ```
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `... -m pytest tests/test_auth_s4.py -q`
 Expected: the first two FAIL on the event list (`[] != [...]`). The third passes.
 
-- [ ] **Step 3: Create `backend/app/core/auth_events.py`**
+- [x] **Step 3: Create `backend/app/core/auth_events.py`**
 
 ```python
 """Write auth_events rows. Phone and IP are stored only as HMACs. Never an OTP or an MPIN.
@@ -202,7 +202,7 @@ def add_event(
     ))
 ```
 
-- [ ] **Step 4: Move the IP helper.** Add to `backend/app/core/client_ip.py` (below the module docstring, with the imports):
+- [x] **Step 4: Move the IP helper.** Add to `backend/app/core/client_ip.py` (below the module docstring, with the imports):
 
 ```python
 from starlette.requests import Request
@@ -221,9 +221,9 @@ def request_ip(request: Request) -> str | None:
 
 In `auth_otp.py` delete `_request_ip`, import `request_ip` instead of `client_ip`, and import `add_event` from `app.core.auth_events`.
 
-- [ ] **Step 5: Return the wamid.** In `otp_service.py` change `request_code`'s return type from `-> None` to `-> str` and add `return sent.wamid` as its last line.
+- [x] **Step 5: Return the wamid.** In `otp_service.py` change `request_code`'s return type from `-> None` to `-> str` and add `return sent.wamid` as its last line.
 
-- [ ] **Step 6: Write the events.** In `auth_otp.py` the two route bodies become:
+- [x] **Step 6: Write the events.** In `auth_otp.py` the two route bodies become:
 
 ```python
 async def request_otp(
@@ -287,7 +287,7 @@ async def verify_otp(
     )
 ```
 
-- [ ] **Step 7: Run the new file and the OTP tests**
+- [x] **Step 7: Run the new file and the OTP tests**
 
 Run: `... -m pytest tests/test_auth_s4.py tests/test_otp_service.py tests/test_auth_otp_contract.py -q`
 Expected: all pass.
@@ -305,7 +305,7 @@ async def db_sessionmaker(tmp_path):
 
 with `from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession` and `from app.database import Base`.
 
-- [ ] **Step 8: Commit** `feat(otp): record auth events for OTP request and verify`
+- [x] **Step 8: Commit** `feat(otp): record auth events for OTP request and verify`
 
 ---
 

@@ -13,7 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.v1.endpoints.auth import _is_bcrypt, _user_for_phone
 from app.config import settings
 from app.core import otp_service
-from app.core.client_ip import client_ip
+from app.core.auth_events import add_event
+from app.core.client_ip import request_ip
 from app.core.redis_client import get_redis
 from app.database import get_db
 from app.models.user import User
@@ -47,15 +48,6 @@ def _require_otp_enabled() -> None:
         _not_implemented("S2")
 
 
-def _request_ip(request: Request) -> str | None:
-    # Every X-Forwarded-For header, in order: a client's own header must not hide the proxy's.
-    return client_ip(
-        request.client.host if request.client else None,
-        ",".join(request.headers.getlist("x-forwarded-for")),
-        settings.trusted_proxy_ips(),
-    )
-
-
 def _resolve_pass(user: User | None, requested: str) -> tuple[str, bool]:
     """The contract's account table: (pass purpose, is_new_user). Run only after a correct code."""
     if user is None:
@@ -83,14 +75,30 @@ def _resolve_pass(user: User | None, requested: str) -> tuple[str, bool]:
         (501, "NOT_IMPLEMENTED while OTP_MODE=off"),
     ),
 )
-async def request_otp(req: OtpRequest, request: Request, redis=Depends(get_redis)):
+async def request_otp(
+    req: OtpRequest, request: Request,
+    db: AsyncSession = Depends(get_db), redis=Depends(get_redis),
+):
     """Same 202 for a registered and an unregistered number. The user table is not read."""
     if req.channel == "sms":
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail={"code": "CHANNEL_UNAVAILABLE"})
     _require_otp_enabled()
-    await otp_service.request_code(
-        redis, phone=req.phone, purpose=req.purpose, device_id=req.device_id, ip=_request_ip(request),
+    ip = request_ip(request)
+    event = dict(
+        phone=req.phone, ip=ip, purpose=req.purpose, channel=req.channel,
+        device_id=req.device_id, app_version=req.app_version,
     )
+    try:
+        wamid = await otp_service.request_code(
+            redis, phone=req.phone, purpose=req.purpose, device_id=req.device_id, ip=ip,
+        )
+    except HTTPException as err:
+        if err.status_code == status.HTTP_503_SERVICE_UNAVAILABLE:
+            add_event(db, "otp_send_failed", error_code=err.detail["code"], **event)
+            await db.commit()
+        raise
+    add_event(db, "otp_requested", wamid=wamid, **event)
+    await db.commit()
     return OtpRequestResponse(
         resend_after_s=settings.OTP_RESEND_COOLDOWN_SECONDS,
         expires_in_s=settings.OTP_EXPIRE_SECONDS,
@@ -108,13 +116,26 @@ async def request_otp(req: OtpRequest, request: Request, redis=Depends(get_redis
         (501, "NOT_IMPLEMENTED while OTP_MODE=off"),
     ),
 )
-async def verify_otp(req: OtpVerifyRequest, db: AsyncSession = Depends(get_db), redis=Depends(get_redis)):
+async def verify_otp(
+    req: OtpVerifyRequest, request: Request,
+    db: AsyncSession = Depends(get_db), redis=Depends(get_redis),
+):
     """A correct code is used up, whatever the account answer is. S4 consumes the pass."""
     _require_otp_enabled()
-    await otp_service.check_code(
-        redis, phone=req.phone, purpose=req.purpose, device_id=req.device_id, code=req.code,
-    )
+    event = dict(phone=req.phone, ip=request_ip(request), purpose=req.purpose, device_id=req.device_id)
+    try:
+        await otp_service.check_code(
+            redis, phone=req.phone, purpose=req.purpose, device_id=req.device_id, code=req.code,
+        )
+    except HTTPException as err:
+        # No live code writes nothing, as the contract says for another device.
+        if err.detail["code"] != "OTP_EXPIRED":
+            add_event(db, "otp_failed", error_code=err.detail["code"], **event)
+            await db.commit()
+        raise
     user = await _user_for_phone(db, req.phone)
+    add_event(db, "otp_verified", user_id=user.id if user else None, **event)
+    await db.commit()
     purpose, is_new_user = _resolve_pass(user, req.purpose)
     if user is not None:
         user.phone_verified_at = int(time.time() * 1000)
