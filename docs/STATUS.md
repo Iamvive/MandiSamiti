@@ -6,7 +6,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
-| 2026-12-01 | Claude Code (Sonnet 5.5) | Pre-S4 OTP fixes (Tasks 1 to 5) built on `claude/otp-pre-s4-fixes`: backend pytest 360 passed. Open as PR #79 onto `feature/otp-login`, not merged or deployed. The per-IP address behind Docker is not yet observed on a server. |
+| 2026-12-01 | Claude Code (Sonnet 5.5) | Pre-S4 OTP fixes (Tasks 1 to 5) built on `claude/otp-pre-s4-fixes`: backend pytest 360 passed. PR #79 merged into `feature/otp-login` (`f10f3a9`), not deployed. The per-IP address behind Docker is not yet observed on a server. |
 | 2026-12-01 | Claude Code (Sonnet 5.5) | #76 reviewed and merged into `feature/otp-login`. Not on `main`, not deployed, no device check. Before a prod deploy set `OTP_STATIC_ENABLED=false`; `.env.prod.example` still says `true`. |
 | 2026-12-01 | Claude Code (Sonnet 5.5) | #69 (`e78c88e`) and #74 (`108ba66`) merged into `feature/otp-login`, then `main` (`6c0c8c8`) merged into it. Not on `main`, not deployed, no device check. |
 | 2026-12-01 | Claude Code (Sonnet 5.5) | #67 merged into `main` (`e00bc17`). `main` then merged into `cursor/receipt-lot-parser-reuse-74ae` (#71, merged later that day as `6c0c8c8`). Not deployed, no device check. |
@@ -45,8 +45,8 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
 | `cursor/otp-0005-dedupe-a5dd` | [#77](https://github.com/Iamvive/MandiSamiti/pull/77) | Cursor cloud (Grok 4.7) | Restores `0004_auth_otp` and adds `0005_webhook_dedupe` so a database already at 0004 gets the dedupe table and family backfill. Bad phones are 400. Claude Code added the fix for a database that already has the table. Pytest 351 passed, 1 skipped. Merged to `feature/otp-login` (`df2d326`) on 2026-12-01; not deployed. |
-| `feature/otp-login` | — | Claude Code | Holds OTP S1 to S3 (#66, #70, #69, #74, #76, #77) and `main` at `6c0c8c8`. Not on `main`, not deployed. S4 and the app screens not built. `OTP_MODE` stays `off`. |
-| `claude/otp-pre-s4-fixes` | [#79](https://github.com/Iamvive/MandiSamiti/pull/79) | Claude Code | Pre-S4 OTP fixes, Tasks 1 to 5. Pytest 360 passed. Not merged. Server observation for the per-IP limit pending. |
+| `feature/otp-login` | — | Claude Code | Holds OTP S1 to S3 (#66, #70, #69, #74, #76, #77, #79) and `main` at `6c0c8c8`. Not on `main`, not deployed. S4 and the app screens not built. `OTP_MODE` stays `off`. |
+| `claude/otp-pre-s4-fixes` | [#79](https://github.com/Iamvive/MandiSamiti/pull/79) | Claude Code | Merged to `feature/otp-login` (`f10f3a9`) on 2026-12-01. Pre-S4 OTP fixes, Tasks 1 to 5. Pytest 364 passed, 1 skipped. Not deployed. Server observation for the per-IP limit pending. |
 | `cursor/otp-s1-followups-a5dd` | [#76](https://github.com/Iamvive/MandiSamiti/pull/76) | Cursor cloud (Grok 4.7) | Merged to `feature/otp-login` on 2026-12-01. Follow-ups after #69: webhook dedupe on `0004_auth_otp`, bound refresh requires `device_id`, family backfill, check-phone 410 before the body, static OTP refused on staging and prod. Pytest 301 passed. |
 | `cursor/otp-s1-contract-a5dd` | [#69](https://github.com/Iamvive/MandiSamiti/pull/69) | Cursor cloud (Grok 4.7) | Merged to `feature/otp-login`. OTP login S1 contract and migration. |
 | `cursor/receipt-lot-parser-reuse-74ae` | [#71](https://github.com/Iamvive/MandiSamiti/pull/71) | Cursor cloud (Grok 4.7) | Merged to `main` (`6c0c8c8`) on 2026-12-01. Lot checks on edit forms and stock. Unavailable-detail note. composeApp test fork. Not deployed. No device check. |

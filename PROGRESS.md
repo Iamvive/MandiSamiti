@@ -1964,3 +1964,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Follow-ups for S4: staging trusts loopback only, so behind a proxy or Docker NAT all clients may share one per-IP bucket; the pepper checks in `config.py` now always end in the mode refusal; the pinned subnet and a network recreate are unchecked on the server.
 - Found outside this PR, also on `main` (`8a10779`): `backend/scripts/deploy_prod.sh` line 15 lacks a space in `'venv'--exclude '.env*'`. `venv` and env files are not excluded and rsync exits 23, so `set -e` stops the script after copying. Reproduced locally with dummy files on openrsync. Do not run the script until fixed.
 - Unverified: Postgres, real Redis, WhatsApp, server client address behind Caddy, device, deploy.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): PR #79 merged into `feature/otp-login`
+- Changed: with Vivek's yes, pushed `f4825c5` and merged #79 (`f10f3a9`). Updated the rows in `docs/STATUS.md`.
+- Evidence: GitHub showed the PR mergeable and clean with no status checks. The merge commit's tree is identical to `f4825c5`; its code is that of `45941f0`, where backend pytest passed 364, 1 skipped.
+- Unverified: Postgres, real Redis, WhatsApp, server client address behind Caddy, device. Not on `main`, not deployed.
+- Next: fix the missing space in `backend/scripts/deploy_prod.sh`; with Vivek's OK, the read-only server check; then S4.
