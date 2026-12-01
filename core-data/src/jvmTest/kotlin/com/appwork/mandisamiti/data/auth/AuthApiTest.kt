@@ -66,6 +66,15 @@ class AuthApiTest {
     }
 
     @Test
+    fun signup_accountExistsCode_isPhoneAlreadyRegistered() = runTest {
+        val body = """{"detail":{"code":"ACCOUNT_EXISTS"}}"""
+        assertEquals(
+            AuthError.PhoneAlreadyRegistered,
+            api { json(HttpStatusCode.Conflict, body) }.signup("p", "s", "o", "m", "1234").error(),
+        )
+    }
+
+    @Test
     fun signup_409_and_401() = runTest {
         assertEquals(
             AuthError.PhoneAlreadyRegistered,

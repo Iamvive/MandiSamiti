@@ -49,6 +49,8 @@ class User(Base):
     role = Column(String(20), default="OWNER")  # OWNER, MUNIM, VIEWER
     shop_id = Column(String, ForeignKey("shop_profiles.id"), nullable=True)
     mpin_hash = Column(String, nullable=True)
+    # Set when a signup, new-device, or reset OTP is verified. Null for existing users.
+    phone_verified_at = Column(BigInteger, nullable=True)
     is_active = Column(Boolean, default=True)
     created_at = Column(BigInteger, default=lambda: int(time.time() * 1000))
     updated_at = Column(BigInteger, default=lambda: int(time.time() * 1000), onupdate=lambda: int(time.time() * 1000))

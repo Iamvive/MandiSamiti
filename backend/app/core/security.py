@@ -21,35 +21,66 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     except ValueError:
         return False
 
+# Pass tokens are scoped to one of these. signup_pass / login_pass never shipped on a route.
+PASS_PURPOSES = ("signup", "new_device", "forgot_mpin", "legacy_reset")
+
+
+def _encode(claims: dict[str, Any]) -> str:
+    """Sign a token. `kid` is in the header and the payload so S0 can rotate keys."""
+    body = dict(claims)
+    body["kid"] = settings.JWT_KEY_ID
+    return jwt.encode(
+        body,
+        settings.SECRET_KEY,
+        algorithm=settings.ALGORITHM,
+        headers={"kid": settings.JWT_KEY_ID},
+    )
+
+
 def create_access_token(subject: str, shop_id: Optional[str] = None, role: str = "OWNER") -> str:
     expire = time.time() + (settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60)
-    to_encode = {
+    return _encode({
         "sub": subject,
         "shop_id": shop_id,
         "role": role,
         "exp": int(expire),
-        "type": "access"
-    }
-    return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+        "type": "access",
+    })
 
-def create_refresh_token(subject: str, jti: Optional[str] = None) -> tuple[str, str, int]:
-    """Returns (token, jti, expires_at_ms)."""
+def create_refresh_token(
+    subject: str,
+    jti: Optional[str] = None,
+    *,
+    device_id: Optional[str] = None,
+    family_id: Optional[str] = None,
+) -> tuple[str, str, int]:
+    """Returns (token, jti, expires_at_ms). device_id and family_id are omitted when unset."""
     jti = jti or str(uuid.uuid4())
     exp = int(time.time() + settings.REFRESH_TOKEN_EXPIRE_MINUTES * 60)
-    token = jwt.encode(
-        {"sub": subject, "jti": jti, "exp": exp, "type": "refresh"},
-        settings.SECRET_KEY, algorithm=settings.ALGORITHM,
-    )
-    return token, jti, exp * 1000
+    claims: dict[str, Any] = {"sub": subject, "jti": jti, "exp": exp, "type": "refresh"}
+    if device_id is not None:
+        claims["device_id"] = device_id
+    if family_id is not None:
+        claims["family_id"] = family_id
+    return _encode(claims), jti, exp * 1000
 
-def create_pass_token(pass_type: str, phone: str) -> tuple[str, str]:
-    """Short-lived single-use pass (signup_pass / login_pass). Returns (token, jti)."""
+def create_pass_token(purpose: str, phone: str) -> tuple[str, str]:
+    """Short-lived single-use pass. Returns (token, jti).
+
+    `purpose` is signup, new_device, forgot_mpin, or legacy_reset.
+    The claim `type` is always auth_pass. S2 stores the jti and S4 consumes it once.
+    """
+    if purpose not in PASS_PURPOSES:
+        raise ValueError(f"purpose must be one of {PASS_PURPOSES}")
     jti = str(uuid.uuid4())
     exp = int(time.time() + settings.AUTH_PASS_EXPIRE_MINUTES * 60)
-    token = jwt.encode(
-        {"type": pass_type, "phone": phone, "jti": jti, "exp": exp},
-        settings.SECRET_KEY, algorithm=settings.ALGORITHM,
-    )
+    token = _encode({
+        "type": "auth_pass",
+        "purpose": purpose,
+        "phone": phone,
+        "jti": jti,
+        "exp": exp,
+    })
     return token, jti
 
 def decode_token(token: str) -> dict[str, Any]:

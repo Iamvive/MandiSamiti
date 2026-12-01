@@ -3,6 +3,7 @@ import secrets
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 from app.config import Settings, DEFAULT_SECRET_KEY
 
 _APP_SECRET = "app-secret-for-tests"
@@ -117,3 +118,80 @@ def test_staging_files_set_app_env_and_do_not_default_sender_to_fake():
 def test_prod_env_is_normalised(env):
     with pytest.raises(ValueError, match="SECRET_KEY"):
         Settings(APP_ENV=env, SECRET_KEY=DEFAULT_SECRET_KEY, _env_file=None)
+
+
+def test_otp_mode_defaults_off_and_peppers_empty():
+    s = Settings(_env_file=None)
+    assert s.OTP_MODE == "off"
+    assert s.AUTH_EVENT_PEPPER == ""
+    assert s.OTP_PEPPER == ""
+    assert s.OTP_REVIEW_PHONE == ""
+    assert s.JWT_KEY_ID == "k1"
+    assert s.AUTH_EVENT_RETENTION_DAYS == 180
+    assert s.OTP_GLOBAL_DAILY_CAP == 500
+    assert s.OTP_SENDS_PER_PHONE_15MIN > 0
+    assert s.OTP_SENDS_PER_PHONE_HOUR > 0
+    assert s.OTP_SENDS_PER_PHONE_DAY > 0
+    assert s.OTP_SENDS_PER_DEVICE_HOUR > 0
+    assert s.OTP_SENDS_PER_DEVICE_DAY > 0
+    assert s.OTP_SENDS_PER_IP_HOUR > 0
+    assert s.DEVICE_TRUST_DAYS == 180
+    assert s.DEVICE_MPIN_FAILS_BEFORE_OTP == 5
+    assert s.trusted_proxy_ips() == {"127.0.0.1", "::1"}
+
+
+@pytest.mark.parametrize("mode", ["off", "optional", "required", " OFF "])
+def test_otp_mode_accepts_three_values(mode):
+    s = Settings(_env_file=None, OTP_MODE=mode)
+    assert s.OTP_MODE in {"off", "optional", "required"}
+
+
+def test_otp_mode_rejects_unknown():
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, OTP_MODE="always")
+
+
+def test_review_phone_is_empty_or_indian_mobile():
+    assert Settings(_env_file=None, OTP_REVIEW_PHONE="").OTP_REVIEW_PHONE == ""
+    assert Settings(_env_file=None, OTP_REVIEW_PHONE="9876543210").OTP_REVIEW_PHONE == "9876543210"
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, OTP_REVIEW_PHONE="1234567890")
+
+
+def test_dev_allows_a_zero_global_cap():
+    assert Settings(_env_file=None, OTP_GLOBAL_DAILY_CAP=0).OTP_GLOBAL_DAILY_CAP == 0
+
+
+def test_deployed_env_rejects_zero_rate_limits():
+    key = secrets.token_hex(32)
+    base = dict(_env_file=None, APP_ENV="prod", SECRET_KEY=key, OTP_STATIC_ENABLED=False)
+    for name in (
+        "OTP_GLOBAL_DAILY_CAP",
+        "OTP_SENDS_PER_PHONE_HOUR",
+        "OTP_SENDS_PER_IP_HOUR",
+        "OTP_SENDS_PER_DEVICE_DAY",
+    ):
+        with pytest.raises(ValueError, match=name):
+            Settings(**base, **{name: 0})
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, OTP_GLOBAL_DAILY_CAP=-1)
+
+
+def test_prod_requires_peppers_when_otp_mode_is_on():
+    with pytest.raises(ValueError, match="AUTH_EVENT_PEPPER"):
+        _deployed(OTP_MODE="required")
+    event_pepper = secrets.token_hex(32)
+    otp_pepper = secrets.token_hex(32)
+    with pytest.raises(ValueError, match="must differ"):
+        _deployed(
+            OTP_MODE="required",
+            AUTH_EVENT_PEPPER=event_pepper,
+            OTP_PEPPER=event_pepper,
+        )
+    s = _deployed(
+        APP_ENV="staging",
+        OTP_MODE="optional",
+        AUTH_EVENT_PEPPER=event_pepper,
+        OTP_PEPPER=otp_pepper,
+    )
+    assert s.OTP_MODE == "optional"

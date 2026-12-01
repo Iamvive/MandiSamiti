@@ -1,5 +1,5 @@
-from pydantic import BaseModel, ConfigDict
-from typing import Optional
+from pydantic import BaseModel, ConfigDict, Field
+from typing import Optional, Literal
 
 
 class BuyEntryBase(BaseModel):
@@ -190,6 +190,42 @@ class ExpenseEntryCreate(ExpenseEntryBase):
 
 class ExpenseEntryResponse(ExpenseEntryBase):
     id: str
+    shop_id: str
+    sync_version: int
+    created_at: int
+    updated_at: int
+    server_seq: int = 0
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SixREntryCreate(BaseModel):
+    id: str = Field(max_length=200)
+    buy_entry_id: str = ""
+    lot_id: str = ""
+    farmer_id: str = ""
+    status: Literal["DRAFT", "SENT", "ISSUED"] = "DRAFT"
+    trade_mandi: str = Field("", max_length=50)
+    seller_details: str = Field("", max_length=300)
+    seller_mobile: str = Field("", max_length=20)
+    district: str = Field("", max_length=100)
+    crop_name: str = ""
+    crop_code: str = ""
+    variety_code: str = ""
+    variety_name: str = ""
+    grade_code: str = ""
+    weight_grams: int = 0
+    rate_paisa_per_quintal: int = 0
+    mandi_fee_paisa: int = 0
+    cess_paisa: int = 0
+    serial_number: Optional[str] = None
+    sent_at: Optional[int] = None
+    issued_at: Optional[int] = None
+    revision: int = 1
+    is_deleted: int = 0
+
+
+class SixREntryResponse(SixREntryCreate):
     shop_id: str
     sync_version: int
     created_at: int

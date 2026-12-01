@@ -31,9 +31,9 @@ import com.appwork.mandisamiti.platform.WhatsAppApp
 import com.appwork.mandisamiti.ui.components.ReceiptScaffold
 import com.appwork.mandisamiti.ui.parchi.TraderSlipCashSettlementSheet
 import com.appwork.mandisamiti.ui.slip.ReceiptHtmlRenderer
+import com.appwork.mandisamiti.ui.slip.ReceiptLotParser
 import com.appwork.mandisamiti.ui.slip.SlipSendBar
 import com.appwork.mandisamiti.ui.slip.slipRecipientPhone
-import kotlinx.serialization.json.Json
 
 @Composable
 fun SellTransactionReceiptScreen(
@@ -63,7 +63,7 @@ fun SellTransactionReceiptScreen(
     var showSettlementSheet by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     val name = buyerName.takeIf { it.isNotBlank() && it != "खरीदार" } ?: entry?.buyerId?.ifBlank { "खरीदार" } ?: "खरीदार"
-    val lots = extractSellLots(entry?.remarks)
+    val lots = entry?.let { extractSellLots(it.remarks, it.grossPaisa) }.orEmpty()
     val billText = entry?.let { buildSellBillText(it, buyerName, shopName, mandiName, shopAddress, shopGstin, shopLicenceNo, partyPhone) } ?: ""
     val billHtml = entry?.let {
         sellReceiptPrintHtml(
@@ -209,12 +209,8 @@ fun SellTransactionReceiptScreen(
 }
 
 /** Lots saved as `DATA: [...]` after the village note. A raw JSON array is the older shape. Anything else is one line. */
-internal fun extractSellLots(remarks: String?): List<SellCropLot> {
-    if (remarks.isNullOrBlank()) return emptyList()
-    val jsonStr = if (remarks.contains("DATA: ")) remarks.substringAfter("DATA: ").trim() else remarks.trim()
-    if (!jsonStr.startsWith("[")) return emptyList()
-    return runCatching { Json.decodeFromString<List<SellCropLot>>(jsonStr) }.getOrNull().orEmpty()
-}
+internal fun extractSellLots(remarks: String?, expectedGrossPaisa: Long): List<SellCropLot> =
+    ReceiptLotParser.sellLots(remarks, expectedGrossPaisa)
 
 internal fun sellReceiptPrintHtml(
     entry: SellEntry,
@@ -244,7 +240,7 @@ internal fun sellReceiptPrintHtml(
         entry,
         shop,
         buyerName,
-        extractSellLots(entry.remarks),
+        extractSellLots(entry.remarks, entry.grossPaisa),
         partyPhone = partyPhone,
     )
 }
@@ -259,7 +255,7 @@ fun buildSellBillText(
     shopLicenceNo: String? = null,
     buyerPhone: String? = null
 ): String {
-    val lots = extractSellLots(entry.remarks)
+    val lots = extractSellLots(entry.remarks, entry.grossPaisa)
     val isBos = entry.billMode == BillMode.BILL_OF_SUPPLY
     val title = if (isBos) "सप्लाई बिल (Bill of Supply)" else "बिक्री पर्चा (Mandi Sale Bill)"
 
