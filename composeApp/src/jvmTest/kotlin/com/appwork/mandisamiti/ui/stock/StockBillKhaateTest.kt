@@ -2,9 +2,12 @@ package com.appwork.mandisamiti.ui.stock
 
 import com.appwork.mandisamiti.domain.model.BillMode
 import com.appwork.mandisamiti.domain.model.BuyEntry
+import com.appwork.mandisamiti.domain.model.SellCropLot
 import com.appwork.mandisamiti.domain.model.SellEntry
 import com.appwork.mandisamiti.domain.model.SellPartyKind
 import com.appwork.mandisamiti.domain.model.StockLine
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -93,6 +96,32 @@ class StockBillKhaateTest {
         val s2 = bills.first { it.id == "s2" }
         assertTrue(s2.isKhaate)
         assertFalse(s2.isBuy)
+    }
+
+    @Test
+    fun emptyLotObjectDoesNotShowZeroGrams() {
+        val buy = sampleBuy("b-empty", "गेहूं", 250_000L).copy(remarks = "गाँव: राया | DATA: [{}]")
+        val sell = sampleSell("s-empty", "गेहूं", 150_000L).copy(remarks = "DATA: [{}]")
+        val bills = buildBills(listOf(buy), listOf(sell), emptyMap())["गेहूं"].orEmpty()
+        assertEquals(250_000L, bills.first { it.id == "b-empty" }.grams)
+        assertEquals(150_000L, bills.first { it.id == "s-empty" }.grams)
+        assertTrue(bills.none { it.grams == 0L })
+    }
+
+    @Test
+    fun validSellLotDataSplitsStockByCrop() {
+        val wheat = SellCropLot.create("गेहूं", 10, 50_000L, 0L, 200_000L, id = "wheat")
+        val mustard = SellCropLot.create("सरसों", 4, 40_000L, 0L, 300_000L, id = "mustard")
+        val sell = sampleSell("s-lots", "विविध जिंस", wheat.totalWeightGrams + mustard.totalWeightGrams).copy(
+            bagsCount = wheat.bags + mustard.bags,
+            grossPaisa = wheat.grossPaisa + mustard.grossPaisa,
+            totalReceivablePaisa = wheat.grossPaisa + mustard.grossPaisa,
+            balanceDuePaisa = wheat.grossPaisa + mustard.grossPaisa,
+            remarks = "DATA: ${Json.encodeToString(listOf(wheat, mustard))}",
+        )
+        val bills = buildBills(emptyList(), listOf(sell), emptyMap())
+        assertEquals(wheat.totalWeightGrams, bills["गेहूं"]!!.single().grams)
+        assertEquals(mustard.totalWeightGrams, bills["सरसों"]!!.single().grams)
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.appwork.mandisamiti.domain.model.BillMode
 import com.appwork.mandisamiti.domain.model.SellCropLot
 import com.appwork.mandisamiti.domain.model.SellEntry
 import com.appwork.mandisamiti.domain.model.SellPartyKind
+import com.appwork.mandisamiti.ui.slip.LOT_DETAIL_UNAVAILABLE
 import com.appwork.mandisamiti.ui.slip.ReceiptHtmlRenderer
 import com.appwork.mandisamiti.ui.slip.slipEquation
 import kotlinx.serialization.encodeToString
@@ -171,6 +172,7 @@ class SellTransactionReceiptTest {
         val lotLine = slipEquation(rawLot.bags, rawLot.weightPerBagGrams, rawLot.totalWeightGrams, rawLot.ratePaisaPerQuintal)
         assertFalse(mismatchedText.contains(lotLine))
         assertTrue(mismatchedText.contains(slipEquation(mismatched.bagsCount, mismatched.weightPerBagGrams, mismatched.totalWeightGrams, mismatched.ratePaisaPerQuintal)))
+        assertTrue(mismatchedText.lineSequence().any { it == LOT_DETAIL_UNAVAILABLE })
         assertEquals(emptyList(), extractSellLots(mismatched.remarks, mismatched.grossPaisa))
     }
 

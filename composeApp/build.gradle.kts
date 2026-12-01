@@ -172,6 +172,11 @@ android {
     }
 }
 
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.appwork.mandisamiti.generated.resources"
+}
+
 compose.desktop {
     application {
         mainClass = "com.appwork.mandisamiti.MainKt"
@@ -189,6 +194,10 @@ tasks.register<JavaExec>("runDemo") {
 
 tasks.withType<Test>().configureEach {
     systemProperty("mandi.sound.disabled", "true")
+    // Compose scene tests deadlock when they share a JVM with the rest of the suite.
+    if (name == "jvmTest") {
+        forkEvery = 1
+    }
 }
 
 sentry {

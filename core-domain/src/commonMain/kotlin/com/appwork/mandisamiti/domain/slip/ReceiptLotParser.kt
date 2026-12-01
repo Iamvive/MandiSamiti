@@ -1,5 +1,6 @@
 package com.appwork.mandisamiti.domain.slip
 
+import com.appwork.mandisamiti.domain.math.MandiMathEngine
 import com.appwork.mandisamiti.domain.model.BuyCropLot
 import com.appwork.mandisamiti.domain.model.SellCropLot
 import kotlinx.serialization.Serializable
@@ -11,22 +12,24 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
 
+data class ParsedLots<T>(val lots: List<T>, val dropped: Boolean)
+
 /**
- * Lots printed on a parchi come from the remarks suffix `DATA: [json]`.
- * The domain lot types default every field, so `[{}]` would otherwise become a real line.
- * Decode a strict wire object, then keep the list only when it matches the ledger gross.
+ * Lots saved in remarks as `DATA: [json]`, or as a raw JSON array.
+ * A list is kept only when every lot is a real priced line and the gross matches the ledger.
+ * Pass [expectedWeightGrams] when the caller must also match the entry weight (edit forms, stock).
  */
 object ReceiptLotParser {
     const val MAX_LOTS = 50
 
-    /** Checked before any decode. 50 lots of ordinary field text fit; a hostile array does not. */
+    /** Checked before any copy or decode of the suffix. */
     const val MAX_JSON_CHARS = 65_536
 
+    private const val DATA_MARKER = "DATA: "
     private const val MAX_JSON_DEPTH = 8
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** Present on every priced lot the form saves. Omitted only by an empty or partial object. */
     private val requiredKeys = setOf("id", "totalWeightGrams", "ratePaisaPerQuintal", "grossPaisa")
 
     /**
@@ -42,60 +45,116 @@ object ReceiptLotParser {
         "baseValueGrams" to JsonPrimitive(0),
     )
 
-    fun buyLots(remarks: String?, expectedGrossPaisa: Long): List<BuyCropLot> =
-        decode(remarks, expectedGrossPaisa, CropLotWire::toBuyLot) { it.grossPaisa }
+    fun buyLots(remarks: String?, expectedGrossPaisa: Long, expectedWeightGrams: Long? = null): List<BuyCropLot> =
+        readBuy(remarks, expectedGrossPaisa, expectedWeightGrams).lots
 
-    fun sellLots(remarks: String?, expectedGrossPaisa: Long): List<SellCropLot> =
-        decode(remarks, expectedGrossPaisa, CropLotWire::toSellLot) { it.grossPaisa }
+    fun sellLots(remarks: String?, expectedGrossPaisa: Long, expectedWeightGrams: Long? = null): List<SellCropLot> =
+        readSell(remarks, expectedGrossPaisa, expectedWeightGrams).lots
 
-    fun shownBuyLots(lots: List<BuyCropLot>, expectedGrossPaisa: Long): List<BuyCropLot> =
-        shown(lots, expectedGrossPaisa) { it.grossPaisa }
+    fun readBuy(remarks: String?, expectedGrossPaisa: Long, expectedWeightGrams: Long? = null): ParsedLots<BuyCropLot> =
+        accept(remarks, expectedGrossPaisa, expectedWeightGrams, CropLotWire::toBuyLot, ::shownBuyLots)
 
-    fun shownSellLots(lots: List<SellCropLot>, expectedGrossPaisa: Long): List<SellCropLot> =
-        shown(lots, expectedGrossPaisa) { it.grossPaisa }
+    fun readSell(remarks: String?, expectedGrossPaisa: Long, expectedWeightGrams: Long? = null): ParsedLots<SellCropLot> =
+        accept(remarks, expectedGrossPaisa, expectedWeightGrams, CropLotWire::toSellLot, ::shownSellLots)
 
-    private fun <T> decode(
+    fun shownBuyLots(
+        lots: List<BuyCropLot>,
+        expectedGrossPaisa: Long,
+        expectedWeightGrams: Long? = null,
+    ): List<BuyCropLot> {
+        if (lots.any { !buyFiguresMatch(it) }) return emptyList()
+        if (!weightMatches(lots.map { it.totalWeightGrams }, expectedWeightGrams)) return emptyList()
+        return shown(lots, expectedGrossPaisa) { it.grossPaisa }
+    }
+
+    fun shownSellLots(
+        lots: List<SellCropLot>,
+        expectedGrossPaisa: Long,
+        expectedWeightGrams: Long? = null,
+    ): List<SellCropLot> {
+        if (lots.any { !sellFiguresMatch(it) }) return emptyList()
+        if (!weightMatches(lots.map { it.totalWeightGrams }, expectedWeightGrams)) return emptyList()
+        return shown(lots, expectedGrossPaisa) { it.grossPaisa }
+    }
+
+    private fun <T> accept(
         remarks: String?,
         expectedGrossPaisa: Long,
+        expectedWeightGrams: Long?,
         toDomain: (CropLotWire) -> T,
-        grossOf: (T) -> Long,
-    ): List<T> {
-        val payload = lotJsonPayload(remarks) ?: return emptyList()
-        if (!withinDecodeBudget(payload)) return emptyList()
+        acceptLots: (List<T>, Long, Long?) -> List<T>,
+    ): ParsedLots<T> {
+        val wires = readWires(remarks)
+        if (wires.dropped) return ParsedLots(emptyList(), true)
+        if (wires.lots.isEmpty()) return ParsedLots(emptyList(), false)
+        val shown = acceptLots(wires.lots.map(toDomain), expectedGrossPaisa, expectedWeightGrams)
+        return if (shown.isEmpty()) ParsedLots(emptyList(), true) else ParsedLots(shown, false)
+    }
+
+    private fun readWires(remarks: String?): ParsedLots<CropLotWire> {
+        val payload = lotJsonPayload(remarks) ?: return ParsedLots(emptyList(), payloadWasRejected(remarks))
+        if (!withinDecodeBudget(payload)) return ParsedLots(emptyList(), true)
         val array = try {
             json.parseToJsonElement(payload) as? JsonArray
         } catch (_: Exception) {
             null
-        } ?: return emptyList()
-        if (array.isEmpty() || array.size > MAX_LOTS) return emptyList()
-        val decoded = ArrayList<T>(array.size)
+        } ?: return ParsedLots(emptyList(), true)
+        if (array.isEmpty()) return ParsedLots(emptyList(), false)
+        if (array.size > MAX_LOTS) return ParsedLots(emptyList(), true)
+        val decoded = ArrayList<CropLotWire>(array.size)
         try {
             for (element in array) {
-                val obj = completeObject(element) ?: return emptyList()
-                decoded.add(toDomain(json.decodeFromJsonElement(CropLotWire.serializer(), obj)))
+                val obj = completeObject(element) ?: return ParsedLots(emptyList(), true)
+                decoded.add(json.decodeFromJsonElement(CropLotWire.serializer(), obj))
             }
         } catch (_: Exception) {
-            return emptyList()
+            return ParsedLots(emptyList(), true)
         }
-        return shown(decoded, expectedGrossPaisa, grossOf)
+        return ParsedLots(decoded, false)
     }
 
     private fun <T> shown(lots: List<T>, expectedGrossPaisa: Long, grossOf: (T) -> Long): List<T> {
         if (lots.isEmpty() || lots.size > MAX_LOTS) return emptyList()
-        val sum = sumPaisa(lots.map(grossOf)) ?: return emptyList()
+        val sum = sumLong(lots.map(grossOf)) ?: return emptyList()
         return if (sum == expectedGrossPaisa) lots else emptyList()
     }
 
-    /** Suffix after the last `DATA: `. A raw JSON array is the older shape. */
+    private fun weightMatches(weights: List<Long>, expectedWeightGrams: Long?): Boolean {
+        if (expectedWeightGrams == null) return true
+        val sum = sumLong(weights) ?: return false
+        return sum == expectedWeightGrams
+    }
+
+    /**
+     * Suffix after the last `DATA: `. The length is checked from that index before the suffix is copied.
+     * A raw JSON array is the older shape.
+     */
     private fun lotJsonPayload(remarks: String?): String? {
-        if (remarks.isNullOrBlank()) return null
-        val trimmed = remarks.trim()
-        val payload = if (trimmed.contains("DATA: ")) {
-            trimmed.substringAfterLast("DATA: ").trim()
-        } else {
-            trimmed
+        if (remarks.isNullOrEmpty()) return null
+        val markerAt = remarks.lastIndexOf(DATA_MARKER)
+        if (markerAt >= 0) {
+            val start = markerAt + DATA_MARKER.length
+            if (remarks.length - start > MAX_JSON_CHARS) return null
+            return remarks.substring(start).trim().takeIf { it.startsWith("[") }
         }
-        return payload.takeIf { it.startsWith("[") }
+        val start = remarks.indexOfFirst { !it.isWhitespace() }
+        if (start < 0 || remarks[start] != '[') return null
+        val end = remarks.indexOfLast { !it.isWhitespace() }
+        if (end - start + 1 > MAX_JSON_CHARS) return null
+        return remarks.substring(start, end + 1)
+    }
+
+    /** A `DATA: ` suffix that was too long to copy is a rejected payload, not a missing one. */
+    private fun payloadWasRejected(remarks: String?): Boolean {
+        if (remarks.isNullOrEmpty()) return false
+        val markerAt = remarks.lastIndexOf(DATA_MARKER)
+        if (markerAt >= 0) {
+            return remarks.length - (markerAt + DATA_MARKER.length) > MAX_JSON_CHARS
+        }
+        val start = remarks.indexOfFirst { !it.isWhitespace() }
+        if (start < 0 || remarks[start] != '[') return false
+        val end = remarks.indexOfLast { !it.isWhitespace() }
+        return end - start + 1 > MAX_JSON_CHARS
     }
 
     private fun withinDecodeBudget(payload: String): Boolean {
@@ -135,7 +194,7 @@ object ReceiptLotParser {
         if (requiredKeys.any { key -> obj[key] == null || obj[key] is JsonNull }) return null
         val id = obj["id"]
         if (id !is JsonPrimitive || !id.isString || id.content.isBlank()) return null
-        if (requiredKeys.all { it in obj } && omittedWhenDefault.keys.all { it in obj }) return obj
+        if (omittedWhenDefault.keys.all { it in obj }) return obj
         val filled = LinkedHashMap<String, JsonElement>(obj.size + omittedWhenDefault.size)
         filled.putAll(obj)
         for ((key, value) in omittedWhenDefault) {
@@ -144,7 +203,7 @@ object ReceiptLotParser {
         return JsonObject(filled)
     }
 
-    private fun sumPaisa(values: List<Long>): Long? {
+    private fun sumLong(values: List<Long>): Long? {
         var sum = 0L
         for (value in values) {
             val next = sum + value
@@ -153,6 +212,77 @@ object ReceiptLotParser {
         }
         return sum
     }
+}
+
+internal fun buyFiguresMatch(lot: BuyCropLot): Boolean {
+    if (lot.labValueGrams > 0L && lot.baseValueGrams > 0L) return labFiguresMatch(lot)
+    if (lot.labValueGrams < 0L || lot.baseValueGrams < 0L) return false
+    return lotFiguresMatch(
+        bags = lot.bags,
+        weightPerBagGrams = lot.weightPerBagGrams,
+        extraWeightGrams = lot.extraWeightGrams,
+        totalWeightGrams = lot.totalWeightGrams,
+        ratePaisaPerQuintal = lot.ratePaisaPerQuintal,
+        grossPaisa = lot.grossPaisa,
+        wholeRupeeGross = true,
+    )
+}
+
+/** Lab weight is `(lab / base) * base`, which [BuyCropLot.create] writes as `lab * base / base`. Bags may be 0. */
+private fun labFiguresMatch(lot: BuyCropLot): Boolean {
+    if (lot.bags < 0L || lot.weightPerBagGrams < 0L || lot.extraWeightGrams < 0L) return false
+    if (lot.ratePaisaPerQuintal <= 0L || lot.grossPaisa <= 0L) return false
+    val weight = labWeightGrams(lot.labValueGrams, lot.baseValueGrams) ?: return false
+    if (weight != lot.totalWeightGrams) return false
+    val exact = MandiMathEngine.grossAmountPaisa(weight, lot.ratePaisaPerQuintal)
+    return lot.grossPaisa == (exact / 100L) * 100L
+}
+
+private fun labWeightGrams(labValueGrams: Long, baseValueGrams: Long): Long? {
+    if (labValueGrams <= 0L || baseValueGrams <= 0L) return null
+    if (labValueGrams > Long.MAX_VALUE / baseValueGrams) return null
+    val weight = labValueGrams * baseValueGrams / baseValueGrams
+    return weight.takeIf { it > 0L }
+}
+
+internal fun sellFiguresMatch(lot: SellCropLot): Boolean = lotFiguresMatch(
+    bags = lot.bags,
+    weightPerBagGrams = lot.weightPerBagGrams,
+    extraWeightGrams = lot.extraWeightGrams,
+    totalWeightGrams = lot.totalWeightGrams,
+    ratePaisaPerQuintal = lot.ratePaisaPerQuintal,
+    grossPaisa = lot.grossPaisa,
+    wholeRupeeGross = false,
+)
+
+/**
+ * Bags, per-bag weight, rate, and gross must be positive. Weight is bags times per-bag weight plus extra.
+ * Gross must be the recomputed amount. Buy gross is cut down to the whole rupee, the same as [BuyCropLot.create].
+ */
+internal fun lotFiguresMatch(
+    bags: Long,
+    weightPerBagGrams: Long,
+    extraWeightGrams: Long,
+    totalWeightGrams: Long,
+    ratePaisaPerQuintal: Long,
+    grossPaisa: Long,
+    wholeRupeeGross: Boolean,
+): Boolean {
+    if (bags <= 0L || weightPerBagGrams <= 0L || ratePaisaPerQuintal <= 0L || grossPaisa <= 0L) return false
+    if (extraWeightGrams < 0L || totalWeightGrams <= 0L) return false
+    val product = checkedProduct(bags, weightPerBagGrams) ?: return false
+    if (extraWeightGrams > Long.MAX_VALUE - product) return false
+    val weight = product + extraWeightGrams
+    if (weight != totalWeightGrams) return false
+    val exact = MandiMathEngine.grossAmountPaisa(weight, ratePaisaPerQuintal)
+    val expected = if (wholeRupeeGross) (exact / 100L) * 100L else exact
+    return grossPaisa == expected
+}
+
+private fun checkedProduct(a: Long, b: Long): Long? {
+    if (a <= 0L || b <= 0L) return null
+    if (b > Long.MAX_VALUE / a) return null
+    return a * b
 }
 
 @Serializable

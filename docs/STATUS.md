@@ -8,6 +8,9 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 | --- | --- | --- |
 | 2026-11-30 | Claude Code (Sonnet 5.5) | Local branch `feat/emandi-6r-phase3` (not pushed): 6R finding 1 fixed, `jvmTest`, staging build and pytest 182 pass. No device run. |
 | 2026-11-30 | Claude Code (Sonnet 5.5) | Local branch `feat/emandi-6r-phase3` (not pushed): eMandi 6R Tasks 11 and 12 built, `jvmTest` and staging build pass. No device run. |
+| 2026-12-01 | Claude Code (Sonnet 5.5) | #67 merged into `main` (`e00bc17`). `main` then merged into `cursor/receipt-lot-parser-reuse-74ae` (#71, not merged). Not deployed, no device check. |
+| 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/receipt-lot-parser-reuse-74ae`: lab slips stay lab slips, and a failed multi-lot load does not rewrite the ledger until a lot field changes. No Redmi check. |
+| 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/signup-refuse-existing-account-ab14`: signup refuses an existing phone and does not change the stored PIN. Check-phone treats any existing row as not new. Phone input is normalized before that check. Legacy SHA-256 login still verifies and locks. The owner accepted the account-exists copy. Support call and WhatsApp use one constant. Backend pytest 191 passed. `./gradlew jvmTest` 849 tests, 0 failures. No Redmi check. |
 | 2026-11-30 | Antigravity | Branch `docs/emandi-6r-spec` (since merged to main): eMandi 6R Phase 1 (Tasks 1 to 6) built and verified. Models, fee calc, field map, SQLDelight table & repo, sync engine integration, backend models, alembic migration 0003, and fieldmap endpoint. `./gradlew jvmTest` exit 0, pytest 178 passed. Staging deploy pending Vivek approval. `emandi-6r-autofill` failing. |
 | 2026-11-30 | Claude Code (Sonnet 5.5) | Branch `docs/emandi-6r-spec` (since merged to main): eMandi 6R spec approved and [plan](superpowers/plans/2026-11-30-emandi-6r.md) written for phases 1 to 3, then approved by Vivek. No code, no tests. `emandi-6r-autofill` failing. |
 | 2026-11-30 | Grok 4.7, Cursor cloud | Branch `cursor/receipt-lot-validation-74ae`: receipt lots from remarks are accepted only when the JSON is bounded, the fields are real, and the lot gross matches the ledger. Blank shop phone omits `मो.:`. JVM tests green except a pre-existing close-day UI deadlock when the whole suite shares one process. No Redmi check. |
@@ -37,7 +40,9 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
-| `feat/emandi-6r-phase3` | — | Claude Code | Tasks 11 and 12 committed locally, not pushed. Finding 2 and login check fixed (`7b339a0`). Finding 1 fixed. No device run. |
+| `feat/emandi-6r-phase3` | [#78](https://github.com/Iamvive/MandiSamiti/pull/78) | Antigravity / Claude Code | Merged to `main` via PR #78. Redmi `d93c743` dry-run checks done; `emandi-6r-autofill` stays failing until staging sync and live filing. |
+| `cursor/receipt-lot-parser-reuse-74ae` | [#71](https://github.com/Iamvive/MandiSamiti/pull/71) | Cursor cloud (Grok 4.7) | Lot checks on edit forms and stock. Unavailable-detail note. composeApp test fork. No device check. |
+| `cursor/signup-refuse-existing-account-ab14` | [#67](https://github.com/Iamvive/MandiSamiti/pull/67) | Cursor cloud (Grok 4.7) | Merged to `main` (`e00bc17`) on 2026-12-01. Signup returns `ACCOUNT_EXISTS` for a phone that already has an account and leaves the PIN hash, name, and shop unchanged. Check-phone says not new for any existing row. Phone forms are normalized. Legacy SHA-256 login still works and locks. App shows login plus WhatsApp and Call. The owner accepted the copy. Not deployed. No Redmi check. |
 | `docs/emandi-6r-spec` | — | Unassigned | Phase 1 (Tasks 1 to 6) and Task 7 capture (issued list parked) merged to main on 2026-11-30. Tasks 8 to 10 not started; no 6R screens yet. Backend not deployed. |
 | `cursor/receipt-lot-validation-74ae` | [#68](https://github.com/Iamvive/MandiSamiti/pull/68) | Cursor cloud (Grok 4.7) | Validated receipt-lot parser for buy and sell print and share. Blank shop phone test. No device check. |
 | `mgr/2-backend-only-harden-post-api-v` | — | Antigravity | Hardened `POST /api/v1/events` with rate limit and shop existence check. Backend pytest 178 passed (Claude Code, 2026-11-26). Merged to main by pull request; not deployed. |
@@ -146,11 +151,15 @@ Each agent owns only their block.
 
 ### Cursor cloud (Grok 4.7)
 
-Done on `cursor/receipt-lot-validation-74ae`: printed and shared lot lines come from `ReceiptLotParser`. A remarks suffix is used only when the JSON is within the size cap, every priced field is present, and the lot gross sums to the entry gross. Otherwise the slip stays one line from the ledger. `माल की कीमत` is the entry gross. WhatsApp hides `कुल राशि` only for a validated multi-lot slip. A blank shop phone does not print `मो.:`.
+Done on `cursor/signup-refuse-existing-account-ab14`: `POST /api/v1/auth/signup` refuses a phone that already has an account (`409`, code `ACCOUNT_EXISTS`) and does not change that user's PIN hash, name, or shop. Check-phone returns not-new for any existing row. `+91`, spaces, and other digit forms normalize to the same number. Login still accepts a legacy SHA-256 PIN and locks it after repeated wrong PINs. The register screen shows the accepted copy plus Login, WhatsApp, and Call. The support number lives in `MandiSupport`.
 
-Verify: `./gradlew jvmTest`. In this environment the shared test process deadlocks in the existing `DayClosingSheetTest` (not this change). The same suite with one process per test class is 855 tests, 0 failures (composeApp 500, core-domain 132, core-data 210, core-database 13). No Redmi `d93c743` check.
+Verify: `cd backend && pytest` (191 passed) and `./gradlew jvmTest` (849 tests, 0 failures). Not deployed. No Redmi `d93c743` check.
 
-PR #65 is on `main` (`bc497b7`).
+Done on `cursor/receipt-lot-parser-reuse-74ae`: lab slips (lab value and base value, bags may be 0) pass the lot check and stay in lab mode on edit. If remarks lots fail validation, the form shows a flat line but does not rewrite gross, net, bags, weight, or remarks until a lot field changes, and that state is not an unsaved change. Stock still splits a valid sell `DATA` suffix by crop.
+
+Verify: `./gradlew jvmTest`. 863 tests, 0 failures (composeApp 508, core-domain 132, core-data 210, core-database 13). No Redmi `d93c743` check.
+
+PR #68 is on `main` (`fedc81f`).
 
 Still open from earlier (not this branch): Parchi-to-Khata back navigation, committed `backend/mandi_backend.db`, compose secrets, static OTP, and pull-request CI.
 
