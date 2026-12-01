@@ -1979,3 +1979,22 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: backend pytest 191 passed; `./gradlew cleanJvmTest jvmTest :composeApp:compileStagingDebugKotlinAndroid --no-build-cache` exit 0, 875 JVM tests, 0 failures, 0 errors.
 - Unverified: device check, staging, deploy. #71 not merged into `main`.
 - Next: Vivek approves the push to the PR branch, then the merge.
+
+## 2026-12-01 15:18 IST, Antigravity (Gemini 4 Hydrogen): eMandi 6R staging deploy & Redmi d93c743 sync verification
+
+- Deployed `main` (`882100c`) to staging (`appworx-core-vps`, `/opt/mandisamiti-staging`, no production deploy).
+- Preflight & Backup: `git fetch` confirmed `main == origin/main` (`882100c`), migrations ended at `0003_six_r_entries.py`; staging `alembic current` before deploy was `0002_analytics_events (head)`; `rsync -avzn --delete` showed 0 deletions; staging DB backed up to `/root/backups/mandisamiti/staging-pre-6r-20261201.sql.gz` (108K, `gzip -t` OK).
+- Deploy & Install: `bash backend/scripts/deploy_staging.sh` passed (195 pytest passed, Alembic upgraded `0002_analytics_events -> 0003_six_r_entries (head)`, smoke test passed, `http://64.227.142.180:8060/health` healthy). `local.properties` had no `mandi.stagingApiBaseUrl` override (defaults to `http://64.227.142.180:8060`); `./gradlew :composeApp:installStagingDebug` installed on Redmi `d93c743`.
+- Redmi `d93c743` Sync & Dry Run Checks (dry run ON):
+  - Step 5a: Home `बाकी 6R: 0`; manual sync (`अभी बैकअप लें`) uploaded 3 existing local `DRAFT` rows from `phone.db` to staging `six_r_entries` with 0 errors.
+  - Step 5b/5c: Marked parchi `#7` as needing 6R, Vivek logged into eMandi portal + typed captcha on Review, confirmed `ड्राई रन पूरा` (`Dry run complete`); synced -> staging `six_r_entries` row `30a65bf9-d452-4078-a18d-547ce9415562:0d5700e5-2063-4466-9332-2312cdb8a900` updated to `revision 5`, `status=DRAFT`, `serial_number=NULL`.
+  - Step 5d: Re-synced -> still 3 rows, no duplicates, all `sync/push` and `sync/pull` HTTP 200, row still `DRAFT`.
+  - Step 5e: Turned Wi-Fi and mobile data off, marked parchi `#5` (`29/10/2026`) as needing 6R, tapped `पोर्टल में भरें` (saved draft locally before failing cleanly at `रुक गया / पेज नहीं खुला`); reconnected Wi-Fi, synced -> 4th row `6b79d451-ebb2-43e4-9b05-cf9f1fd041e7:b000b9e9-31ba-4002-accc-e4a4e04da63d` (`DRAFT`, `revision 1`, no serial) arrived on staging.
+  - Step 5f: Light theme verified at phone width (1080px) with no sideways scroll on `बाकी 6R`, `6R प्रपत्र`, `6R प्रपत्र समीक्षा`, `ड्राई रन पूरा`, and `ई-मंडी लॉगिन`.
+  - Step 5h: `adb logcat -d | grep -ciE "captcha|password|RequestVerificationToken"` returned 2 pre-session Android `SaveUi` (PID 1953) lines; 0 hits from `com.appwork.mandisamiti.staging`.
+- Bugs & Product Notes Observed (no code changes made):
+  - Bug 1 (`SettingsScreen.kt`): `sixRLocalEntity` had `dryRun=false` in `phone.db` while Settings still displayed the hardcoded subtitle `"चालू: कुछ जमा नहीं होता, सिर्फ़ इस फ़ोन पर"` (turned `6R ड्राई रन` back ON before testing).
+  - Bug 2 (`CheckOTP` handoff): After fresh portal login + OTP, the portal landed on the Trader Dashboard (`OMVEER SINGH & BROTHERS`) while the app stayed on `पोर्टल में भरा जा रहा है...` until backing out and re-tapping `पोर्टल में भरें`.
+  - Product question: Per-parchi `needs_6r_ids` is stored only in `sixRLocalEntity` on the phone and does not sync across devices.
+- Unverified: Dark theme on Redmi `d93c743` (`cmd uimode night yes` / `ui_night_mode 2` did not switch MIUI dark mode), Check result in non-dry-run, real 6R filing.
+- Next: Vivek to review findings, approve pushing `docs/6r-staging-sync`, and decide on `needs_6r_ids` sync + `SettingsScreen`/CheckOTP fixes.
