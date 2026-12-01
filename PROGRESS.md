@@ -1979,3 +1979,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: backend pytest 191 passed; `./gradlew cleanJvmTest jvmTest :composeApp:compileStagingDebugKotlinAndroid --no-build-cache` exit 0, 875 JVM tests, 0 failures, 0 errors.
 - Unverified: device check, staging, deploy. #71 not merged into `main`.
 - Next: Vivek approves the push to the PR branch, then the merge.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): prod deploy sync excludes
+- Changed: added the missing space in `backend/scripts/deploy_prod.sh` between the `venv` exclude and the env-file exclude. `tests/test_deploy_packaging.py` now requires a space after each quoted pattern.
+- Evidence: the test failed on the prod script before the fix. After it, backend pytest 195 passed. The fixed flags between dummy folders: exit 0, `venv` skipped, destination-only file deleted.
+- Unverified: nothing was run against the server. Env-file exclusion is checked by the argument test only.
+- Before the first deploy: the sync now completes, so `--delete` takes effect and the script goes on to rebuild prod. Run the rsync with `--dry-run` and review the deletions.
