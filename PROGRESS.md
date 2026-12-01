@@ -2083,3 +2083,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: the new test failed before the migration (`no such column: other_serials`, 1 failed, 5 passed, 1 skipped); after it, backend pytest 369 passed, 1 skipped; one Alembic head `0006_six_r_other_serials`.
 - Unverified: Postgres, server databases, device, deploy. `main` has no fix until the OTP branch merges; check production with the plan's read-only query before any deploy.
 - Next: Vivek approves the push, then the merge into `feature/otp-login`.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): PR #82 merged into `feature/otp-login`
+- Changed: merged #82 (`deb9180`) with Vivek's yes. No code changes after the merge.
+- Evidence: on `deb9180`, backend pytest 369 passed, 1 skipped (SQLite); one Alembic head `0006_six_r_other_serials`. GitHub showed no checks on the PR.
+- Unverified: Postgres, server databases, device, deploy. Not on `main`.
+- Next: before any deploy of `main`, run the read-only production query in `docs/superpowers/plans/2026-12-01-six-r-other-serials-migration.md`.
