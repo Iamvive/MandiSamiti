@@ -128,6 +128,9 @@ data class DailyRegisterUiState(
     val mohariBuyAsalPaisa: Long
         get() = bahiDayPage?.mohariBuyAsalPaisa ?: 0L
 
+    val mohariSellAsalPaisa: Long
+        get() = bahiDayPage?.mohariSellAsalPaisa ?: 0L
+
     val discrepancyPaisa: Long
         get() = (physicalCountPaisa ?: inHandCashDrawerPaisa) - inHandCashDrawerPaisa
 
@@ -231,11 +234,12 @@ class DailyRegisterViewModel(
             .onEach { inputs ->
                 val (parties, allTx, date) = inputs
                 val window = CashDrawer.dayWindow(date, timeZone)
-                val summary = CashDrawer.summarize(allTx, window, inputs.buys, timeZone)
+                val summary = CashDrawer.summarize(allTx, window, inputs.buys, inputs.sells, timeZone)
                 val count = drawerCountRepository?.load(shopId, date.toString()) ?: sessionCounts[date]
-                val fingerprint = drawerCashFingerprint(allTx, window.endMs, inputs.buys, timeZone)
+                val fingerprint = drawerCashFingerprint(allTx, window.endMs, inputs.buys, inputs.sells, timeZone)
                 val partyMap = parties.associateBy { it.id }
                 val buysById = inputs.buys.associateBy { it.id }
+                val sellsById = inputs.sells.associateBy { it.id }
                 val todays = allTx
                     .filter { !it.isDeleted && !it.isVoid && it.transactionDate >= window.startMs && it.transactionDate < window.endMs }
                     .map { tx ->
@@ -247,7 +251,8 @@ class DailyRegisterViewModel(
                             tx.transactionType == TransactionType.JAMA_RECEIVED -> "नकद जमा"
                             else -> "विविध निकासी"
                         }
-                        val isMohari = CashDrawer.isMohariBuyTransaction(tx, buysById, timeZone)
+                        val isMohari = CashDrawer.isMohariBuyTransaction(tx, buysById, timeZone) ||
+                            CashDrawer.isMohariSellTransaction(tx, sellsById, timeZone)
                         TransactionWithParty(
                             transaction = tx,
                             partyName = resolvedName,
@@ -262,6 +267,7 @@ class DailyRegisterViewModel(
                         .filter { it.transactionType in drawerMovementTypes }
                         .filterNot { it.remarks?.contains("[EXPENSE:") == true || it.remarks?.contains("[SETTLE:") == true }
                         .filterNot { CashDrawer.isMohariBuyTransaction(it, buysById, timeZone) }
+                        .filterNot { CashDrawer.isMohariSellTransaction(it, sellsById, timeZone) }
                         .forEach { tx ->
                             add(BahiDayEntry(
                                 id = tx.id,
