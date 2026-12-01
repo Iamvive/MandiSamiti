@@ -57,13 +57,25 @@ Baseline: 369 passed, 1 skipped. One Alembic head: `0006_six_r_other_serials`.
 - `PROGRESS.md`, `FEATURES.json` (OTP status `failing`) and the `docs/STATUS.md` row updated as Task 8 says.
 - Report lists the commits, any deviation from the plan and what is unverified: Postgres, real Redis, real WhatsApp, device, deploy.
 
-## Next session (written 2026-12-01 after the build)
+## Next session (updated 2026-12-01, after the review fixes)
 
-- Done: Tasks 1 to 8 and the parallel MPIN guess fix, committed locally. Pytest 403 passed, 1 skipped; one head `0006_six_r_other_serials`. The state and baseline above are from before the build.
-- Done: pushed with Vivek's yes. PR #83 into `feature/otp-login` is open.
-- Open: the review points below, then Vivek's yes or no on the merge.
-- Done: a pass now works only on the device that did the OTP (2026-12-01, Vivek approved).
-- Done: a replay removes device trust only when it ends a live session (2026-12-01, Vivek approved).
-- Open review points: a try with a valid pass is bounded by the phone lock only; `SESSION_DAYS=0` is not refused on staging or prod.
-- Unverified: Postgres, real Redis, real WhatsApp, device, deploy, client IP behind Docker.
-- No `hot.md` or submodule pointer change until Vivek tests and approves.
+Worktree `/Users/appworx/Desktop/ms-otp-s2-wt`, branch `claude/otp-s4`, pushed. PR #83 into `feature/otp-login` is open and not merged. No CI checks are attached.
+
+Done:
+
+- Tasks 1 to 8 and the parallel MPIN guess fix.
+- A pass works only on the device that did the OTP (`backend/app/core/auth_pass.py`).
+- A replay removes device trust only when it ends a live session (`backend/app/core/session_revoke.py`).
+- Vivek decided to leave the valid pass limit as it is: the phone lock (10 in 24 hours) is the only bound.
+- Backend pytest 409 passed, 1 skipped. One head `0006_six_r_other_serials`.
+
+Open, one question at a time:
+
+1. `SESSION_DAYS=0` is not refused on staging or prod. This is the last review point. Ask Vivek whether to fix it in PR #83. The check would sit with the other deployed-environment checks in `backend/app/config.py`.
+2. Vivek's yes or no on merging PR #83.
+
+Unverified: Postgres, real Redis, real WhatsApp, device, deploy, client IP behind Docker.
+
+Before a deploy: an env file with `DEVICE_TRUST_DAYS=180` overrides the new default of 30.
+
+No `hot.md` or submodule pointer change until Vivek tests and approves.

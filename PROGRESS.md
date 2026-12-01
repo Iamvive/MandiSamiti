@@ -2164,3 +2164,8 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Still open: a try with a valid pass is bounded by the phone lock (10) only; `SESSION_DAYS=0` is not refused on staging or prod.
 - Unverified: Postgres, real Redis, real WhatsApp, device, deploy.
 - Next: Vivek decides on the remaining review points and the merge.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 valid pass limit accepted
+- Changed: Vivek decided to keep the phone lock (10 tries in 24 hours) as the only bound for a try with a valid pass. No code change. Handoff rewritten for the next session.
+- Evidence: decision given in session. Last full run, from `backend/`: pytest 409 passed, 1 skipped.
+- Next: decide on `SESSION_DAYS=0` on staging and prod, then the merge of PR #83.
