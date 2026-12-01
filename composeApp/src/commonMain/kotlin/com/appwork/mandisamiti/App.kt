@@ -891,8 +891,9 @@ fun App(
                 val receiptShop by shopRepo.getShopProfileStream().collectAsState(initial = null)
                 val allCashTransactions by cashRepo.getTransactionsByShopStream(shopId ?: "").collectAsState(initial = emptyList())
                 val allBuys by buyRepo.getBuyEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
-                val gallaCashPaisa = remember(allCashTransactions, allBuys) {
-                    com.appwork.mandisamiti.domain.cash.CashDrawer.balancePaisa(allCashTransactions, allBuys)
+                val allSells by sellRepo.getSellEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
+                val gallaCashPaisa = remember(allCashTransactions, allBuys, allSells) {
+                    com.appwork.mandisamiti.domain.cash.CashDrawer.balancePaisa(allCashTransactions, allBuys, allSells)
                 }
                 LaunchedEffect(screen.id) {
                     buyEntry = buyRepo.getBuyEntryById(screen.id)
@@ -1143,8 +1144,10 @@ fun App(
                 var receiptParty by remember(screen.id) { mutableStateOf<com.appwork.mandisamiti.domain.model.Party?>(null) }
                 val receiptShop by shopRepo.getShopProfileStream().collectAsState(initial = null)
                 val sellCashTransactions by cashRepo.getTransactionsByShopStream(shopId ?: "").collectAsState(initial = emptyList())
-                val sellGallaCashPaisa = remember(sellCashTransactions) {
-                    com.appwork.mandisamiti.domain.cash.CashDrawer.balancePaisa(sellCashTransactions)
+                val sellAllBuys by buyRepo.getBuyEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
+                val sellAllSells by sellRepo.getSellEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
+                val sellGallaCashPaisa = remember(sellCashTransactions, sellAllBuys, sellAllSells) {
+                    com.appwork.mandisamiti.domain.cash.CashDrawer.balancePaisa(sellCashTransactions, sellAllBuys, sellAllSells)
                 }
                 LaunchedEffect(screen.id) {
                     sellEntry = sellRepo.getSellEntryById(screen.id)

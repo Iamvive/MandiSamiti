@@ -213,7 +213,7 @@ class HomeViewModel(
 
             val computedKpis = computeKpis(buys, sells, lends, expenses, settlements)
             val lines = stockUseCase?.lines(shopId) ?: emptyList()
-            val rokdi = com.appwork.mandisamiti.domain.cash.CashDrawer.balancePaisa(cashTxs, buys)
+            val rokdi = com.appwork.mandisamiti.domain.cash.CashDrawer.balancePaisa(cashTxs, buys, sells)
 
             val outlierBuy = buys.firstOrNull { buy ->
                 !buy.isVoid && buy.ratePaisaPerQuintal > com.appwork.mandisamiti.domain.validation.MandiValidators.RATE_OUTLIER_THRESHOLD_PAISA
