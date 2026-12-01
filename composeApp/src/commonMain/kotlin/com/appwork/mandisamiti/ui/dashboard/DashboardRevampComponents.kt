@@ -244,7 +244,7 @@ fun GodownStockSummaryCard(
                                 )
                             }
                             Text(
-                                text = "${MandiMathEngine.gramsToQuintals(line.onHandGrams)} qtl",
+                                text = "${MandiMathEngine.formatQuintals(line.onHandGrams)} qtl",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isNeg) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary

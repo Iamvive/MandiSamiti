@@ -2029,3 +2029,12 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - The new test file uses a SQLite `PRAGMA` and does not run against Postgres as written.
 - Not done: the Postgres 0005 migration test URL fix. That test is on `feature/otp-login` and `claude/otp-s4`, not on `main`.
 - Unverified: not pushed, merged or deployed. No app or device check.
+
+## 2026-12-02 00:53 IST, Antigravity (Subagent): 2-Decimal Weight Display & Bill of Supply 2-Decimal Rate
+- **Fixes**:
+  - Added `MandiMathEngine.formatQuintals(grams)` in `core-domain/.../MandiMathEngine.kt` (sign-safe, half-up 2-decimal formatting) and updated bill creation weight displays in `SellEntryScreen.kt` (lot subtotal row and stock shortage warning dialog) and `BuyEntryScreen.kt` (lot subtotal row), plus `PartyLedgerScreen.kt`, `StockBreakdownSheet.kt`, and `DashboardRevampComponents.kt`, and unified `SlipEquation.kt`, `SellTransactionReceiptScreen.kt`, and `BuyTransactionReceiptScreen.kt` onto `MandiMathEngine.formatQuintals()`.
+  - Added `filterDecimalRateInput()` and `allowDecimalRate` (`!isKhaate && billMode == BillMode.BILL_OF_SUPPLY && partyKind == SellPartyKind.MERCHANT`) in `SellEntryFormState.kt`. Updated `SellLotItemState.validate(allowDecimalRate)` to accept up to 2 decimal places (`<= ₹100,000`) for Bill of Supply while keeping whole-rupee validation for Normal/Khaate/Buy, and preserved single-lot `firstLot.ratePaisaPerQuintal` in `toSellEntry()`.
+  - Updated `SellEntryScreen.kt` rate `MandiFlatTextField` to use `filterDecimalRateInput()` and `KeyboardType.Decimal` when `allowDecimalRate` is true.
+- **Evidence**:
+  - Added unit tests in `MandiMathEngineTest.kt`, `SellEntryFormStateTest.kt`, and `SellTransactionReceiptTest.kt`.
+  - Ran `./gradlew :core-domain:jvmTest :composeApp:jvmTest --console=plain` on `fix/bill-two-decimal-weight-rate`: `BUILD SUCCESSFUL in 53s`.

@@ -529,10 +529,7 @@ fun buyFarmerPhone(entry: BuyEntry?): String? =
     entry?.takeIf { !it.isKhaate }?.vehicleNumber?.trim()?.takeIf { it.isNotEmpty() }
 
 /** Grams to quintals with exactly 2 decimals (half-up), e.g. 1_250_000 -> "12.50". */
-fun formatQuintals2(grams: Long): String {
-    val hundredths = (grams + 500L) / 1000L
-    return "${hundredths / 100}.${(hundredths % 100).toString().padStart(2, '0')}"
-}
+fun formatQuintals2(grams: Long): String = MandiMathEngine.formatQuintals(grams)
 
 /** A parchi is revised only after a later edit or payment bumps revision. A first save stays revision 1. */
 internal fun buySlipIsRevised(entry: BuyEntry): Boolean = entry.revision > 1L
