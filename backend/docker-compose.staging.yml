@@ -12,7 +12,7 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - APP_ENV=staging
       - SECRET_KEY=${SECRET_KEY}
-      # OTP login. Staging refuses any OTP_MODE but off until slice S4.
+      # OTP login. OTP_MODE other than off needs both peppers.
       - OTP_MODE=${OTP_MODE:-off}
       - AUTH_EVENT_PEPPER=${AUTH_EVENT_PEPPER:-}
       - OTP_PEPPER=${OTP_PEPPER:-}

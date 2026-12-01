@@ -6,6 +6,11 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-12-01 | Claude Code (Sonnet 5.5) | PR #83: prod and staging refuse `SESSION_DAYS=0`. Pytest 412 passed, 1 skipped (SQLite). Not merged, not deployed. |
+| 2026-12-01 | Claude Code (Sonnet 5.5) | PR #83: a refresh replay removes device trust only when it ends a live session. Pytest 409 passed, 1 skipped (SQLite). Not merged, not deployed. |
+| 2026-12-01 | Claude Code (Sonnet 5.5) | PR #83: a pass now works only on the device that did the OTP. Pytest 407 passed, 1 skipped (SQLite). Not merged, not deployed. |
+| 2026-12-01 | Claude Code (Sonnet 5.5) | Pushed `claude/otp-s4` and opened PR #83 into `feature/otp-login` after a rerun: pytest 403 passed, 1 skipped (SQLite). Not merged, not deployed. |
+| 2026-12-01 | Claude Code (Sonnet 5.5) | OTP S4 built on local `claude/otp-s4`: backend pytest 403 passed, 1 skipped (SQLite) after the parallel MPIN guess fix. Not pushed, not deployed. |
 | 2026-12-01 | Claude Code (Sonnet 5.5) | Pre-S4 OTP fixes (Tasks 1 to 5) built on `claude/otp-pre-s4-fixes`: backend pytest 360 passed. PR #79 merged into `feature/otp-login` (`f10f3a9`), not deployed. The per-IP address behind Docker is not yet observed on a server. |
 | 2026-12-01 | Claude Code (Sonnet 5.5) | #76 reviewed and merged into `feature/otp-login`. Not on `main`, not deployed, no device check. Before a prod deploy set `OTP_STATIC_ENABLED=false`; `.env.prod.example` still says `true`. |
 | 2026-12-01 | Claude Code (Sonnet 5.5) | #69 (`e78c88e`) and #74 (`108ba66`) merged into `feature/otp-login`, then `main` (`6c0c8c8`) merged into it. Not on `main`, not deployed, no device check. |
@@ -48,7 +53,8 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 | --- | --- | --- | --- |
 | `cursor/otp-0005-dedupe-a5dd` | [#77](https://github.com/Iamvive/MandiSamiti/pull/77) | Cursor cloud (Grok 4.7) | Restores `0004_auth_otp` and adds `0005_webhook_dedupe` so a database already at 0004 gets the dedupe table and family backfill. Bad phones are 400. Claude Code added the fix for a database that already has the table. Pytest 351 passed, 1 skipped. Merged to `feature/otp-login` (`df2d326`) on 2026-12-01; not deployed. |
 | `claude/otp-0006-six-r-other-serials` | [#82](https://github.com/Iamvive/MandiSamiti/pull/82) | Claude Code | Merged to `feature/otp-login` (`deb9180`) on 2026-12-01. Migration `0006_six_r_other_serials`. Pytest 369 passed, 1 skipped (SQLite). Postgres and server databases unverified. Not deployed. |
-| `feature/otp-login` | — | Claude Code | Holds OTP S1 to S3 (#66, #70, #69, #74, #76, #77, #79), #82 and `main` at `83cdf37`. Not on `main`, not deployed. S4 and the app screens not built. `OTP_MODE` stays `off`. |
+| `feature/otp-login` | — | Claude Code | Holds OTP S1 to S3 (#66, #70, #69, #74, #76, #77, #79), #82 and `main` at `83cdf37`. Not on `main`, not deployed. S4 is in open PR #83 from `claude/otp-s4` (pytest 412 passed, 1 skipped), not merged. App screens not built. `OTP_MODE` stays `off`. |
+| `claude/otp-s4` | [#83](https://github.com/Iamvive/MandiSamiti/pull/83) | Claude Code | Open against `feature/otp-login`. OTP S4 enforcement. Pytest 412 passed, 1 skipped (SQLite). Postgres, real Redis, real WhatsApp, device and deploy unverified. |
 | `claude/otp-pre-s4-fixes` | [#79](https://github.com/Iamvive/MandiSamiti/pull/79) | Claude Code | Merged to `feature/otp-login` (`f10f3a9`) on 2026-12-01. Pre-S4 OTP fixes, Tasks 1 to 5. Pytest 364 passed, 1 skipped. Not deployed. Server observation for the per-IP limit pending. |
 | `cursor/otp-s1-followups-a5dd` | [#76](https://github.com/Iamvive/MandiSamiti/pull/76) | Cursor cloud (Grok 4.7) | Merged to `feature/otp-login` on 2026-12-01. Follow-ups after #69: webhook dedupe on `0004_auth_otp`, bound refresh requires `device_id`, family backfill, check-phone 410 before the body, static OTP refused on staging and prod. Pytest 301 passed. |
 | `cursor/otp-s1-contract-a5dd` | [#69](https://github.com/Iamvive/MandiSamiti/pull/69) | Cursor cloud (Grok 4.7) | Merged to `feature/otp-login`. OTP login S1 contract and migration. |
@@ -77,6 +83,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Item | Owner | Link | Note |
 | --- | --- | --- | --- |
+| OTP S4: review and merge | Vivek | [#83](https://github.com/Iamvive/MandiSamiti/pull/83) | Decide on the open review points listed in the PR, then approve or reject the merge into `feature/otp-login`. |
 | WhatsApp secrets before this deploy | Vivek | [#70](https://github.com/Iamvive/MandiSamiti/pull/70) | Staging and prod refuse to boot until `WHATSAPP_APP_SECRET` and `WHATSAPP_VERIFY_TOKEN` hold real values. Set them in the env file before deploying this branch. Do not reload `Caddyfile.mandi-api` on the live host until #70 is merged and that deploy is done. |
 | eMandi 6R: whether the flow is final (Task 13) | Vivek | `PROGRESS.md` 2026-11-30 finding 1 | Keep dry run on until the device check. |
 | Staging deploy script | Vivek | `backend/scripts/deploy_staging.sh` | Fails at migration: exclude `venv/` and add `backend/.dockerignore`. |

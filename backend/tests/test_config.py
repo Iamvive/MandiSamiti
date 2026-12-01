@@ -144,7 +144,7 @@ def test_otp_mode_defaults_off_and_peppers_empty():
     assert s.OTP_SENDS_PER_DEVICE_HOUR > 0
     assert s.OTP_SENDS_PER_DEVICE_DAY > 0
     assert s.OTP_SENDS_PER_IP_HOUR > 0
-    assert s.DEVICE_TRUST_DAYS == 180
+    assert s.DEVICE_TRUST_DAYS == 30
     assert s.DEVICE_MPIN_FAILS_BEFORE_OTP == 5
     assert s.trusted_proxy_ips() == {"127.0.0.1", "::1"}
 
@@ -186,6 +186,18 @@ def test_deployed_env_rejects_zero_rate_limits():
         Settings(_env_file=None, OTP_GLOBAL_DAILY_CAP=-1)
 
 
+@pytest.mark.parametrize("env", ["staging", "prod"])
+def test_deployed_env_rejects_zero_session_days(env):
+    with pytest.raises(ValidationError, match="SESSION_DAYS must be at least 1"):
+        _deployed(APP_ENV=env, SESSION_DAYS=0)
+
+
+def test_session_days_zero_is_dev_only_and_negative_is_refused():
+    assert Settings(_env_file=None, SESSION_DAYS=0).SESSION_DAYS == 0
+    with pytest.raises(ValidationError, match="SESSION_DAYS must be 0 or greater"):
+        Settings(_env_file=None, SESSION_DAYS=-1)
+
+
 def test_prod_requires_peppers_when_otp_mode_is_on():
     with pytest.raises(ValueError, match="AUTH_EVENT_PEPPER"):
         _deployed(OTP_MODE="required")
@@ -201,14 +213,14 @@ def test_prod_requires_peppers_when_otp_mode_is_on():
 
 @pytest.mark.parametrize("env", ["staging", "prod"])
 @pytest.mark.parametrize("mode", ["optional", "required"])
-def test_deployed_env_refuses_otp_mode_until_s4(env, mode):
-    with pytest.raises(ValueError, match="S4"):
-        _deployed(
-            APP_ENV=env,
-            OTP_MODE=mode,
-            AUTH_EVENT_PEPPER=secrets.token_hex(32),
-            OTP_PEPPER=secrets.token_hex(32),
-        )
+def test_deployed_env_accepts_otp_mode_with_peppers(env, mode):
+    s = _deployed(
+        APP_ENV=env,
+        OTP_MODE=mode,
+        AUTH_EVENT_PEPPER=secrets.token_hex(32),
+        OTP_PEPPER=secrets.token_hex(32),
+    )
+    assert s.OTP_MODE == mode
 
 
 _OTP_DEPLOY_NAMES = ("OTP_MODE", "AUTH_EVENT_PEPPER", "OTP_PEPPER", "TRUSTED_PROXY_IPS")

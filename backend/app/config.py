@@ -46,6 +46,7 @@ DEPLOYED_NONZERO_SETTINGS = (
     "OTP_GLOBAL_DAILY_CAP",
     "DEVICE_TRUST_DAYS",
     "DEVICE_MPIN_FAILS_BEFORE_OTP",
+    "SESSION_DAYS",
 )
 
 class Settings(BaseSettings):
@@ -74,8 +75,8 @@ class Settings(BaseSettings):
     OTP_EXPIRE_SECONDS: int = 300  # 5 minutes
     OTP_STATIC_ENABLED: bool = True   # Static-code OTP (no SMS provider yet)
     OTP_STATIC_CODE: str = "123456"
-    # off: today's MPIN behaviour. optional/required are enforced in slice S4.
-    # Leave this off until S4 is deployed.
+    # off: today's MPIN behaviour. optional/required enforce passes and device trust.
+    # Leave this off until the rollout checks pass.
     OTP_MODE: Literal["off", "optional", "required"] = "off"
     # HMAC-SHA256 peppers. Empty is allowed only while OTP_MODE=off.
     # Generate with: openssl rand -hex 32
@@ -100,8 +101,10 @@ class Settings(BaseSettings):
     OTP_SENDS_PER_IP_HOUR: int = 30
     # placeholder pending owner decision
     OTP_GLOBAL_DAILY_CAP: int = 500
-    # Days after last_login_at before a device must do OTP and MPIN again.
-    DEVICE_TRUST_DAYS: int = 180
+    # Days after trusted_at (the last OTP) before a device must do OTP and MPIN again.
+    DEVICE_TRUST_DAYS: int = 30
+    # With OTP_MODE not off, a session ends this many days after sign-in.
+    SESSION_DAYS: int = 30
     # Wrong MPINs on one device before otp_required_at is set.
     DEVICE_MPIN_FAILS_BEFORE_OTP: int = 5
 
@@ -227,10 +230,6 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "AUTH_EVENT_PEPPER and OTP_PEPPER must differ when OTP_MODE is not off."
                 )
-            raise ValueError(
-                f"OTP_MODE={self.OTP_MODE} is refused when APP_ENV={self.APP_ENV}. "
-                "Pass-token enforcement ships in slice S4. Keep OTP_MODE=off until then."
-            )
         return self
 
     model_config = SettingsConfigDict(

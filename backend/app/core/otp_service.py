@@ -98,7 +98,7 @@ async def _reserve_send(redis, phone: str, limits: list[tuple[str, int, int, str
     raise _error(429, code, retry_after_s=wait)
 
 
-async def request_code(redis, *, phone: str, purpose: str, device_id: str, ip: str | None) -> None:
+async def request_code(redis, *, phone: str, purpose: str, device_id: str, ip: str | None) -> str:
     try:
         sender = whatsapp_sender_from_settings()
     except WhatsAppSendError as err:
@@ -122,6 +122,7 @@ async def request_code(redis, *, phone: str, purpose: str, device_id: str, ip: s
         pipe.hset(key, mapping={"code_hmac": code_hmac, "fails": 0, "wamid": sent.wamid})
         pipe.expire(key, settings.OTP_EXPIRE_SECONDS)
         await pipe.execute()
+    return sent.wamid
 
 
 async def check_code(redis, *, phone: str, purpose: str, device_id: str, code: str) -> None:
@@ -149,9 +150,9 @@ async def check_code(redis, *, phone: str, purpose: str, device_id: str, code: s
         raise _error(401, failure, **fields)
 
 
-async def issue_pass(redis, *, purpose: str, phone: str) -> tuple[str, int]:
+async def issue_pass(redis, *, purpose: str, phone: str, device_id: str) -> tuple[str, int]:
     """Mint a pass and record its jti for S4 to consume once. Returns (token, lifetime seconds)."""
-    token, jti = create_pass_token(purpose, phone)
+    token, jti = create_pass_token(purpose, phone, device_id)
     lifetime = settings.AUTH_PASS_EXPIRE_MINUTES * 60
     await redis.set(f"auth_pass:{jti}", purpose, ex=lifetime)
     return token, lifetime

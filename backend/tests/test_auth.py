@@ -25,7 +25,7 @@ def test_refresh_and_pass_tokens_carry_unique_jti():
     assert first["kid"] == settings.JWT_KEY_ID
     assert "device_id" not in decode_token(t2)
     assert exp_ms == first["exp"] * 1000
-    p, pj = create_pass_token("new_device", "9876512345")
+    p, pj = create_pass_token("new_device", "9876512345", "device-abc12345")
     d = decode_token(p)
     assert d["type"] == "auth_pass" and d["purpose"] == "new_device"
     assert d["phone"] == "9876512345" and d["jti"] == pj and d["kid"] == settings.JWT_KEY_ID
@@ -34,4 +34,4 @@ def test_refresh_and_pass_tokens_carry_unique_jti():
 
 def test_pass_token_rejects_unknown_purpose():
     with pytest.raises(ValueError):
-        create_pass_token("login_pass", "9876512345")
+        create_pass_token("login_pass", "9876512345", "device-abc12345")

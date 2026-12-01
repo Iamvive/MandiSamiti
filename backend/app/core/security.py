@@ -64,11 +64,12 @@ def create_refresh_token(
         claims["family_id"] = family_id
     return _encode(claims), jti, exp * 1000
 
-def create_pass_token(purpose: str, phone: str) -> tuple[str, str]:
+def create_pass_token(purpose: str, phone: str, device_id: str) -> tuple[str, str]:
     """Short-lived single-use pass. Returns (token, jti).
 
     `purpose` is signup, new_device, forgot_mpin, or legacy_reset.
     The claim `type` is always auth_pass. S2 stores the jti and S4 consumes it once.
+    `device_id` is the device that did the OTP. Only it can use the pass.
     """
     if purpose not in PASS_PURPOSES:
         raise ValueError(f"purpose must be one of {PASS_PURPOSES}")
@@ -78,6 +79,7 @@ def create_pass_token(purpose: str, phone: str) -> tuple[str, str]:
         "type": "auth_pass",
         "purpose": purpose,
         "phone": phone,
+        "device_id": device_id,
         "jti": jti,
         "exp": exp,
     })

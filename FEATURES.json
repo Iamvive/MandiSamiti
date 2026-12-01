@@ -404,6 +404,12 @@
       "description": "The production database can be upgraded to the schema main needs without losing data",
       "status": "failing",
       "evidence": "2026-12-01 (Claude Code, Sonnet 5.5), read-only check of mandisamiti_prod: no alembic_version table, only cash_transactions, deals, parties, shop_profiles, users; no six_r_entries. From main (4676137), not run: 0001_baseline would fail on existing shop_profiles, stamping it would skip missing tables, and deploy_prod.sh runs no migration. Column comparison, backups and an upgrade on a copy are not done. Later the same day Vivek confirmed prod was never released (pilot is on staging), so no data-preserving upgrade is planned: back up and start from an empty database at first release. Failing until that is done."
+    },
+    {
+      "id": "otp-s4-enforcement",
+      "description": "OTP slice S4 backend: single-use passes, device trust, refresh reuse revokes the family, mpin/reset, logout everywhere, auth_events, and a 30 day session with OTP_MODE not off",
+      "status": "failing",
+      "evidence": "2026-12-01 17:43 IST (Claude Code, Sonnet 5.5), local branch claude/otp-s4: backend pytest 401 passed, 1 skipped, one alembic head 0006_six_r_other_serials. SQLite and fakeredis only. Same day, parallel MPIN guess fix: 403 passed, 1 skipped. Failing until Postgres, real Redis, real WhatsApp, device and deploy are verified. Not pushed. 2026-12-01: pushed, open as PR #83 into feature/otp-login after a rerun (403 passed, 1 skipped). Not merged or deployed. Same day: pass bound to the OTP device_id, 407 passed, 1 skipped. Same day: a replay clears trust only when it ends a live session, 409 passed, 1 skipped. Same day: prod and staging refuse SESSION_DAYS=0, 412 passed, 1 skipped."
     }
   ]
 }

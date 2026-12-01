@@ -80,6 +80,7 @@ def test_contract_policy_block_matches_code():
         "AUTH_EVENT_RETENTION_DAYS": settings.AUTH_EVENT_RETENTION_DAYS,
         "OTP_GLOBAL_DAILY_CAP": OTP_GLOBAL_DAILY_CAP,
         "DEVICE_TRUST_DAYS": DEVICE_TRUST_DAYS,
+        "SESSION_DAYS": settings.SESSION_DAYS,
         "DEVICE_MPIN_FAILS_BEFORE_OTP": DEVICE_MPIN_FAILS_BEFORE_OTP,
     }
     fresh = Settings(_env_file=None)

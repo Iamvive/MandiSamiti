@@ -8,7 +8,7 @@ class Device(Base):
     """A phone or tablet that has signed in for one user.
 
     Known device (MPIN only) when trusted_at is set, revoked_at is null,
-    otp_required_at is null, and last_login_at is within DEVICE_TRUST_DAYS.
+    otp_required_at is null, and trusted_at is within DEVICE_TRUST_DAYS.
     An expired refresh is not a new token: the client calls login.
     forgot-MPIN, legacy reset, and logout-everywhere clear trusted_at on every device.
     Refresh reuse clears trusted_at on that device and sets otp_required_at.

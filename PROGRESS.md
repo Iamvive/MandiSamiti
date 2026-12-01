@@ -2109,3 +2109,69 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Result: the `0003` edit bug does not affect staging. On an OTP branch upgrade, `0006` should find the column and skip it (read from code, not run).
 - Unverified: upgrade from `0003` to `0006` on Postgres, device, deploy.
 - Next: none for this bug.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 plan written
+- Changed: added `docs/superpowers/plans/2026-12-01-otp-s4-enforcement.md` (7 tasks) on local branch `claude/otp-s4` from `feature/otp-login` (`aaae4cf`). No product code. Not committed.
+- Evidence: written against the contract and the branch code. The plan's code and tests were not run.
+- Unverified: everything in the plan.
+- Next: Vivek confirms the plan's four choices, then the build.
+- Requirement added by Vivek after the plan: after the pilot, sessions last 1 month, then auto logout. Recorded in the plan as open; no task covers it yet.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 plan, decisions confirmed and one month session added
+- Changed: Vivek confirmed the plan's four choices and set the session rule: 30 days from sign-in, then OTP plus MPIN; the app locks only when the server rejects the session and keeps local entries. Added as Task 7 (8 tasks now). The app lock screen is listed as a later app slice. No product code. Not committed.
+- Evidence: decisions given by Vivek in session. App behaviour on a rejected session and the `refresh` expiry check were read from code, not run. The plan's code and tests were not run.
+- Unverified: everything in the plan.
+- Next: Vivek approves the commit, then Antigravity builds.
+
+## 2026-12-01 17:43 IST, Claude Code (Sonnet 5.5): OTP S4 built (Tasks 1 to 8)
+- Changed: on local branch `claude/otp-s4` from `feature/otp-login` (`aaae4cf`): single-use passes, device trust, refresh reuse, `mpin/reset`, logout everywhere, `auth_events` with delivery status, 30 day session and trust with `OTP_MODE` not `off`, and staging and prod now boot with `optional` or `required` when both peppers are set. `OTP_MODE` still defaults to `off`.
+- Evidence: from `backend/`, pytest 401 passed, 1 skipped (baseline 369 passed, 1 skipped); `alembic heads` shows one head, `0006_six_r_other_serials`. No new revision or dependency. SQLite and fakeredis only.
+- Deviations: Task 7 also updated the contract policy block and config table, plus one line in `test_auth_otp_contract.py` for `SESSION_DAYS` (Vivek approved moving the doc lines forward). In Task 7 two new tests failed first, not three, because the expired-session check already existed. Task 8 also corrected stale "until slice S4" comments in the env examples, staging compose, `config.py`, `schemas/auth.py` and two 501 rows in the contract.
+- Review (code read, not tested): a pass is not tied to the device that did the OTP; MPIN lock and per-device count are checked before the failure is counted, so parallel guesses can pass the limit (the phone lock behaved this way before S4); replaying an old rotated token with its device id clears that device's trust again; `SESSION_DAYS=0` is not refused on staging or prod.
+- Unverified: Postgres, real Redis, real WhatsApp, device, deploy, and the client address behind Docker.
+- Next: Vivek decides on the review points, then push and a PR to `feature/otp-login`.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 parallel MPIN guesses closed
+- Changed: with Vivek's yes, `/login` counts each try on the device and the phone before the MPIN is checked. The phone part applies in every `OTP_MODE`; sequential answers are unchanged. In `required`, a known device with no pass gets `PASS_REQUIRED` after its fifth try. S4 tests now use a file SQLite database.
+- Evidence: two new tests failed first (8 checks for a limit of 5, 15 for 10). From `backend/`, pytest 403 passed, 1 skipped; `tests/test_auth_s4.py` passed 5 runs in a row; one head `0006_six_r_other_serials`.
+- Still open: a try with a valid pass is bounded by the phone lock (10) only; a pass is not tied to the OTP device; an old rotated token can clear device trust again; `SESSION_DAYS=0` is not refused on staging or prod.
+- Unverified: row locking on Postgres, real Redis, real WhatsApp, device, deploy.
+- Next: Vivek approves the push and a PR to `feature/otp-login`.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 pushed, PR #83 opened
+- Changed: with Vivek's yes, pushed `claude/otp-s4` and opened https://github.com/Iamvive/MandiSamiti/pull/83 into `feature/otp-login`.
+- Evidence: before the push, from `backend/`, pytest 403 passed, 1 skipped; one head `0006_six_r_other_serials`; a pattern scan of added lines found no secrets.
+- Unverified: Postgres, real Redis, real WhatsApp, device, deploy, client address behind Docker.
+- Next: Vivek decides on the open review points and the merge.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 feature list and handoff note PR #83
+- Changed: added PR #83 to the `otp-s4-enforcement` evidence (status stays `failing`) and marked the push done in the S4 handoff.
+- Evidence: `gh pr view 83` shows the PR open with no CI checks attached.
+- Next: Vivek decides on the open review points and the merge.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 pass bound to the OTP device
+- Changed: with Vivek's yes, the pass carries the `device_id` that did the OTP. Signup, login and `mpin/reset` answer 401 `PASS_INVALID` for a different or missing `device_id` and keep the pass. No new error code. Contract updated.
+- Evidence: four new tests failed first. From `backend/`, pytest 407 passed, 1 skipped; one head `0006_six_r_other_serials`.
+- Limit: someone who holds both the pass and the device id can still use it.
+- Still open: a try with a valid pass is bounded by the phone lock (10) only; an old rotated token can clear device trust again; `SESSION_DAYS=0` is not refused on staging or prod.
+- Unverified: Postgres, real Redis, real WhatsApp, device, deploy.
+- Next: Vivek decides on the remaining review points and the merge.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 repeat replay keeps new trust
+- Changed: with Vivek's yes, a refresh replay clears device trust only when it revokes a live, unexpired token in that family. It still answers 401 `REFRESH_REUSE` and writes `refresh_reuse` every time. Contract updated.
+- Evidence: two new tests failed first. From `backend/`, pytest 409 passed, 1 skipped; one head `0006_six_r_other_serials`.
+- Effect: a replay after the family's session has ended (logout or expiry) leaves trust in place.
+- Still open: a try with a valid pass is bounded by the phone lock (10) only; `SESSION_DAYS=0` is not refused on staging or prod.
+- Unverified: Postgres, real Redis, real WhatsApp, device, deploy.
+- Next: Vivek decides on the remaining review points and the merge.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 valid pass limit accepted
+- Changed: Vivek decided to keep the phone lock (10 tries in 24 hours) as the only bound for a try with a valid pass. No code change. Handoff rewritten for the next session.
+- Evidence: decision given in session. Last full run, from `backend/`: pytest 409 passed, 1 skipped.
+- Next: decide on `SESSION_DAYS=0` on staging and prod, then the merge of PR #83.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): OTP S4 refuses SESSION_DAYS=0 on staging and prod
+- Changed: `SESSION_DAYS` joined `DEPLOYED_NONZERO_SETTINGS` in `backend/app/config.py`. Staging and prod now refuse 0 in every `OTP_MODE`; a negative value is refused in all environments. Contract table and handoff updated.
+- Evidence: three new tests in `tests/test_config.py` failed first. From `backend/`, pytest 412 passed, 1 skipped; one head `0006_six_r_other_serials`.
+- Unverified: Postgres, real Redis, real WhatsApp, device, deploy, client IP behind Docker.
+- Next: Vivek decides on merging PR #83.
