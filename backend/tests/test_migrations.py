@@ -140,13 +140,16 @@ def test_0004_auth_otp_upgrade_and_downgrade_keeps_user_rows():
             family = conn.execute(text(
                 "SELECT device_id, family_id, revoked_reason FROM refresh_tokens WHERE jti='jti-1'"
             )).one()
-            assert tuple(family) == (None, None, None)
+            assert family[0] is None and family[2] is None
+            assert isinstance(family[1], str) and len(family[1]) >= 8
+            assert "whatsapp_webhook_dedupe" in insp.get_table_names()
         eng.dispose()
         command.downgrade(cfg, "0003_six_r_entries")
         eng = create_engine(f"sqlite:///{db_path}")
         insp = inspect(eng)
         names = set(insp.get_table_names())
         assert "devices" not in names and "auth_events" not in names
+        assert "whatsapp_webhook_dedupe" not in names
         assert "phone_verified_at" not in {col["name"] for col in insp.get_columns("users")}
         assert "family_id" not in {col["name"] for col in insp.get_columns("refresh_tokens")}
         with eng.connect() as conn:

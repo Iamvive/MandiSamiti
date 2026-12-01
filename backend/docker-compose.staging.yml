@@ -12,8 +12,6 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - APP_ENV=staging
       - SECRET_KEY=${SECRET_KEY}
-      - OTP_STATIC_ENABLED=true
-      - OTP_STATIC_CODE=${OTP_STATIC_CODE}
       # WhatsApp Cloud API. Empty sender is not fake. fake and console refuse to boot here.
       - WHATSAPP_SENDER=${WHATSAPP_SENDER:-}
       - WHATSAPP_TOKEN=${WHATSAPP_TOKEN:-}

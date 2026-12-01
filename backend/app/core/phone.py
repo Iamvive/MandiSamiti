@@ -2,7 +2,7 @@
 import re
 import unicodedata
 
-PHONE_RE = re.compile(r"[6-9][0-9]{9}")
+PHONE_RE = re.compile(r"[6-9][0-9]{9}", re.ASCII)
 
 
 def clean_phone(raw: str) -> str | None:

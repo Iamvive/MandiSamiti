@@ -2,14 +2,23 @@
 
 GET answers the verify handshake. POST checks X-Hub-Signature-256 over the raw
 body, then records sent, delivered, read, and failed. Nothing here touches
-login, tokens, or MPIN, and nothing is written to the database.
+login, tokens, or MPIN.
+
+Each new (wamid, status) is committed to whatsapp_webhook_dedupe before the
+delivery hook runs. A duplicate insert is ignored and the hook does not run.
 """
 import json
+import time
+import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.database import get_db
+from app.models.whatsapp_webhook_dedupe import WhatsAppWebhookDedupe
 from app.core.whatsapp_webhook import (
     DeliveryDeduper,
     DeliveryHook,
@@ -82,7 +91,7 @@ async def read_webhook_body(request: Request) -> bytes:
 async def whatsapp_statuses(
     request: Request,
     hook: DeliveryHook = Depends(get_delivery_hook),
-    deduper: DeliveryDeduper = Depends(get_deduper),
+    db: AsyncSession = Depends(get_db),
 ):
     body = await read_webhook_body(request)
     header = request.headers.get("x-hub-signature-256")
@@ -94,9 +103,24 @@ async def whatsapp_statuses(
         raise HTTPException(status_code=400, detail="invalid json")
     received = 0
     for update in parse_delivery_updates(payload):
-        if not deduper.first_time(update.wamid, update.status):
+        if not await _claim_delivery(db, update.wamid, update.status):
             continue
-        # TODO(S1): persist (wamid, status) before any side effects.
         hook.record(update)
         received += 1
     return {"received": received}
+
+
+async def _claim_delivery(db: AsyncSession, wamid: str, status_name: str) -> bool:
+    """Commit (wamid, status) before any side effect. False when that pair is already stored."""
+    db.add(WhatsAppWebhookDedupe(
+        id=str(uuid.uuid4()),
+        wamid=wamid,
+        status=status_name,
+        created_at=int(time.time() * 1000),
+    ))
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        return False
+    return True
