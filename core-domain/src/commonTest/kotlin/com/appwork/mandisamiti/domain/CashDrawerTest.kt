@@ -188,4 +188,93 @@ class CashDrawerTest {
         )
         assertEquals(500_000L, balance)
     }
+
+    private fun sell(
+        id: String,
+        entryDate: Long,
+        totalReceivablePaisa: Long,
+        receivedPaisa: Long,
+        isVoid: Boolean = false,
+        isKhaate: Boolean = false,
+    ) = com.appwork.mandisamiti.domain.model.SellEntry(
+        id = id,
+        shopId = "shop-1",
+        buyerId = "b-1",
+        commodityId = "c-1",
+        entryDate = entryDate,
+        billMode = com.appwork.mandisamiti.domain.model.BillMode.NORMAL,
+        partyKind = com.appwork.mandisamiti.domain.model.SellPartyKind.MERCHANT,
+        bagsCount = 10,
+        weightPerBagGrams = 50_000L,
+        totalWeightGrams = 500_000L,
+        ratePaisaPerQuintal = 200_000L,
+        aratBps = 0L,
+        tulakPaisa = 0L,
+        grossPaisa = totalReceivablePaisa,
+        aratPaisa = 0L,
+        mandiShulkPaisa = 0L,
+        totalReceivablePaisa = totalReceivablePaisa,
+        receivedPaisa = receivedPaisa,
+        balanceDuePaisa = (totalReceivablePaisa - receivedPaisa).coerceAtLeast(0L),
+        createdAt = entryDate,
+        updatedAt = entryDate,
+        isVoid = isVoid,
+        isKhaate = isKhaate,
+    )
+
+    @Test
+    fun sameDayFullPaidSellDoesNotAddToCashDrawer() {
+        val window = DayWindow(startMs = 1_000L, endMs = 2_000L)
+        val fullPaidSell = sell(id = "sell-1", entryDate = 1_200L, totalReceivablePaisa = 100_000L, receivedPaisa = 100_000L)
+        val sellCashTx = tx(TransactionType.JAMA_RECEIVED, 1_000, at = 1_200L).copy(
+            sourceEntryType = "SELL",
+            sourceEntryId = "sell-1"
+        )
+        val summary = CashDrawer.summarize(
+            transactions = listOf(sellCashTx),
+            window = window,
+            sells = listOf(fullPaidSell)
+        )
+        assertEquals(0L, summary.cashInPaisa)
+        assertEquals(0L, summary.cashOutPaisa)
+        assertEquals(0L, summary.closingPaisa)
+        assertEquals(0L, CashDrawer.balancePaisa(listOf(sellCashTx), sells = listOf(fullPaidSell)))
+    }
+
+    @Test
+    fun sameDayPartialPaidSellAddsToCashDrawer() {
+        val window = DayWindow(startMs = 1_000L, endMs = 2_000L)
+        val partialSell = sell(id = "sell-2", entryDate = 1_200L, totalReceivablePaisa = 100_000L, receivedPaisa = 40_000L)
+        val sellCashTx = tx(TransactionType.JAMA_RECEIVED, 400, at = 1_200L).copy(
+            sourceEntryType = "SELL",
+            sourceEntryId = "sell-2"
+        )
+        val summary = CashDrawer.summarize(
+            transactions = listOf(sellCashTx),
+            window = window,
+            sells = listOf(partialSell)
+        )
+        assertEquals(40_000L, summary.cashInPaisa)
+        assertEquals(40_000L, summary.closingPaisa)
+    }
+
+    @Test
+    fun previousDaySellPaidTodayAddsToCashDrawer() {
+        val dayMs = 86_400_000L
+        val yesterdayMs = 1_000_000L
+        val todayMs = yesterdayMs + dayMs
+        val window = DayWindow(startMs = todayMs - 1_000L, endMs = todayMs + dayMs)
+        val oldSell = sell(id = "sell-old", entryDate = yesterdayMs, totalReceivablePaisa = 100_000L, receivedPaisa = 100_000L)
+        val settleTodayTx = tx(TransactionType.JAMA_RECEIVED, 1_000, at = todayMs).copy(
+            sourceEntryType = "SELL",
+            sourceEntryId = "sell-old"
+        )
+        val summary = CashDrawer.summarize(
+            transactions = listOf(settleTodayTx),
+            window = window,
+            sells = listOf(oldSell)
+        )
+        assertEquals(100_000L, summary.cashInPaisa)
+        assertEquals(100_000L, summary.closingPaisa)
+    }
 }

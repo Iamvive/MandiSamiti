@@ -93,6 +93,12 @@ fun TraderSlipCashSettlementSheet(
     onConfirmReceipt: (amountPaisa: Long) -> Unit,
     isEnglish: Boolean = false
 ) {
+    val isTodaySlip = remember(sell.entryDate) {
+        com.appwork.mandisamiti.domain.cash.CashDrawer.isSameDay(
+            sell.entryDate,
+            kotlinx.datetime.Clock.System.now().toEpochMilliseconds()
+        )
+    }
     SlipCashSettlementSheet(
         slipLabelText = slipLabel(sell.slipNo, sell.id),
         partyName = traderName,
@@ -100,7 +106,7 @@ fun TraderSlipCashSettlementSheet(
         settledPaisa = sell.receivedPaisa,
         gallaCashPaisa = gallaCashPaisa,
         isReceiving = true,
-        isTodaySlip = false,
+        isTodaySlip = isTodaySlip,
         onDismiss = onDismiss,
         onConfirmPayment = onConfirmReceipt,
         isEnglish = isEnglish
@@ -129,7 +135,7 @@ private fun SlipCashSettlementSheet(
     val enteredPaisa = enteredRupees * 100L
     val isValid = enteredPaisa in 1L..remainingPaisa
     val isFullSettle = enteredPaisa >= remainingPaisa
-    val isMohariSettle = !isReceiving && isTodaySlip && isFullSettle
+    val isMohariSettle = isTodaySlip && isFullSettle
 
     val imeBottomDp = with(androidx.compose.ui.platform.LocalDensity.current) {
         WindowInsets.ime.getBottom(this).toDp()
@@ -234,10 +240,14 @@ private fun SlipCashSettlementSheet(
             // Editable Cash Amount Field
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = if (isReceiving) {
+                    text = if (isMohariSettle) {
+                        if (isReceiving) {
+                            if (isEnglish) "Mohari receipt (accounted at day end) (₹):" else "मोहरी आवक (दिन के अंत में हिसाब) (₹):"
+                        } else {
+                            if (isEnglish) "Mohari settlement (accounted at day end) (₹):" else "मोहरी भुगतान (दिन के अंत में हिसाब) (₹):"
+                        }
+                    } else if (isReceiving) {
                         if (isEnglish) "Cash amount received into Galla (₹):" else "आज गल्ले में आने वाला नकद (₹):"
-                    } else if (isMohariSettle) {
-                        if (isEnglish) "Mohari settlement (accounted at day end) (₹):" else "मोहरी भुगतान (दिन के अंत में हिसाब) (₹):"
                     } else {
                         if (isEnglish) "Cash amount to pay from Galla (₹):" else "आज गल्ला से दिया जाने वाला नकद (₹):"
                     },
@@ -270,10 +280,18 @@ private fun SlipCashSettlementSheet(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = if (isEnglish) {
-                            "Today's fully paid slip is accounted in Mohari and will not be deducted from Galla Rokad."
+                        text = if (isReceiving) {
+                            if (isEnglish) {
+                                "Today's fully paid slip is accounted in Mohari and will not be added to Galla Rokad."
+                            } else {
+                                "आज की पूरी चुकता पर्ची मोहरी में गिनी जाएगी, गल्ला रोकड़ में नहीं जुड़ेगी।"
+                            }
                         } else {
-                            "आज की पूरी चुकता पर्ची मोहरी में गिनी जाएगी, गल्ला रोकड़ से नहीं कटेगी।"
+                            if (isEnglish) {
+                                "Today's fully paid slip is accounted in Mohari and will not be deducted from Galla Rokad."
+                            } else {
+                                "आज की पूरी चुकता पर्ची मोहरी में गिनी जाएगी, गल्ला रोकड़ से नहीं कटेगी।"
+                            }
                         },
                         fontSize = 11.sp,
                         color = MandiAmberDark,
@@ -302,10 +320,14 @@ private fun SlipCashSettlementSheet(
                     .height(52.dp)
             ) {
                 Text(
-                    text = if (isReceiving) {
+                    text = if (isMohariSettle) {
+                        if (isReceiving) {
+                            if (isEnglish) "Confirm ₹${MandiMathEngine.formatIndianGrouping(enteredRupees)} Mohari Receipt →" else "₹${MandiMathEngine.formatIndianGrouping(enteredRupees)} मोहरी आवक दर्ज करें →"
+                        } else {
+                            if (isEnglish) "Confirm ₹${MandiMathEngine.formatIndianGrouping(enteredRupees)} Mohari Payment →" else "₹${MandiMathEngine.formatIndianGrouping(enteredRupees)} मोहरी भुगतान दर्ज करें →"
+                        }
+                    } else if (isReceiving) {
                         if (isEnglish) "Receive ₹${MandiMathEngine.formatIndianGrouping(enteredRupees)} Cash into Galla" else "गल्ले में ₹${MandiMathEngine.formatIndianGrouping(enteredRupees)} नकद लें →"
-                    } else if (isMohariSettle) {
-                        if (isEnglish) "Confirm ₹${MandiMathEngine.formatIndianGrouping(enteredRupees)} Mohari Payment →" else "₹${MandiMathEngine.formatIndianGrouping(enteredRupees)} मोहरी भुगतान दर्ज करें →"
                     } else {
                         if (isEnglish) "Pay ₹${MandiMathEngine.formatIndianGrouping(enteredRupees)} Cash from Galla" else "गल्ला से ₹${MandiMathEngine.formatIndianGrouping(enteredRupees)} नकद दें →"
                     },

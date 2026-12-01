@@ -41,8 +41,8 @@ class BahiDayMohariTest {
         isKhaate = isKhaate,
     )
 
-    private fun sell(gross: Long, isKhaate: Boolean) = SellEntry(
-        id = "s-${gross}-${isKhaate}",
+    private fun sell(gross: Long, isKhaate: Boolean, isVoid: Boolean = false) = SellEntry(
+        id = "s-${gross}-${isKhaate}-${isVoid}",
         shopId = "s",
         buyerId = "b",
         commodityId = "c",
@@ -63,6 +63,7 @@ class BahiDayMohariTest {
         balanceDuePaisa = gross,
         createdAt = 1_000L,
         updatedAt = 1_000L,
+        isVoid = isVoid,
         isKhaate = isKhaate
     )
 
@@ -111,5 +112,22 @@ class BahiDayMohariTest {
         // unpaid with advance: (390k - 50k) - 0 = 340k
         // negative net: 0
         assertEquals(280_000L + 340_000L, page.farmerPayablePaisa)
+    }
+
+    @Test
+    fun mohariSellAsalIncludesAllNonVoidSells() {
+        val page = BahiDayPageBuilder.build(
+            dateEpochDay = 1L,
+            openingPaisa = 0L,
+            closingPaisa = 0L,
+            entries = emptyList(),
+            sells = listOf(
+                sell(gross = 300_000L, isKhaate = true),
+                sell(gross = 700_000L, isKhaate = false),
+                sell(gross = 200_000L, isKhaate = false, isVoid = true),
+            )
+        )
+        assertEquals(300_000L, page.khaateSellAsalPaisa)
+        assertEquals(1_000_000L, page.mohariSellAsalPaisa)
     }
 }
