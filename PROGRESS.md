@@ -2113,3 +2113,11 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
     - **4e**: Light and Dark themes verified on `d93c743` (1080×2340, 392dp) with no horizontal scroll.
 - **Updated**: Added `sell-bill-advance-and-bos-kharcha` (`passing`) to `FEATURES.json`.
 - **Next**: Ready for PR review / merge to `main` when Vivek approves.
+
+## Session 2026-12-02 (Claude Code, Sonnet 5.5)
+- **Branch**: `fix/wahi-jama-no-mohari`
+- **Fix**: Wahi (Daily Cash Register) Jama column no longer shows any Mohari entry. Removed the `मोहरी बिक्री (असल)` row and the amber `मोहरी: ₹…` footer line under the Jama total (both added in `e839aa3d`). The empty state `आज कोई जमा नहीं` now depends on Jama entries only. Dropped the now-unused `isCredit` param from `BahiMohariRow`. Naame-side `मोहरी खरीद (असल)` row and the Day Closing sheet `मोहरी बिक्री (असल)` line stay unchanged (Vivek's call). Display only: `totalJamaSidePaisa` never included mohari sell, so no totals change. File: `DailyCashRegisterScreen.kt`.
+- **Fix 2 (same branch)**: buy slip partial payment balance is a Jama in the kisaan's name, not a credit. New `BUY_CREDIT` rows save remark `<kisaan> • खरीद पर्ची #x बाकी जमा` (was `… बाकी जमा (क्रेडिट)`) in `App.kt` (pay + skip paths). Wahi shows `बही जमा` for the chip, mode label and Jama footer (`रोकड़ + बही जमा`); Day Closing line now `बही जमा (+)`. Old saved rows lose the `(क्रेडिट)` tag at display via `stripCreditTag()`. Math unchanged: full-paid same-day buy cash already stays out of Galla and register (Mohari); the balance row still offsets the unpaid part of day-end Mohari. Party ledger label `बही जमा (क्रेडिट)` left as is.
+- **Evidence**: `./gradlew :composeApp:jvmTest -q` exit 0, including new `BookJamaLabelTest` (3 tests).
+- **Unverified**: Redmi `d93c743` check (light + dark: a day with a same-day full-paid sell slip; one full-paid and one partial-paid buy slip) not run. No unit test, the row lives only in the composable.
+- **Next**: install `stagingDebug` on `d93c743`, open Wahi on a day with sell slips, confirm Jama column has no Mohari row and Naame still shows `मोहरी खरीद`.

@@ -267,7 +267,7 @@ internal fun DayClosingSheet(
                                 add((if (isEnglish) "Opening" else "पिछला शेष") to "₹${MandiMathEngine.paisaToRupeesString(state.openingCashPaisa)}")
                                 add((if (isEnglish) "Cash in (+)" else "नकद आवक (+)") to "₹${MandiMathEngine.paisaToRupeesString(state.todayCashInPaisa)}")
                                 if (state.todayCreditInPaisa > 0L) {
-                                    add((if (isEnglish) "Credit Jama (+)" else "क्रेडिट जमा (+)") to "₹${MandiMathEngine.paisaToRupeesString(state.todayCreditInPaisa)}")
+                                    add((if (isEnglish) "Book Jama (+)" else "बही जमा (+)") to "₹${MandiMathEngine.paisaToRupeesString(state.todayCreditInPaisa)}")
                                 }
                                 add((if (isEnglish) "Cash out (−)" else "नकद निकासी (−)") to "₹${MandiMathEngine.paisaToRupeesString(state.todayCashOutPaisa)}")
                                 add((if (isEnglish) "Mohari buy (−)" else "मोहरी खरीद (−)") to "₹${MandiMathEngine.paisaToRupeesString(state.bahiDayPage?.mohariBuyAsalPaisa ?: state.bahiDayPage?.khaateBuyAsalPaisa ?: 0L)}")

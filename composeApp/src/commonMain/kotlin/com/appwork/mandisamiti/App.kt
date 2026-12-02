@@ -860,7 +860,7 @@ fun App(
                                             amountPaisa = unpaidCreditPaisa,
                                             paymentMode = com.appwork.mandisamiti.domain.model.PaymentMode.BOOK_ENTRY,
                                             transactionDate = entry.entryDate, // P: the parchi day
-                                            remarks = "${paymentParty?.name ?: "किसान"} • खरीद पर्ची #${entry.slipNo ?: ""} बाकी जमा (क्रेडिट)",
+                                            remarks = "${paymentParty?.name ?: "किसान"} • खरीद पर्ची #${entry.slipNo ?: ""} बाकी जमा",
                                             createdAt = now,
                                             updatedAt = now,
                                             sourceEntryType = "BUY_CREDIT",
@@ -886,7 +886,7 @@ fun App(
                                         amountPaisa = finalPayable,
                                         paymentMode = com.appwork.mandisamiti.domain.model.PaymentMode.BOOK_ENTRY,
                                         transactionDate = entry.entryDate, // P: the parchi day
-                                        remarks = "${paymentParty?.name ?: "किसान"} • खरीद पर्ची #${entry.slipNo ?: ""} बाकी जमा (क्रेडिट)",
+                                        remarks = "${paymentParty?.name ?: "किसान"} • खरीद पर्ची #${entry.slipNo ?: ""} बाकी जमा",
                                         createdAt = now,
                                         updatedAt = now,
                                         sourceEntryType = "BUY_CREDIT",

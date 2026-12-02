@@ -534,20 +534,6 @@ fun DailyCashRegisterScreen(
                                 )
                             }
 
-                            val mohariSellPaisa = uiState.mohariSellAsalPaisa
-                            if (mohariSellPaisa > 0L) {
-                                item(key = "mohari_sell_asal_row") {
-                                    BahiMohariRow(
-                                        title = if (isEnglish) "Mohari sell (Asal)" else "मोहरी बिक्री (असल)",
-                                        subtitle = if (isEnglish) "Day sale total" else "दिन का कुल बिक्री असल (प्राप्य)",
-                                        amountPaisa = mohariSellPaisa,
-                                        isEnglish = isEnglish,
-                                        isCredit = true,
-                                        onClick = { viewModel.openDayClosingSummary() }
-                                    )
-                                }
-                            }
-
                             items(jamaList, key = { it.transaction.id }) { item ->
                                 BahiTransactionItem(
                                     item = item,
@@ -559,7 +545,7 @@ fun DailyCashRegisterScreen(
                                 )
                             }
 
-                            if (jamaList.isEmpty() && mohariSellPaisa == 0L) {
+                            if (jamaList.isEmpty()) {
                                 item {
                                     Text(
                                         text = if (isEnglish) "No cash in" else "आज कोई जमा नहीं",
@@ -633,11 +619,10 @@ fun DailyCashRegisterScreen(
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        val mohariSellFooterPaisa = uiState.mohariSellAsalPaisa
                         Column {
                             Text(
                                 text = if (uiState.todayCreditInPaisa > 0L) {
-                                    if (isEnglish) "Cash In + Credit" else "रोकड़ + क्रेडिट जमा"
+                                    if (isEnglish) "Cash In + Book Jama" else "रोकड़ + बही जमा"
                                 } else {
                                     if (isEnglish) "Total in (cash)" else "कुल जमा (नकद)"
                                 },
@@ -653,18 +638,10 @@ fun DailyCashRegisterScreen(
                             )
                             if (uiState.todayCreditInPaisa > 0L) {
                                 Text(
-                                    text = if (isEnglish) "Cash: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCashInPaisa)} • Credit: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCreditInPaisa)}"
-                                           else "रोकड़: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCashInPaisa)} • क्रेडिट: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCreditInPaisa)}",
+                                    text = if (isEnglish) "Cash: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCashInPaisa)} • Book Jama: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCreditInPaisa)}"
+                                           else "रोकड़: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCashInPaisa)} • बही जमा: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCreditInPaisa)}",
                                     fontSize = 9.sp,
                                     color = MandiTextMuted
-                                )
-                            }
-                            if (mohariSellFooterPaisa > 0L) {
-                                Text(
-                                    text = if (isEnglish) "Mohari: ₹${MandiMathEngine.paisaToRupeesString(mohariSellFooterPaisa)}"
-                                           else "मोहरी: ₹${MandiMathEngine.paisaToRupeesString(mohariSellFooterPaisa)}",
-                                    fontSize = 9.sp,
-                                    color = MandiAmberDark
                                 )
                             }
                         }
@@ -1356,7 +1333,7 @@ private fun BahiTransactionItem(
 ) {
     val parsedMeta = com.appwork.mandisamiti.domain.model.PaymentMetadata.parse(item.transaction.remarks)
     val remarks = if (item.transaction.paymentMode != PaymentMode.CASH) {
-        parsedMeta.displaySummary(isEnglish)
+        stripCreditTag(parsedMeta.displaySummary(isEnglish))
     } else {
         com.appwork.mandisamiti.domain.util.RemarksFormatter.cleanForDisplay(item.transaction.remarks)
     }
@@ -1402,7 +1379,7 @@ private fun BahiTransactionItem(
     val canDelete = onDelete != null && !isVoid
     val mode = when (item.transaction.paymentMode) {
         PaymentMode.CASH -> if (isEnglish) "Cash" else "नकद"
-        PaymentMode.BOOK_ENTRY -> if (isEnglish) "Credit / Non-Cash" else "क्रेडिट / गैर-नकद"
+        PaymentMode.BOOK_ENTRY -> if (isEnglish) "Book Jama / Non-Cash" else "बही जमा / गैर-नकद"
         else -> item.transaction.paymentMode.name
     }
     val time = MandiTimeFormatter.formatTime12Hour(item.transaction.transactionDate)
@@ -1471,7 +1448,7 @@ private fun BahiTransactionItem(
                     border = BorderStroke(1.dp, MandiBorder)
                 ) {
                     Text(
-                        text = if (isEnglish) "Credit" else "क्रेडिट",
+                        text = if (isEnglish) "Book Jama" else "बही जमा",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MandiTextSecondary,
@@ -1745,7 +1722,6 @@ private fun BahiMohariRow(
     subtitle: String,
     amountPaisa: Long,
     isEnglish: Boolean,
-    isCredit: Boolean = false,
     onClick: (() -> Unit)? = null
 ) {
     Surface(
@@ -1796,11 +1772,11 @@ private fun BahiMohariRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "${if (isCredit) "+" else "−"}${MandiCurrencyFormatter.formatRupees(amountPaisa)}",
+                    text = "−${MandiCurrencyFormatter.formatRupees(amountPaisa)}",
                     fontSize = 16.sp,
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isCredit) MandiGreenReceivable else MandiRedPayable
+                    color = MandiRedPayable
                 )
                 if (onClick != null) {
                     Icon(
@@ -2048,3 +2024,6 @@ internal fun bahiLineLabel(line: com.appwork.mandisamiti.domain.bahi.BahiDayLine
     modeNames.forEach { (raw, hi) -> if (label.endsWith(" · $raw")) label = label.removeSuffix(" · $raw") + " · $hi" }
     return label
 }
+
+/** Rows saved before 2026-12-02 carry "(क्रेडिट)"; a buy slip balance is a Jama in the kisaan's name. */
+internal fun stripCreditTag(remarks: String?): String? = remarks?.replace(" (क्रेडिट)", "")
