@@ -2288,3 +2288,10 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Vivek said yes to the staging deploy with keys in. Step 2 key check (set/missing only, no values read): all ten missing (`OTP_MODE`, `OTP_PEPPER`, `AUTH_EVENT_PEPPER`, `WHATSAPP_SENDER`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANG`). `/opt/mandisamiti-staging/.env.staging` is 3 lines, last modified 2026-10-30.
 - Not done: backup, deploy, probe. Staging untouched.
 - Next: Vivek adds the keys to that file, then rerun Task 6 from Step 2.
+
+## 2026-12-02 evening, Claude Code (Sonnet 5.5): Task 6 staging keys, part 1
+- Meta portfolio 1771999733866905 is Restricted (error 131031 on template sends). Vivek requested the review by hand. Outbound WhatsApp is blocked until it clears.
+- With Vivek's yes, appended 7 keys to `/opt/mandisamiti-staging/.env.staging` (values generated on the VPS with `openssl rand`, never printed): `OTP_MODE=optional`, `WHATSAPP_SENDER=whatsapp`, `OTP_PEPPER`, `AUTH_EVENT_PEPPER` (64 chars each, checked different), `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_TEMPLATE_LANG=en_US`, `WHATSAPP_PHONE_NUMBER_ID=1457838154079880`. Backup `.env.staging.bak-20261202-otpkeys`, file mode 600, 10 lines. No restart, no deploy.
+- Still missing for boot: `WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_TEMPLATE_NAME` (Vivek adds after review clears).
+- Found: repo `backend/docker-compose.staging.yml` does not pass `OTP_STATIC_ENABLED`, so it defaults to true and the new `_check_prod_secrets` refuses to boot with APP_ENV=staging. The live VPS compose sets it to true (old code only warns). Task 6 deploy needs `OTP_STATIC_ENABLED=false` in the staging compose.
+- Decision (Vivek, 2026-12-02): Task 6 deploy sets OTP_MODE=optional on staging only, for Redmi testing in Task 7. Production stays off until device sign-off. Task 6 waits for the Meta review to clear.
