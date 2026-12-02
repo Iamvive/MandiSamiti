@@ -191,10 +191,12 @@ class SellEntryDirectionBTest {
         assertFalse(lot.validate().isValid)
         assertTrue(lot.validate().weightError?.contains("अधिकतम") == true)
 
-        lot.weightPerBagKg = "50.5" // Fractional weight not allowed per sheet rules
+        lot.weightPerBagKg = "50.25" // up to 2 decimals allowed
+        assertTrue(lot.validate().isValid)
+        lot.weightPerBagKg = "50.255" // 3rd decimal rejected
         assertFalse(lot.validate().isValid)
-        assertTrue(lot.validate().weightError?.contains("पूरे किलो") == true)
-        lot.weightPerBagKg = "999"
+        assertTrue(lot.validate().weightError?.contains("2 दशमलव") == true)
+        lot.weightPerBagKg = "999.99"
         assertTrue(lot.validate().isValid)
 
         // Rate > 1,00,000 or fractional rupee
