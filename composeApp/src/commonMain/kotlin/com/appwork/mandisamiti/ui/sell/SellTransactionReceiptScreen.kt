@@ -163,8 +163,8 @@ fun SellTransactionReceiptScreen(
             if (amounts.commissionPaisa > 0) ReceiptAmountRow("कमीशन", "+ ₹${MandiMathEngine.paisaToRupeesString(amounts.commissionPaisa)}")
             if (amounts.tulakPaisa > 0) ReceiptAmountRow("तुलाई", "+ ₹${MandiMathEngine.paisaToRupeesString(amounts.tulakPaisa)}")
             if (amounts.labourPaisa > 0) ReceiptAmountRow("मजदूरी", "+ ₹${MandiMathEngine.paisaToRupeesString(amounts.labourPaisa)}")
-            val kharchaPaisa = amounts.commissionPaisa + amounts.labourPaisa
-            if (kharchaPaisa > 0) ReceiptAmountRow(if (isEnglish) "Total kharcha (arat + labour)" else "कुल खर्चा (आढ़त + मजदूरी)", "₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}")
+            val kharchaPaisa = amounts.kharchaPaisa
+            if (kharchaPaisa > 0) ReceiptAmountRow(if (isEnglish) amounts.kharchaLabelEn else amounts.kharchaLabelHi, "₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}")
             ReceiptDivider()
             ReceiptAmountRow("कुल देय राशि", MandiMathEngine.formatRupees(entry.totalReceivablePaisa), emphasized = true)
             if (entry.receivedPaisa > 0L) {
@@ -293,8 +293,8 @@ fun buildSellBillText(
         if (amounts.mandiShulkPaisa > 0) appendLine("मंडी शुल्क एवं उपकर: +₹${MandiMathEngine.paisaToRupeesString(amounts.mandiShulkPaisa)}")
         if (amounts.tulakPaisa > 0) appendLine("तुलाई: +₹${MandiMathEngine.paisaToRupeesString(amounts.tulakPaisa)}")
         if (amounts.labourPaisa > 0) appendLine("मजदूरी: +₹${MandiMathEngine.paisaToRupeesString(amounts.labourPaisa)}")
-        val kharchaPaisa = amounts.commissionPaisa + amounts.labourPaisa
-        if (kharchaPaisa > 0) appendLine("कुल खर्चा (आढ़त + मजदूरी): ₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}")
+        val kharchaPaisa = amounts.kharchaPaisa
+        if (kharchaPaisa > 0) appendLine("${amounts.kharchaLabelHi}: ₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}")
     }
 
     val receivedLines = if (entry.receivedPaisa > 0L) {

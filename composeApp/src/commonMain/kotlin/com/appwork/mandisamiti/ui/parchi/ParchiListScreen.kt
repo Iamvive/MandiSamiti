@@ -1494,9 +1494,10 @@ private fun VyapariSlipCard(
                 )
             }
 
-            val kharchaPaisa = sellSlipAmounts(sell).let { it.commissionPaisa + it.labourPaisa }
+            val kharchaAmounts = sellSlipAmounts(sell)
+            val kharchaPaisa = kharchaAmounts.kharchaPaisa
             Text(
-                text = (if (isEnglish) "Kharcha (arat + labour): ₹" else "खर्चा (आढ़त + मजदूरी): ₹") +
+                text = (if (isEnglish) "Kharcha (arat + labour${if (kharchaAmounts.mandiShulkPaisa > 0L) " + mandi shulk" else ""}): ₹" else "खर्चा (आढ़त + मजदूरी${if (kharchaAmounts.mandiShulkPaisa > 0L) " + मंडी शुल्क" else ""}): ₹") +
                     MandiMathEngine.formatIndianGrouping(kharchaPaisa / 100),
                 style = MaterialTheme.typography.bodySmall,
                 color = MandiTextSecondary

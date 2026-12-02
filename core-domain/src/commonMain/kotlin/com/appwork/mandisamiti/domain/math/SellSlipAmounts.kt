@@ -11,7 +11,12 @@ data class SellSlipAmounts(
     val mandiShulkPaisa: Long,
     val tulakPaisa: Long,
     val labourPaisa: Long,
-)
+) {
+    /** Total kharcha: arat + labour, plus mandi shulk (only non-zero on Bill of Supply). */
+    val kharchaPaisa: Long get() = commissionPaisa + labourPaisa + mandiShulkPaisa
+    val kharchaLabelHi: String get() = if (mandiShulkPaisa > 0L) "कुल खर्चा (आढ़त + मजदूरी + मंडी शुल्क)" else "कुल खर्चा (आढ़त + मजदूरी)"
+    val kharchaLabelEn: String get() = if (mandiShulkPaisa > 0L) "Total kharcha (arat + labour + mandi shulk)" else "Total kharcha (arat + labour)"
+}
 
 fun sellSlipAmounts(entry: SellEntry): SellSlipAmounts {
     val labour = entry.totalReceivablePaisa - entry.grossPaisa - entry.aratPaisa - entry.mandiShulkPaisa - entry.tulakPaisa
