@@ -1263,7 +1263,7 @@ private fun NewMpinSection(
 
 **Files:** Create `composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/auth/SessionLock.kt`; modify `composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/App.kt`, `core-data/.../data/auth/LocalDataWiper.kt`, `AuthRepository.kt`
 
-- [ ] **Step 0 (Fix 1): a shop switch must not drop the lock.** `wipeAll()` deletes `needs_login` while the login is still running. In `LocalDataWiper.kt` change the signature and the first lines of the transaction (import `com.appwork.mandisamiti.data.sync.SyncEngine`):
+- [x] **Step 0 (Fix 1): a shop switch must not drop the lock.** `wipeAll()` deletes `needs_login` while the login is still running. In `LocalDataWiper.kt` change the signature and the first lines of the transaction (import `com.appwork.mandisamiti.data.sync.SyncEngine`):
 
 ```kotlin
     suspend fun wipeAll(keepNeedsLogin: Boolean = false) {
@@ -1276,7 +1276,7 @@ private fun NewMpinSection(
 
 In `AuthRepository.adopt` call `wiper.wipeAll(keepNeedsLogin = true)`. Logout keeps calling `wipeAll()`. Only a successful login clears the flag (Step 4).
 
-- [ ] **Step 1:**
+- [x] **Step 1:**
 
 ```kotlin
 package com.appwork.mandisamiti.ui.auth
@@ -1298,8 +1298,8 @@ internal fun Screen.holdsDraft(): Boolean = when (this) {
 }
 ```
 
-- [ ] **Step 2:** In `App.kt` change the route class to `data class Register(val isReLogin: Boolean = false, val isLocked: Boolean = false) : Screen`.
-- [ ] **Step 3:** Replace the `var session` and `var currentScreen` lines with (Fix 5 and Fix 6):
+- [x] **Step 2:** In `App.kt` change the route class to `data class Register(val isReLogin: Boolean = false, val isLocked: Boolean = false) : Screen`.
+- [x] **Step 3:** Replace the `var session` and `var currentScreen` lines with (Fix 5 and Fix 6):
 
 ```kotlin
     var session by remember { mutableStateOf(sessionStore.current()) }
@@ -1340,7 +1340,7 @@ Then replace the two lines that compute `screen` with:
 
 Delete the later line `val needsLogin by produceState(false, shopId) { value = syncEngine.needsLogin() }`. The Home screen keeps receiving `needsLogin`, which now shows the old banner only for offline-only shops. Remove the `produceState` import if unused.
 
-- [ ] **Step 4:** In the `is Screen.Register ->` branch, delete the `shopProfile` collection and the old `prefillPhone` line, and use:
+- [x] **Step 4:** In the `is Screen.Register ->` branch, delete the `shopProfile` collection and the old `prefillPhone` line, and use:
 
 ```kotlin
                 // Fix 1: read once. A shop switch wipes the profile mid-login, and a new value would recreate the view model.
@@ -1383,8 +1383,8 @@ Replace `onRegistrationSuccess` and `onBack` with:
                     } else null
 ```
 
-- [ ] **Step 5:** Run `./gradlew jvmTest testDebugUnitTest :composeApp:assembleStagingDebug`. Expected `BUILD SUCCESSFUL`.
-- [ ] **Step 6: Commit** `feat(auth): lock to the MPIN screen when the server refuses the session`.
+- [x] **Step 5:** Run `./gradlew jvmTest testDebugUnitTest :composeApp:assembleStagingDebug`. Expected `BUILD SUCCESSFUL`.
+- [x] **Step 6: Commit** `feat(auth): lock to the MPIN screen when the server refuses the session`.
 
 ---
 

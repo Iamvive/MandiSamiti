@@ -52,7 +52,7 @@ class AuthRepository(
                 if (!wiper.foreignShopsAllHavePhone(shop.id, shop.phoneNumber ?: phone)) throw AuthError.UnsyncedOtherShop
                 rehome = true
             } else {
-                wiper.wipeAll()
+                wiper.wipeAll(keepNeedsLogin = true)
             }
         }
         val now = clock.now().toEpochMilliseconds()

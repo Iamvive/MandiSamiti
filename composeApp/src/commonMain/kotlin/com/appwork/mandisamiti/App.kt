@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -53,6 +52,9 @@ import com.appwork.mandisamiti.platform.WhatsAppShareManager
 import com.appwork.mandisamiti.platform.rememberCameraSlipPicker
 import com.appwork.mandisamiti.ui.auth.RegisterScreen
 import com.appwork.mandisamiti.ui.auth.RegisterViewModel
+import com.appwork.mandisamiti.ui.auth.holdsDraft
+import com.appwork.mandisamiti.ui.auth.savedCodeStep
+import com.appwork.mandisamiti.ui.auth.shouldLock
 import com.appwork.mandisamiti.ui.deal.DealEntryScreen
 import com.appwork.mandisamiti.ui.deal.DealEntryViewModel
 import com.appwork.mandisamiti.ui.home.HomeScreen
@@ -83,7 +85,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 sealed interface Screen {
-    data class Register(val isReLogin: Boolean = false) : Screen
+    data class Register(val isReLogin: Boolean = false, val isLocked: Boolean = false) : Screen
     data object FirstSync : Screen
     data object Home : Screen
     data class DealEntry(val existingDealId: String? = null) : Screen
@@ -225,7 +227,26 @@ fun App(
 
     // The stored session alone decides the start screen, synchronously: no async lookup, no Register flash.
     var session by remember { mutableStateOf(sessionStore.current()) }
-    var currentScreen by remember { mutableStateOf<Screen>(if (session != null) Screen.Home else Screen.Register()) }
+    // Fix 5: survives an activity restart, so a user coming back from WhatsApp is still on the code step.
+    var codeStepDraft by rememberSaveable { mutableStateOf<String?>(null) }
+    var currentScreen by remember {
+        mutableStateOf<Screen>(
+            when {
+                session == null -> Screen.Register()
+                codeStepDraft != null -> Screen.Register(isReLogin = true)
+                else -> Screen.Home
+            }
+        )
+    }
+    var needsLogin by remember { mutableStateOf(syncEngine.needsLoginNow()) }
+    // Fix 6: the entry screen that was open when the server refused the session. It stays until the user leaves it.
+    var draftScreen by remember { mutableStateOf<Screen?>(null) }
+    LaunchedEffect(Unit) {
+        syncEngine.observeNeedsLogin().collect { refused ->
+            if (refused && !needsLogin) draftScreen = currentScreen.takeIf { it.holdsDraft() }
+            needsLogin = refused
+        }
+    }
     LaunchedEffect(currentScreen) {
         com.appwork.mandisamiti.platform.CrashContext.setScreen(currentScreen::class.simpleName ?: "Unknown")
     }
@@ -238,8 +259,13 @@ fun App(
 
     MandiSamitiTheme {
         val activeSession = session
-        // Every shop-scoped screen needs a session; without one the only place to go is Register.
-        val screen = if (activeSession == null) Screen.Register() else currentScreen
+        // Every shop-scoped screen needs a session; a refused one locks to the MPIN screen and keeps local entries.
+        val screen = when {
+            activeSession == null -> Screen.Register()
+            shouldLock(activeSession, needsLogin) && currentScreen != draftScreen ->
+                Screen.Register(isReLogin = true, isLocked = true)
+            else -> currentScreen
+        }
         val visibleAnalyticsScreen = screen.toAnalyticsScreen(if (screen is Screen.Home) homeTab else null)
         var lastRecordedScreen by remember { mutableStateOf<AnalyticsScreen?>(null) }
         LaunchedEffect(visibleAnalyticsScreen) {
@@ -256,30 +282,39 @@ fun App(
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize())
         } else when (screen) {
             is Screen.Register -> {
-                val shopProfile by shopRepo.getShopProfileStream().collectAsState(initial = null)
-                val prefillPhone = if (screen.isReLogin) shopProfile?.phoneNumber else null
-                val registerViewModel = remember(screen.isReLogin, prefillPhone) {
+                // Fix 1: read once. A shop switch wipes the profile mid-login, and a new value would recreate the view model.
+                val prefillPhone = remember(screen.isReLogin) {
+                    if (screen.isReLogin) database.appDatabaseQueries.getShopProfile().executeAsOneOrNull()?.phone_number else null
+                }
+                val registerViewModel = remember(screen.isReLogin, screen.isLocked) {
                     RegisterViewModel(
                         authRepository = authRepo,
                         ttsManager = ttsManager,
                         viewModelScope = coroutineScope,
-                        initialPhoneNumber = prefillPhone
+                        initialPhoneNumber = prefillPhone,
+                        startAtMpin = screen.isLocked,
+                        restoredCodeStep = codeStepDraft,
                     )
+                }
+                LaunchedEffect(registerViewModel) {
+                    registerViewModel.uiState.collect { codeStepDraft = it.savedCodeStep() }
                 }
                 RegisterScreen(
                     viewModel = registerViewModel,
                     onRegistrationSuccess = { newSession ->
                         // Use the session AuthRepository returned (already saved): no read-back that could fail silently.
+                        // Fix 1: switch session and route first, clear the lock last. The lock screen stays up until the
+                        // flag clears, so the old shop's screen can never show in between.
                         session = newSession
+                        currentScreen = Screen.FirstSync
                         syncScheduler.schedulePeriodicSync()
-                        syncScheduler.scheduleOneTimeSync()
                         coroutineScope.launch {
                             syncEngine.setNeedsLogin(false)
+                            syncScheduler.scheduleOneTimeSync()
                             analytics.track(AnalyticsEventName.LOGIN_SUCCESS)
                         }
-                        currentScreen = Screen.FirstSync
                     },
-                    onBack = if (screen.isReLogin || activeSession != null) {
+                    onBack = if (!screen.isLocked && (screen.isReLogin || activeSession != null)) {
                         { currentScreen = Screen.Home }
                     } else null
                 )
@@ -358,7 +393,6 @@ fun App(
                         }
                     )
                 }
-                val needsLogin by produceState(false, shopId) { value = syncEngine.needsLogin() }
                 val stockBuys by buyRepo.getBuyEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
                 val stockSells by sellRepo.getSellEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
                 val stockParties by partyRepo.getPartiesStream(shopId ?: "").collectAsState(initial = emptyList())

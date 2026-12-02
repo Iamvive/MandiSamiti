@@ -1,13 +1,16 @@
 package com.appwork.mandisamiti.data.auth
 
+import com.appwork.mandisamiti.data.sync.SyncEngine
 import com.appwork.mandisamiti.database.AppDatabase
 
 class LocalDataWiper(private val database: AppDatabase) {
     /** Deletes every local row, children first, in one transaction. */
-    suspend fun wipeAll() {
+    suspend fun wipeAll(keepNeedsLogin: Boolean = false) {
         val q = database.appDatabaseQueries
         database.transaction {
+            val needsLogin = q.getSyncMetadataLong(SyncEngine.KEY_NEEDS_LOGIN).executeAsOneOrNull()
             q.wipeSyncMetadata()
+            if (keepNeedsLogin && needsLogin != null) q.setSyncMetadataLong(SyncEngine.KEY_NEEDS_LOGIN, needsLogin)
             q.wipeRevisions()
             q.wipeLendSettlements()
             q.wipeLendEntries()

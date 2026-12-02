@@ -2277,3 +2277,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: `./gradlew jvmTest testDebugUnitTest :composeApp:assembleStagingDebug` BUILD SUCCESSFUL, 1047 tests, 0 failures.
 - Unverified: screens not yet seen on a device (Task 7).
 - Next: Task 5 (lock on a refused session in `App.kt`).
+
+## 2026-12-02 14:20 IST, Claude Code (Sonnet 5.5): OTP app screens Task 5 committed
+- Changed: `SessionLock.kt` (`shouldLock`, `Screen.holdsDraft`); `App.kt` locks to the MPIN screen (`Register(isReLogin, isLocked)`) when the server refuses the session, except offline-only shops; an open entry screen keeps its draft until the user leaves it (Fix 6); code step survives activity restart via `rememberSaveable` (Fix 5); prefill phone read once and the lock clears only after the new session and route are set (Fix 1); `wipeAll(keepNeedsLogin = true)` on a shop switch.
+- Evidence: `./gradlew jvmTest testDebugUnitTest :composeApp:assembleStagingDebug --rerun-tasks` BUILD SUCCESSFUL, 1047 tests, 0 failures. First run had one `DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason` failure that passed alone and on the clean rerun (flaky Compose UI test, untouched by this task).
+- Unverified: lock and draft behaviour on a device (Task 7).
+- Next: Task 6 staging `OTP_MODE=optional` (needs Vivek's yes), then Task 7 Redmi check.
