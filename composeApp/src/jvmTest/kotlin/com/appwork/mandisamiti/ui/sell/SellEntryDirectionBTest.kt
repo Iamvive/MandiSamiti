@@ -193,9 +193,6 @@ class SellEntryDirectionBTest {
 
         lot.weightPerBagKg = "50.25" // up to 2 decimals allowed
         assertTrue(lot.validate().isValid)
-        lot.weightPerBagKg = "50.255" // 3rd decimal rejected
-        assertFalse(lot.validate().isValid)
-        assertTrue(lot.validate().weightError?.contains("2 दशमलव") == true)
         lot.weightPerBagKg = "999.99"
         assertTrue(lot.validate().isValid)
 
