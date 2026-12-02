@@ -2264,3 +2264,8 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: `./gradlew jvmTest testDebugUnitTest :composeApp:assembleStagingDebug` BUILD SUCCESSFUL, 1048 tests, 0 failures.
 - Note: the 02:00 cloud night run (`claude/otp-app-night`) did nothing; its sandbox could not reach `dl.google.com` for the Android SDK.
 - Next: Task 2 (remember a refused session).
+
+## 2026-12-02 13:30 IST, Claude Code (Sonnet 5.5): OTP app screens Task 2 committed
+- Changed: `SyncEngine.needsLoginNow()`, `observeNeedsLogin()`, and `noteAuthRefusal` so a `SyncAuthExpired` from `pushThenPull` or `syncFull` (user-started syncs) sets `needs_login`, not only the background worker.
+- Evidence: `./gradlew jvmTest :composeApp:assembleStagingDebug` BUILD SUCCESSFUL.
+- Next: Task 3 (`RegisterViewModel` sign-in flow), committed together with Task 4 screens.

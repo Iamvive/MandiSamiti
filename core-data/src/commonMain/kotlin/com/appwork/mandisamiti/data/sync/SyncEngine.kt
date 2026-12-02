@@ -5,6 +5,11 @@ import com.appwork.mandisamiti.data.analytics.AnalyticsEventName
 import com.appwork.mandisamiti.data.sync.model.*
 import com.appwork.mandisamiti.domain.model.normalizePhone
 import com.appwork.mandisamiti.data.sync.remote.MandiSyncApiClient
+import com.appwork.mandisamiti.data.sync.remote.SyncAuthExpired
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToOneOrNull
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import com.appwork.mandisamiti.database.AppDatabase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -50,6 +55,16 @@ class SyncEngine(
 
     suspend fun needsLogin(): Boolean = withContext(ioDispatcher) {
         queries.getSyncMetadataLong(KEY_NEEDS_LOGIN).executeAsOneOrNull() == 1L
+    }
+
+    /** Synchronous read, so the first frame after launch can already be the locked screen. */
+    fun needsLoginNow(): Boolean = queries.getSyncMetadataLong(KEY_NEEDS_LOGIN).executeAsOneOrNull() == 1L
+
+    fun observeNeedsLogin(): Flow<Boolean> =
+        queries.getSyncMetadataLong(KEY_NEEDS_LOGIN).asFlow().mapToOneOrNull(ioDispatcher).map { it == 1L }
+
+    private suspend fun noteAuthRefusal(error: Throwable?) {
+        if (error is SyncAuthExpired) setNeedsLogin(true)
     }
 
     suspend fun setNeedsLogin(value: Boolean) = withContext(ioDispatcher) {
@@ -650,6 +665,7 @@ class SyncEngine(
         val startedAt = TimeSource.Monotonic.markNow()
         val result = pushPendingChanges().fold(onSuccess = { pullRemoteChanges(shopId, onProgress) }, onFailure = { Result.failure(it) })
         // The user is waiting on this one: after a failure, don't add a second network timeout for telemetry.
+        noteAuthRefusal(result.exceptionOrNull())
         recordSync(startedAt, result.exceptionOrNull(), upload = result.isSuccess)
         return result
     }
@@ -664,6 +680,7 @@ class SyncEngine(
         } catch (t: Throwable) {
             SyncResult.Failure(t)
         }
+        noteAuthRefusal((result as? SyncResult.Failure)?.error)
         recordSync(startedAt, (result as? SyncResult.Failure)?.error, upload = true)
         result
     }

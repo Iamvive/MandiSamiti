@@ -526,7 +526,7 @@ In the existing tests (`AuthApiTest`, `AuthRepositoryTest`, `RegisterViewModelTe
 
 Today only the background worker sets `needs_login`. A refusal during a sync the user started is lost.
 
-- [ ] **Step 1:** Add to `SyncEngine`, beside `needsLogin()`:
+- [x] **Step 1:** Add to `SyncEngine`, beside `needsLogin()`:
 
 ```kotlin
     /** Synchronous read, so the first frame after launch can already be the locked screen. */
@@ -542,9 +542,9 @@ Today only the background worker sets `needs_login`. A refusal during a sync the
 
 Imports: `app.cash.sqldelight.coroutines.asFlow`, `app.cash.sqldelight.coroutines.mapToOneOrNull`, `kotlinx.coroutines.flow.Flow`, `kotlinx.coroutines.flow.map`, `com.appwork.mandisamiti.data.sync.remote.SyncAuthExpired`.
 
-- [ ] **Step 2:** In `pushThenPull`, add `noteAuthRefusal(result.exceptionOrNull())` on the line before `recordSync(...)`. In `syncFull`, add `noteAuthRefusal((result as? SyncResult.Failure)?.error)` on the line before `recordSync(...)`. Leave the worker's own `setNeedsLogin(true)` in place.
-- [ ] **Step 3:** Run `./gradlew jvmTest :composeApp:assembleStagingDebug`. Expected `BUILD SUCCESSFUL`.
-- [ ] **Step 4: Commit** `feat(auth): remember a refused session from any sync`.
+- [x] **Step 2:** In `pushThenPull`, add `noteAuthRefusal(result.exceptionOrNull())` on the line before `recordSync(...)`. In `syncFull`, add `noteAuthRefusal((result as? SyncResult.Failure)?.error)` on the line before `recordSync(...)`. Leave the worker's own `setNeedsLogin(true)` in place.
+- [x] **Step 3:** Run `./gradlew jvmTest :composeApp:assembleStagingDebug`. Expected `BUILD SUCCESSFUL`.
+- [x] **Step 4: Commit** `feat(auth): remember a refused session from any sync`.
 
 **Do not** add a refresh lock. `KtorMandiSyncApiClient.kt` already has one file-level `refreshLock` for the whole process.
 
