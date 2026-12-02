@@ -21,7 +21,8 @@ fun main() = application {
     val receiptPrinter = ReceiptPrinter()
     // Desktop is a dev harness: the session lives only as long as the window.
     val sessionStore = InMemorySessionStore()
-    val authApi = AuthApi(mandiHttpClient(), apiBaseUrl)
+    val desktopDeviceId = java.util.UUID.randomUUID().toString()
+    val authApi = AuthApi(mandiHttpClient(), apiBaseUrl) { desktopDeviceId }
 
     Window(
         onCloseRequest = ::exitApplication,

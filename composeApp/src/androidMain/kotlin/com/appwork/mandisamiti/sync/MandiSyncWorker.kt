@@ -35,7 +35,7 @@ class MandiSyncWorker(
                 http = http,
                 baseUrl = apiBaseUrl,
                 sessionStore = sessionStore,
-                refresh = AuthApi(http, apiBaseUrl)::refresh
+                refresh = AuthApi(http, apiBaseUrl, com.appwork.mandisamiti.data.auth.AndroidDeviceIdStore(applicationContext)::get)::refresh
             )
             val analytics = com.appwork.mandisamiti.data.analytics.Analytics(
                 database = database,

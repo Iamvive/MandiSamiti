@@ -49,7 +49,7 @@ class AuthRepositoryTest {
         val shops = OfflineFirstShopProfileRepository(db, io)
         val parties = OfflineFirstPartyRepository(db, io)
         val repo = AuthRepository(
-            api = AuthApi(mandiHttpClient(engine), "https://api.test"),
+            api = AuthApi(mandiHttpClient(engine), "https://api.test", { "test-device-01" }),
             sessionStore = store,
             shopProfileRepository = shops,
             wiper = LocalDataWiper(db),
@@ -211,7 +211,7 @@ class AuthRepositoryTest {
         val engine = MockEngine { respond("", HttpStatusCode.Unauthorized, headersOf(HttpHeaders.ContentType, "application/json")) }
         val store = InMemorySessionStore()
         val repo = AuthRepository(
-            AuthApi(mandiHttpClient(engine), "https://api.test"), store,
+            AuthApi(mandiHttpClient(engine), "https://api.test", { "test-device-01" }), store,
             OfflineFirstShopProfileRepository(db, io), LocalDataWiper(db), ioDispatcher = io,
         )
 

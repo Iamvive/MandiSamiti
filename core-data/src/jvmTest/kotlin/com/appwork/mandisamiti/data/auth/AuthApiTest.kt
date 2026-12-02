@@ -36,7 +36,7 @@ class AuthApiTest {
         handler: MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
     ): AuthApi {
         val engine = MockEngine { req -> captured += req; handler(req) }
-        return AuthApi(mandiHttpClient(engine), base)
+        return AuthApi(mandiHttpClient(engine), base, { "test-device-01" })
     }
 
     private fun HttpRequestData.bodyJson(): JsonObject =
@@ -62,7 +62,7 @@ class AuthApiTest {
         val req = reqs.single()
         assertEquals("$base/api/v1/auth/signup", req.url.toString())
         assertEquals(HttpMethod.Post, req.method)
-        assertEquals(setOf("phone", "shop_name", "owner_name", "mandi_name", "mpin"), req.bodyJson().keys)
+        assertEquals(setOf("phone", "shop_name", "owner_name", "mandi_name", "mpin", "device_id"), req.bodyJson().keys)
     }
 
     @Test
@@ -94,7 +94,7 @@ class AuthApiTest {
         }.login("lp", "0000")
         assertEquals(AuthError.MpinInvalid(3), r.error())
         assertEquals("$base/api/v1/auth/login", reqs.single().url.toString())
-        assertEquals(setOf("phone", "mpin"), reqs.single().bodyJson().keys)
+        assertEquals(setOf("phone", "mpin", "device_id"), reqs.single().bodyJson().keys)
         val u = api { json(HttpStatusCode.Unauthorized, "not json") }.login("lp", "0")
         assertEquals(AuthError.Network("HTTP 401"), u.error())
     }
@@ -108,8 +108,8 @@ class AuthApiTest {
     @Test
     fun cancellationFromEngine_propagates() = runTest {
         val client = mandiHttpClient(MockEngine { throw CancellationException("cancelled") })
-        assertFailsWith<CancellationException> { AuthApi(client, base).login("lp", "1") }
-        assertFailsWith<CancellationException> { AuthApi(client, base).refresh("r") }
+        assertFailsWith<CancellationException> { AuthApi(client, base, { "test-device-01" }).login("lp", "1") }
+        assertFailsWith<CancellationException> { AuthApi(client, base, { "test-device-01" }).refresh("r") }
     }
 
     @Test
@@ -124,7 +124,7 @@ class AuthApiTest {
         val ok = api(reqs) { json(HttpStatusCode.OK, """{"access_token":"a2","refresh_token":"r2"}""") }.refresh("r")
         assertEquals("a2" to "r2", ok.getOrThrow())
         assertEquals("$base/api/v1/auth/refresh", reqs.single().url.toString())
-        assertEquals(setOf("refresh_token"), reqs.single().bodyJson().keys)
+        assertEquals(setOf("refresh_token", "device_id"), reqs.single().bodyJson().keys)
         assertEquals(AuthError.SessionExpired, api { json(HttpStatusCode.Unauthorized, "{}") }.refresh("r").error())
     }
 
@@ -134,13 +134,13 @@ class AuthApiTest {
         val r = api(reqs) { respond(ByteReadChannel(""), HttpStatusCode.NoContent) }.logout("r")
         assertTrue(r.isSuccess)
         assertEquals("$base/api/v1/auth/logout", reqs.single().url.toString())
-        assertEquals(setOf("refresh_token"), reqs.single().bodyJson().keys)
+        assertEquals(setOf("refresh_token", "device_id"), reqs.single().bodyJson().keys)
     }
 
     @Test
     fun ioException_isNetwork() = runTest {
         val client = mandiHttpClient(MockEngine { throw IOException("offline") })
-        val r = AuthApi(client, base).login("lp", "1")
+        val r = AuthApi(client, base, { "test-device-01" }).login("lp", "1")
         assertIs<AuthError.Network>(r.error())
         assertEquals("offline", (r.error() as AuthError.Network).causeMessage)
     }

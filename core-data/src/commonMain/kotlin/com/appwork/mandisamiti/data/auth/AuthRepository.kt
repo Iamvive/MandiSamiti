@@ -19,11 +19,19 @@ class AuthRepository(
 ) {
     suspend fun checkPhone(phone: String): Result<Boolean> = api.checkPhone(phone)
 
-    suspend fun signup(phone: String, shopName: String, ownerName: String, mandiName: String, mpin: String): Result<Session> =
-        api.signup(phone, shopName, ownerName, mandiName, mpin).mapCatchingSuspend { adopt(it, phone) }
+    suspend fun requestOtp(phone: String, purpose: OtpPurpose): Result<OtpSent> = api.requestOtp(phone, purpose)
 
-    suspend fun login(phone: String, mpin: String): Result<Session> =
-        api.login(phone, mpin).mapCatchingSuspend { adopt(it, phone) }
+    suspend fun verifyOtp(phone: String, purpose: OtpPurpose, code: String): Result<OtpPass> =
+        api.verifyOtp(phone, purpose, code)
+
+    suspend fun signup(phone: String, shopName: String, ownerName: String, mandiName: String, mpin: String, pass: String? = null): Result<Session> =
+        api.signup(phone, shopName, ownerName, mandiName, mpin, pass).mapCatchingSuspend { adopt(it, phone) }
+
+    suspend fun login(phone: String, mpin: String, pass: String? = null): Result<Session> =
+        api.login(phone, mpin, pass).mapCatchingSuspend { adopt(it, phone) }
+
+    suspend fun resetMpin(phone: String, resetPass: String, newMpin: String): Result<Session> =
+        api.resetMpin(phone, resetPass, newMpin).mapCatchingSuspend { adopt(it, phone) }
 
     /**
      * Makes the server's shop the local one: wipes foreign/demo data, saves the profile, then the session.

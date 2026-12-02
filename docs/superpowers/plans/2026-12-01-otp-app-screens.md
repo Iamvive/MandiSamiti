@@ -244,7 +244,7 @@ In `SettingsShopProfileEditTest` remove `syncStatus = 0` from the edited copy an
 - `enum class OtpPurpose { SIGNUP, NEW_DEVICE, FORGOT_MPIN, LEGACY_RESET }`, `data class OtpSent(resendAfterS: Int, expiresInS: Int)`, `data class OtpPass(token: String, purpose: OtpPurpose)`
 - `AuthRepository.requestOtp(phone, purpose): Result<OtpSent>`, `verifyOtp(phone, purpose, code): Result<OtpPass>`, `signup(phone, shopName, ownerName, mandiName, mpin, pass: String? = null)`, `login(phone, mpin, pass: String? = null)`, `resetMpin(phone, resetPass, newMpin): Result<Session>`
 
-- [ ] **Step 1: Device id store.** It uses its own preferences file, so logout (which clears the session file and the database) keeps the id. The manifest already sets `allowBackup="false"`.
+- [x] **Step 1: Device id store.** It uses its own preferences file, so logout (which clears the session file and the database) keeps the id. The manifest already sets `allowBackup="false"`.
 
 ```kotlin
 package com.appwork.mandisamiti.data.auth
@@ -270,7 +270,7 @@ class AndroidDeviceIdStore(context: Context) {
 }
 ```
 
-- [ ] **Step 1b (Fix 8): the id never moves to another phone.** On Android 12+ some phones copy app data during device-to-device transfer even with `allowBackup="false"`. Create `data_extraction_rules.xml`:
+- [x] **Step 1b (Fix 8): the id never moves to another phone.** On Android 12+ some phones copy app data during device-to-device transfer even with `allowBackup="false"`. Create `data_extraction_rules.xml`:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
@@ -286,7 +286,7 @@ class AndroidDeviceIdStore(context: Context) {
 
 In the manifest, on `<application>`, beside `android:allowBackup="false"`, add `android:dataExtractionRules="@xml/data_extraction_rules"`. The file name must match the preferences name in Step 1.
 
-- [ ] **Step 2: DTOs.** In `AuthDtos.kt` add the public types:
+- [x] **Step 2: DTOs.** In `AuthDtos.kt` add the public types:
 
 ```kotlin
 enum class OtpPurpose(internal val wire: String) {
@@ -369,7 +369,7 @@ Replace `SignupRequest`, `LoginRequest`, `RefreshRequest` and add the new bodies
 )
 ```
 
-- [ ] **Step 3: API.** Replace the body of `class AuthApi` up to `private suspend inline fun call` with:
+- [x] **Step 3: API.** Replace the body of `class AuthApi` up to `private suspend inline fun call` with:
 
 ```kotlin
 class AuthApi(private val http: HttpClient, private val baseUrl: String, private val deviceId: () -> String) {
@@ -471,7 +471,7 @@ Replace the `call` signature and its failure line, and add `codedError` above `f
 
 `REFRESH_REUSE`, `DEVICE_MISMATCH` and `INVALID_REFRESH` are left unmapped on purpose, so `refresh` turns all three into `SessionExpired`. `checkPhone` stays until Task 3.
 
-- [ ] **Step 4: Repository.** In `AuthRepository.kt` replace `signup` and `login` and add:
+- [x] **Step 4: Repository.** In `AuthRepository.kt` replace `signup` and `login` and add:
 
 ```kotlin
     suspend fun requestOtp(phone: String, purpose: OtpPurpose): Result<OtpSent> = api.requestOtp(phone, purpose)
@@ -489,7 +489,7 @@ Replace the `call` signature and its failure line, and add `codedError` above `f
         api.resetMpin(phone, resetPass, newMpin).mapCatchingSuspend { adopt(it, phone) }
 ```
 
-- [ ] **Step 5: Call sites.**
+- [x] **Step 5: Call sites.**
 
 `MainActivity.kt`:
 
@@ -513,8 +513,8 @@ val authApi = AuthApi(mandiHttpClient(), apiBaseUrl) { desktopDeviceId }
 
 In the existing tests (`AuthApiTest`, `AuthRepositoryTest`, `RegisterViewModelTest`, `AccountExistsScreenTest`, `LogoutUseCaseTest`) add `{ "test-device-01" }` as the third argument of every `AuthApi(` call.
 
-- [ ] **Step 6: Run** `./gradlew jvmTest testDebugUnitTest :composeApp:assembleStagingDebug`. Expected `BUILD SUCCESSFUL`. If an old test asserts an exact request body or error that the contract changed, update that assertion to the contract and list it in the commit message. If a failure is not explained by this task, **STOP**.
-- [ ] **Step 7: Commit** `feat(auth): send a device id and add the OTP calls`.
+- [x] **Step 6: Run** `./gradlew jvmTest testDebugUnitTest :composeApp:assembleStagingDebug`. Expected `BUILD SUCCESSFUL`. If an old test asserts an exact request body or error that the contract changed, update that assertion to the contract and list it in the commit message. If a failure is not explained by this task, **STOP**.
+- [x] **Step 7: Commit** `feat(auth): send a device id and add the OTP calls`.
 
 ---
 

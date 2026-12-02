@@ -60,7 +60,7 @@ class RegisterViewModelTest {
             api = AuthApi(mandiHttpClient(MockEngine {
                 calls += it.url.encodedPath to ((it.body as? TextContent)?.text ?: "")
                 handler(it)
-            }), "https://api.test"),
+            }), "https://api.test", { "test-device-01" }),
             sessionStore = InMemorySessionStore(),
             shopProfileRepository = OfflineFirstShopProfileRepository(db, io),
             wiper = LocalDataWiper(db),
@@ -374,7 +374,7 @@ class RegisterViewModelTest {
         val io = StandardTestDispatcher(testScheduler)
         val db = createTestDatabase()
         val repo = AuthRepository(
-            api = AuthApi(mandiHttpClient(MockEngine { respond("{}", HttpStatusCode.OK) }), "https://api.test"),
+            api = AuthApi(mandiHttpClient(MockEngine { respond("{}", HttpStatusCode.OK) }), "https://api.test", { "test-device-01" }),
             sessionStore = InMemorySessionStore(),
             shopProfileRepository = OfflineFirstShopProfileRepository(db, io),
             wiper = LocalDataWiper(db),

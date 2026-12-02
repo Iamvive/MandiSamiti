@@ -93,7 +93,7 @@ class AccountExistsScreenTest {
                 }
                 val status = if (path.endsWith("signup")) HttpStatusCode.Conflict else HttpStatusCode.OK
                 respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
-            }), "https://api.test"),
+            }), "https://api.test", { "test-device-01" }),
             sessionStore = InMemorySessionStore(),
             shopProfileRepository = OfflineFirstShopProfileRepository(db, io),
             wiper = LocalDataWiper(db),

@@ -36,7 +36,8 @@ class MainActivity : ComponentActivity() {
                 sessionStore.save(com.appwork.mandisamiti.data.auth.Session(existingShop.id, com.appwork.mandisamiti.data.auth.LOCAL_OFFLINE_TOKEN, com.appwork.mandisamiti.data.auth.LOCAL_OFFLINE_TOKEN))
             }
         }
-        val authApi = AuthApi(mandiHttpClient(), apiBaseUrl)
+        val deviceIds = com.appwork.mandisamiti.data.auth.AndroidDeviceIdStore(applicationContext)
+        val authApi = AuthApi(mandiHttpClient(), apiBaseUrl, deviceIds::get)
         val syncScheduler = com.appwork.mandisamiti.sync.AndroidSyncScheduler(applicationContext)
         if (sessionStore.current() != null) syncScheduler.schedulePeriodicSync()
 

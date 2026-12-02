@@ -2257,3 +2257,10 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Pushed: `ag/otp-app` with the plan, Tasks 0 and 0A, and this entry. Added feature `auth-keep-unsynced-entries-on-sign-in`.
 - Task 1: steps 1 to 5 are written but uncommitted in `/Users/appworx/Desktop/ms-otp-app-wt` (14 files). The step 6 test and build run was stopped before it finished, so Task 1 is unverified.
 - Next: run Task 1 step 6, commit (step 7), then Tasks 2 to 9.
+
+## 2026-12-02 13:20 IST, Claude Code (Sonnet 5.5): OTP app screens Task 1 verified and committed
+- Changed: device id store (`AndroidDeviceIdStore`, own prefs file, kept on logout), `data_extraction_rules.xml` so Android 12+ device transfer does not copy it, `AuthApi(deviceId)` sends `device_id` on signup/login/refresh/logout, new `requestOtp`/`verifyOtp`/`resetMpin` calls and DTOs, call sites in `MainActivity`, `MandiSyncWorker`, desktop `main.kt`.
+- Test changes to match `docs/auth-otp-contract.md`: `AuthApiTest` exact body key sets for signup, login, refresh and logout now include `device_id`.
+- Evidence: `./gradlew jvmTest testDebugUnitTest :composeApp:assembleStagingDebug` BUILD SUCCESSFUL, 1048 tests, 0 failures.
+- Note: the 02:00 cloud night run (`claude/otp-app-night`) did nothing; its sandbox could not reach `dl.google.com` for the Android SDK.
+- Next: Task 2 (remember a refused session).

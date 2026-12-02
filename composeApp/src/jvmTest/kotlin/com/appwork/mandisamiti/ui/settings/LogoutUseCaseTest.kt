@@ -69,7 +69,7 @@ class LogoutUseCaseTest {
         )
         val logout = LogoutUseCase(
             syncEngine = SyncEngine(db, ioDispatcher = io),
-            authApi = AuthApi(mandiHttpClient(engine), "https://api.test"),
+            authApi = AuthApi(mandiHttpClient(engine), "https://api.test", { "test-device-01" }),
             sessionStore = store,
             wiper = LocalDataWiper(db),
         )
@@ -133,7 +133,7 @@ class LogoutUseCaseTest {
         }
         val logout = LogoutUseCase(
             syncEngine = SyncEngine(f.db, ioDispatcher = StandardTestDispatcher(testScheduler)),
-            authApi = AuthApi(mandiHttpClient(MockEngine { respond("", HttpStatusCode.NoContent) }), "https://api.test"),
+            authApi = AuthApi(mandiHttpClient(MockEngine { respond("", HttpStatusCode.NoContent) }), "https://api.test", { "test-device-01" }),
             sessionStore = recordingStore,
             wiper = LocalDataWiper(f.db),
         )
@@ -199,7 +199,7 @@ class LogoutUseCaseTest {
         var partiesAtCancel = -1
         val logout = LogoutUseCase(
             syncEngine = SyncEngine(f.db, ioDispatcher = StandardTestDispatcher(testScheduler)),
-            authApi = AuthApi(mandiHttpClient(MockEngine { respond("", HttpStatusCode.NoContent) }), "https://api.test"),
+            authApi = AuthApi(mandiHttpClient(MockEngine { respond("", HttpStatusCode.NoContent) }), "https://api.test", { "test-device-01" }),
             sessionStore = f.store,
             wiper = LocalDataWiper(f.db),
             onBeforeWipe = { partiesAtCancel = f.db.partyCount() },
@@ -218,7 +218,7 @@ class LogoutUseCaseTest {
         var cancelled = false
         val logout = LogoutUseCase(
             syncEngine = SyncEngine(f.db, ioDispatcher = StandardTestDispatcher(testScheduler)),
-            authApi = AuthApi(mandiHttpClient(MockEngine { respond("", HttpStatusCode.NoContent) }), "https://api.test"),
+            authApi = AuthApi(mandiHttpClient(MockEngine { respond("", HttpStatusCode.NoContent) }), "https://api.test", { "test-device-01" }),
             sessionStore = f.store,
             wiper = LocalDataWiper(f.db),
             onBeforeWipe = { cancelled = true },
