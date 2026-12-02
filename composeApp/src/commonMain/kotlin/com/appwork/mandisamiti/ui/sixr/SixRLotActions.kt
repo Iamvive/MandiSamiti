@@ -27,6 +27,7 @@ fun SixRLotActions(lots: List<LotSixR>, isEnglish: Boolean, onClick: (String) ->
                 when (lot.record?.status) {
                     SixRStatus.ISSUED -> {
                         Text("6R: ${lot.record.serialNumber.orEmpty()}", color = MandiGreenText)
+                        DuplicateSixRWarning(lot.record, isEnglish)
                         if (lot.differs) Text(
                             if (isEnglish) "Differs from issued 6R" else "जारी 6R से अलग",
                             color = MandiRedText,
@@ -44,4 +45,17 @@ fun SixRLotActions(lots: List<LotSixR>, isEnglish: Boolean, onClick: (String) ->
             }
         }
     }
+}
+
+/** Shown wherever an issued 6R is shown, when the same lot has more than one voucher on the portal. */
+@Composable
+fun DuplicateSixRWarning(record: SixRRecord, isEnglish: Boolean) {
+    if (record.otherSerials.isEmpty()) return
+    val count = record.otherSerials.size + 1
+    val others = record.otherSerials.joinToString(", ")
+    Text(
+        if (isEnglish) "$count 6Rs issued for this lot. Also issued: $others. Check the portal and cancel the extra one."
+        else "इस लॉट के $count 6R जारी हैं। दूसरा नंबर: $others। पोर्टल पर जांचकर अतिरिक्त 6R रद्द करें।",
+        color = MandiRedText,
+    )
 }

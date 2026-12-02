@@ -66,6 +66,14 @@ class MandiMathEngineTest {
     }
 
     @Test
+    fun bagWeightKgParsesToGramsWithTwoDecimals() {
+        assertEquals(50_250L, MandiMathEngine.parseKgToGrams("50.25"))
+        assertEquals("50.25", MandiMathEngine.paisaToInputString(50_250L / 10))
+        assertEquals("50.50", MandiMathEngine.paisaToInputString(50_500L / 10))
+        assertEquals("50", MandiMathEngine.paisaToInputString(50_000L / 10))
+    }
+
+    @Test
     fun paisaToInputStringRoundTrips() {
         assertEquals("2275.50", MandiMathEngine.paisaToInputString(227_550L))
         assertEquals("2275", MandiMathEngine.paisaToInputString(227_500L))
@@ -117,5 +125,16 @@ class MandiMathEngineTest {
         )
         assertEquals(100_000L, calc.grossAmountPaisa)
         assertEquals(-50_000L, calc.netFarmerPayablePaisa) // farmer owes ₹500
+    }
+
+    @Test
+    fun formatQuintalsAlwaysShowsTwoDecimalsWithHalfUpRounding() {
+        assertEquals("0.00", MandiMathEngine.formatQuintals(0L))
+        assertEquals("5.00", MandiMathEngine.formatQuintals(500_000L))
+        assertEquals("18.40", MandiMathEngine.formatQuintals(1_840_000L))
+        assertEquals("5.21", MandiMathEngine.formatQuintals(521_000L))
+        assertEquals("5.13", MandiMathEngine.formatQuintals(512_500L))
+        assertEquals("5.12", MandiMathEngine.formatQuintals(512_499L))
+        assertEquals("-2.50", MandiMathEngine.formatQuintals(-250_000L))
     }
 }

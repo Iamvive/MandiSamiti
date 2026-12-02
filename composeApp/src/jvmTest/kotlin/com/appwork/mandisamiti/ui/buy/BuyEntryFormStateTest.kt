@@ -1,5 +1,6 @@
 package com.appwork.mandisamiti.ui.buy
 
+import com.appwork.mandisamiti.ui.slip.ReceiptLotParser
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -17,6 +18,14 @@ class BuyEntryFormStateTest {
         // Commission absorbs rounding: 1,262,500 - 5,000 - 1,232,000 = 25,500 paisa
         assertEquals(1_232_000, f.preview().netPayablePaisa)
         assertEquals(1_132_000, f.aggregatePreview().payoutPaisa)
+    }
+
+    @Test
+    fun bagWeightWithTwoDecimalsGivesExactGrams() {
+        val f = BuyEntryFormState().apply {
+            bags = "10"; weightPerBagKg = "50.25"; ratePerQuintal = "2500"
+        }
+        assertEquals(502_500L, f.aggregatePreview().totalWeightGrams)
     }
 
     @Test
@@ -144,6 +153,78 @@ class BuyEntryFormStateTest {
     }
 
     @Test
+    fun tamperedMultiLotSaveIsANoOpUntilLotsAreEdited() {
+        val form = BuyEntryFormState().apply {
+            farmerName = "राधे श्याम"
+            phone = "9876543210"
+            village = "खेड़ा"
+            commissionPercent = "0"
+            labourPerBag = "0"
+            lots[0].bags = "10"
+            lots[0].weightPerBagKg = "50"
+            lots[0].ratePerQuintal = "2500"
+            addLot("गेहूं")
+            lots[1].bags = "8"
+            lots[1].weightPerBagKg = "40"
+            lots[1].ratePerQuintal = "2000"
+        }
+        val entry = form.toBuyEntry(shopId = "shop-123")
+        val tampered = entry.copy(remarks = "गाँव: खेड़ा | DATA: [{}]")
+        val restored = BuyEntryFormState().apply { populateFrom(tampered) }
+        assertEquals(1, restored.lots.size)
+        assertFalse(restored.hasUnsavedChanges(tampered))
+        val saved = restored.toBuyEntry(shopId = "shop-123", existingId = entry.id, existingEntry = tampered)
+        assertEquals(tampered.grossPaisa, saved.grossPaisa)
+        assertEquals(tampered.netPayablePaisa, saved.netPayablePaisa)
+        assertEquals(tampered.bagsCount, saved.bagsCount)
+        assertEquals(tampered.totalWeightGrams, saved.totalWeightGrams)
+        assertEquals(tampered.remarks, saved.remarks)
+
+        restored.lots[0].bags = "1"
+        assertTrue(restored.hasUnsavedChanges(tampered))
+    }
+
+    @Test
+    fun labSlipRoundTripsWithoutDroppingLabMode() {
+        val form = BuyEntryFormState().apply {
+            farmerName = "राम लाल"
+            phone = "9876543210"
+            village = "राया"
+            commissionPercent = "0"
+            labourPerBag = "0"
+            lots[0].bags = "20"
+            lots[0].weightPerBagKg = "50"
+            lots[0].labMode = true
+            lots[0].labValueQuintals = "40.6"
+            lots[0].baseValueQuintals = "42"
+            lots[0].ratePerQuintal = "10000"
+        }
+        val entry = form.toBuyEntry(shopId = "shop-1")
+        val restored = BuyEntryFormState().apply { populateFrom(entry) }
+        assertTrue(restored.lots.single().labMode)
+        assertEquals("40.6", restored.lots.single().labValueQuintals)
+        assertEquals("42", restored.lots.single().baseValueQuintals)
+        assertEquals("10000", restored.lots.single().ratePerQuintal)
+        assertFalse(restored.hasUnsavedChanges(entry))
+        val saved = restored.toBuyEntry(shopId = "shop-1", existingId = entry.id, existingEntry = entry)
+        assertEquals(
+            entry.copy(updatedAt = 0L, revision = 0L),
+            saved.copy(updatedAt = 0L, revision = 0L),
+        )
+        val lots = ReceiptLotParser.readBuy(saved.remarks, saved.grossPaisa, saved.totalWeightGrams).lots
+        assertTrue(lots.single().labValueBps > 0L && lots.single().baseValueBps > 0L)
+        assertEquals(20L, saved.bagsCount)
+        assertEquals(966_700L, lots.single().ratePaisaPerQuintal)
+    }
+
+    @Test
+    fun addLotStopsAtTheParserCap() {
+        val form = BuyEntryFormState()
+        repeat(80) { form.addLot() }
+        assertEquals(ReceiptLotParser.MAX_LOTS, form.lots.size)
+    }
+
+    @Test
     fun extractVillageHandlesVariousRemarksFormats() {
         assertEquals("विशनपुर", extractVillage("गाँव: विशनपुर | DATA: []"))
         assertEquals("विशनपुर", extractVillage("गाँव: विशनपुर"))
@@ -182,5 +263,18 @@ class BuyEntryFormStateTest {
         }
         // > 20 kg: bills +1 bori for labour (11 bags * 5 = 55 Rs = 5500 paisa)
         assertEquals(5_500L, form21.aggregatePreview().labourPaisa)
+    }
+
+    @Test
+    fun editingAnEntryWithoutLotDataKeepsTheEntryIdAsLotId() {
+        val saved = BuyEntryFormState().apply {
+            farmerName = "रमेश किसान"
+            bags = "10"; weightPerBagKg = "50"; ratePerQuintal = "2500"
+        }.toBuyEntry(shopId = "shop-123").copy(remarks = null)
+
+        val edit = BuyEntryFormState().apply { populateFrom(saved) }
+
+        // SixRLots uses the entry id for such a lot; a new id would orphan its 6R.
+        assertEquals(saved.id, edit.lots.single().id)
     }
 }

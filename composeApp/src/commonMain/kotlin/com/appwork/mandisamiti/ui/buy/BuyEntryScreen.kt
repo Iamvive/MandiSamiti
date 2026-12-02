@@ -35,6 +35,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -72,6 +74,8 @@ import com.appwork.mandisamiti.ui.components.checkTypedParty
 import com.appwork.mandisamiti.ui.theme.MandiAmberDark
 import com.appwork.mandisamiti.ui.theme.MandiBackground
 import com.appwork.mandisamiti.ui.theme.MandiBorder
+import com.appwork.mandisamiti.ui.theme.MandiBtnSuccessBg
+import com.appwork.mandisamiti.ui.theme.MandiBtnSuccessFg
 import com.appwork.mandisamiti.ui.theme.MandiPrimaryAction
 import com.appwork.mandisamiti.ui.theme.MandiPrimaryActionText
 import com.appwork.mandisamiti.ui.theme.MandiSurface
@@ -111,6 +115,7 @@ fun BuyEntryScreen(
     parties: List<Party> = emptyList(),
     isEnglish: Boolean = false,
     initialPartyId: String? = null,
+    emandi6r9rEnabled: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var existingEntry by remember { mutableStateOf<BuyEntry?>(null) }
@@ -241,6 +246,7 @@ fun BuyEntryScreen(
         isDirty = isDirty,
         onDiscardRequest = { showDiscardDialog = true },
         onBack = onBack,
+        emandi6r9rEnabled = emandi6r9rEnabled,
         modifier = modifier
     )
 
@@ -371,6 +377,7 @@ fun BuyEntryScreenContent(
     isDirty: Boolean,
     onDiscardRequest: () -> Unit,
     onBack: () -> Unit,
+    emandi6r9rEnabled: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -610,49 +617,7 @@ fun BuyEntryScreenContent(
                         placeholder = if (isEnglish) "Enter crop name" else "फसल का नाम लिखें",
                     )
 
-                    // Lab slip: weight = (lab / base) * base, no bags
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
-                            checked = lot.labMode,
-                            onCheckedChange = { actions.onLotChange(lot.id, BuyLotField.LabMode, if (it) "1" else "") }
-                        )
-                        Text(
-                            text = if (isEnglish) "Lab slip (lab value / base value)" else "लैब पर्ची (लैब वैल्यू / बेस वैल्यू)",
-                            fontSize = 14.sp,
-                            color = MandiTextPrimary
-                        )
-                    }
-
-                    if (lot.labMode) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            MandiFlatTextField(
-                                value = lot.labValueQuintals,
-                                onValueChange = { actions.onLotChange(lot.id, BuyLotField.LabValue, it) },
-                                label = if (isEnglish) "Lab value (qtl)" else "लैब वैल्यू (क्विंटल)",
-                                isError = lot.labError != null,
-                                errorMessage = lot.labError,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                                isTall = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                            MandiFlatTextField(
-                                value = lot.baseValueQuintals,
-                                onValueChange = { actions.onLotChange(lot.id, BuyLotField.BaseValue, it) },
-                                label = if (isEnglish) "Base value (qtl)" else "बेस वैल्यू (क्विंटल)",
-                                isError = lot.baseError != null,
-                                errorMessage = lot.baseError,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                                isTall = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    } else {
+                    // Bags, Kg/bag, and Extra kg stay visible in both normal and Lab Parchi modes (used for weight & majoori)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -673,7 +638,7 @@ fun BuyEntryScreenContent(
                             label = if (isEnglish) "Kg/bag" else "वजन/बोरी (किग्रा)",
                             isError = lot.weightError != null,
                             errorMessage = lot.weightError,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                             isTall = true,
                             modifier = Modifier.weight(1f)
                         )
@@ -690,19 +655,83 @@ fun BuyEntryScreenContent(
                         )
                     }
 
+                    // Lab parchi: effective rate = round((lab / base) * baseRate); rate is clubbed with lab & base
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = lot.labMode,
+                            onCheckedChange = { actions.onLotChange(lot.id, BuyLotField.LabMode, if (it) "1" else "") }
+                        )
+                        Text(
+                            text = if (isEnglish) "Lab parchi (lab / base × base rate)" else "लैब पर्ची (लैब / बेस × बेस भाव)",
+                            fontSize = 14.sp,
+                            color = MandiTextPrimary
+                        )
                     }
 
-                    // B final Line 2: Rate on next line
-                    MandiFlatTextField(
-                        value = lot.ratePerQuintal,
-                        onValueChange = { actions.onLotChange(lot.id, BuyLotField.Rate, it) },
-                        label = if (isEnglish) "Rate (₹/qtl)" else "भाव (रु/क्विंटल)",
-                        isError = lot.rateError != null,
-                        errorMessage = lot.rateError,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                        isTall = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    if (lot.labMode) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            MandiFlatTextField(
+                                value = lot.labValueQuintals,
+                                onValueChange = { actions.onLotChange(lot.id, BuyLotField.LabValue, it) },
+                                label = if (isEnglish) "Lab value" else "लैब वैल्यू",
+                                isError = lot.labError != null,
+                                errorMessage = lot.labError,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                                isTall = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            MandiFlatTextField(
+                                value = lot.baseValueQuintals,
+                                onValueChange = { actions.onLotChange(lot.id, BuyLotField.BaseValue, it) },
+                                label = if (isEnglish) "Base value" else "बेस वैल्यू",
+                                isError = lot.baseError != null,
+                                errorMessage = lot.baseError,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                                isTall = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            MandiFlatTextField(
+                                value = lot.ratePerQuintal,
+                                onValueChange = { actions.onLotChange(lot.id, BuyLotField.Rate, it) },
+                                label = if (isEnglish) "Base rate (₹/qtl)" else "बेस भाव (रु/क्विं.)",
+                                isError = lot.rateError != null,
+                                errorMessage = lot.rateError,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                                isTall = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (lot.effectiveRatePaisaPerQuintal > 0L) {
+                            val effText = MandiMathEngine.paisaToRupeesString(lot.effectiveRatePaisaPerQuintal)
+                            Text(
+                                text = if (isEnglish) {
+                                    "Effective rate: ₹$effText/qtl"
+                                } else {
+                                    "लागू भाव: ₹$effText/क्विंटल"
+                                },
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MandiTextPrimary
+                            )
+                        }
+                    } else {
+                        MandiFlatTextField(
+                            value = lot.ratePerQuintal,
+                            onValueChange = { actions.onLotChange(lot.id, BuyLotField.Rate, it) },
+                            label = if (isEnglish) "Rate (₹/qtl)" else "भाव (रु/क्विंटल)",
+                            isError = lot.rateError != null,
+                            errorMessage = lot.rateError,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                            isTall = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
 
                     // B final Line 3: Subtotal row
                     Row(
@@ -710,8 +739,9 @@ fun BuyEntryScreenContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val lotWeightText = MandiMathEngine.formatQuintals(lot.netWeightGrams)
                         Text(
-                            text = if (isEnglish) "Weight: ${MandiMathEngine.gramsToQuintals(lot.netWeightGrams)} qtl" else "वजन: ${MandiMathEngine.gramsToQuintals(lot.netWeightGrams)} क्विंटल",
+                            text = if (isEnglish) "Weight: $lotWeightText qtl" else "वजन: $lotWeightText क्विंटल",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = MandiTextPrimary
@@ -993,6 +1023,42 @@ fun BuyEntryScreenContent(
                     amountText = MandiMathEngine.formatRupees(state.payoutPaisa),
                     largeAmount = true
                 )
+            }
+
+            // Opt-in 6R toggle (hidden when isKhaate is true or feature flag is off)
+            if (emandi6r9rEnabled) {
+                MandiCard(
+                    onClick = { formState.needsSixR = !formState.needsSixR },
+                    padding = 14.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isEnglish) "Needs 6R" else "6R ज़रूरी है",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MandiTextPrimary,
+                            )
+                            Text(
+                                text = if (isEnglish) "Show in Pending 6R list" else "बाकी 6R सूची में दिखाएं",
+                                fontSize = 12.sp,
+                                color = MandiTextSecondary,
+                            )
+                        }
+                        Switch(
+                            checked = formState.needsSixR,
+                            onCheckedChange = { formState.needsSixR = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = MandiBtnSuccessFg,
+                                checkedTrackColor = MandiBtnSuccessBg,
+                            ),
+                        )
+                    }
+                }
             }
 
             }

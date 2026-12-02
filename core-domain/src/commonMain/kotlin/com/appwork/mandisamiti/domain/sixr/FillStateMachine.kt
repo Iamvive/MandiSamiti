@@ -1,6 +1,8 @@
 package com.appwork.mandisamiti.domain.sixr
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.datetime.LocalDate
 
 const val TRADER_TYPE_VYAPARI = "t"
 private const val POLL_MS = 250L
@@ -8,6 +10,10 @@ private const val POLL_MS = 250L
 enum class FillStep { SESSION, FORM, SELLER, CROP, FEES, WEIGHT_RATE, READ_BACK }
 
 enum class StopReason { FORM_CHANGED, TIMEOUT, READ_BACK, PORTAL_ALERT, LOAD_FAILED, NOT_MAPPED }
+
+enum class LoginOutcome { LOGGED_IN, NEEDS_OTP, FAILED }
+
+private const val OTP_SELECTOR = "form[action*='CheckOTP'], input[name='OTP'], #OTP, #btnotpsubmit"
 
 data class SixRReview(
     val draft: Form6Draft,
@@ -55,6 +61,29 @@ sealed interface FillOutcome {
     data class Stopped(val reason: StopReason, val fields: List<String> = emptyList(), val message: String? = null) : FillOutcome
 }
 
+sealed interface SubmitOutcome {
+    /** Dry run: nothing was typed into the captcha box or clicked. */
+    data object DryRun : SubmitOutcome
+    data object NeedLogin : SubmitOutcome
+    /** Nothing was clicked and the row is still DRAFT. */
+    data class Blocked(val reason: StopReason, val fields: List<String> = emptyList()) : SubmitOutcome
+    data class Issued(val serial: String) : SubmitOutcome
+    data object SuccessWithoutSerial : SubmitOutcome
+    /** The portal reported a known failure. [message] is for the screen only. */
+    data class Rejected(val message: String?) : SubmitOutcome
+    /** The row stays SENT. */
+    data object Unknown : SubmitOutcome
+}
+
+data class IssuedSlip(val serial: String, val crop: String, val weight: String, val rate: String, val matches: Boolean)
+
+sealed interface IssuedResult {
+    data object NeedLogin : IssuedResult
+    data object NotMapped : IssuedResult
+    data object Failed : IssuedResult
+    data class Found(val slips: List<IssuedSlip>) : IssuedResult
+}
+
 private class Stop(val outcome: FillOutcome) : Exception()
 
 class FillStateMachine(
@@ -65,6 +94,7 @@ class FillStateMachine(
 ) {
     private val f = map.fields
     private var crop = CropCache()
+    private var confirmUsed = false
 
     private fun stop(reason: StopReason, fields: List<String> = emptyList(), message: String? = null): Nothing =
         throw Stop(FillOutcome.Stopped(reason, fields, message))
@@ -110,6 +140,7 @@ class FillStateMachine(
     suspend fun fill(draft: Form6Draft): FillOutcome = try {
         val unmapped = map.missingFieldNames()
         if (unmapped.isNotEmpty() || map.captchaImage.isBlank()) stop(StopReason.NOT_MAPPED, unmapped)
+        confirmUsed = false
         onProgress(FillStep.SESSION)
         page.takeAlert()
         openForm()
@@ -125,7 +156,7 @@ class FillStateMachine(
     private suspend fun step(key: String, draft: Form6Draft) {
         when (key) {
             "tradeMandi" -> { onProgress(FillStep.SELLER); put(f.tradeMandi, draft.tradeMandi) }
-            "date" -> put(f.date, portalDate(draft))
+            "date" -> put(f.date, portalDate(draft.dateOfIssue))
             "sellerDetails" -> put(f.sellerDetails, draft.sellerDetails)
             "sellerMobile" -> put(f.sellerMobile, draft.sellerMobile)
             "traderType" -> put(f.traderType, TRADER_TYPE_VYAPARI)
@@ -157,7 +188,7 @@ class FillStateMachine(
         }
     }
 
-    private fun portalDate(draft: Form6Draft): String = with(draft.dateOfIssue) {
+    private fun portalDate(date: LocalDate): String = with(date) {
         "${dayOfMonth.toString().padStart(2, '0')}/${monthNumber.toString().padStart(2, '0')}/$year"
     }
 
@@ -182,7 +213,7 @@ class FillStateMachine(
     /** Names of the controls whose page value differs from the draft. */
     suspend fun mismatches(draft: Form6Draft): List<String> {
         val expectedText = mapOf(
-            f.tradeMandi to draft.tradeMandi, f.date to portalDate(draft),
+            f.tradeMandi to draft.tradeMandi, f.date to portalDate(draft.dateOfIssue),
             f.sellerDetails to draft.sellerDetails, f.sellerMobile to draft.sellerMobile,
             f.traderType to TRADER_TYPE_VYAPARI, f.crop to draft.cropCode,
             f.variety to draft.varietyCode, f.grade to draft.gradeCode,
@@ -214,6 +245,102 @@ class FillStateMachine(
         )
     }
 
+    /** Clicks Save and the popup at most once per filled form. */
+    suspend fun submit(
+        draft: Form6Draft,
+        captcha: String,
+        dryRun: Boolean,
+        today: LocalDate,
+        markSent: suspend () -> Unit,
+    ): SubmitOutcome {
+        if (confirmUsed) return SubmitOutcome.Unknown
+        if (captcha.isBlank()) return SubmitOutcome.Blocked(StopReason.READ_BACK, listOf(f.captcha))
+        if (draft.dateOfIssue != today) return SubmitOutcome.Blocked(StopReason.READ_BACK, listOf(f.date))
+        if (dryRun) return SubmitOutcome.DryRun
+        if (!map.isConfirmMapped) return SubmitOutcome.Blocked(StopReason.NOT_MAPPED)
+        if (!page.currentPath().equals(map.formPath, ignoreCase = true)) return SubmitOutcome.NeedLogin
+        page.takeAlert()?.let { return SubmitOutcome.Blocked(StopReason.PORTAL_ALERT) }
+        val bad = mismatches(draft)
+        if (bad.isNotEmpty()) return SubmitOutcome.Blocked(StopReason.READ_BACK, bad)
+        if (!page.set(f.captcha, captcha.trim())) return SubmitOutcome.Blocked(StopReason.FORM_CHANGED, listOf(f.captcha))
+        confirmUsed = true
+        markSent() // written before the click, so a crash can never leave a filed voucher as DRAFT
+        return try {
+            if (page.confirm(map.confirm.save, map.confirm.yes, map.timeoutMs)) {
+                awaitResult()
+            } else {
+                val alert = page.takeAlert()
+                if (isRejection(alert.orEmpty())) SubmitOutcome.Rejected(alert) else SubmitOutcome.Unknown
+            }
+        } catch (c: CancellationException) {
+            throw c
+        } catch (_: Exception) {
+            SubmitOutcome.Unknown
+        }
+    }
+
+    private fun isRejection(text: String) = map.result.rejectionMarkers.any { it.isNotBlank() && text.contains(it) }
+
+    private suspend fun awaitResult(): SubmitOutcome {
+        val serialRegex = map.result.serialRegex.takeIf { it.isNotBlank() }?.let { runCatching { Regex(it) }.getOrNull() }
+        var waited = 0L
+        while (waited <= map.timeoutMs) {
+            val alert = page.takeAlert()
+            val body = page.text()
+            if (isRejection(alert.orEmpty()) || isRejection(body)) return SubmitOutcome.Rejected(alert)
+            serialRegex?.find(body)?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() }
+                ?.let { return SubmitOutcome.Issued(it) }
+            if (map.result.successMarker.isNotBlank() && body.contains(map.result.successMarker)) {
+                return SubmitOutcome.SuccessWithoutSerial
+            }
+            delay(POLL_MS)
+            waited += POLL_MS
+        }
+        return SubmitOutcome.Unknown
+    }
+
+    /** Read only. Lists the vouchers of the sent day that no other row has claimed, matching ones first. */
+    suspend fun findIssued(record: SixRRecord, date: LocalDate, usedSerials: Set<String>): IssuedResult {
+        if (!map.isIssuedMapped) return IssuedResult.NotMapped
+        val m = map.issued
+        return try {
+            page.takeAlert()
+            if (!page.open(map.issuedPath)) return IssuedResult.Failed
+            if (!page.currentPath().equals(map.issuedPath, ignoreCase = true)) return IssuedResult.NeedLogin
+            val day = portalDate(date)
+            put(m.fromDate, day)
+            put(m.toDate, day)
+            if (!page.click(m.search, listOf(map.confirm.save, map.confirm.yes).filter { it.isNotBlank() })) {
+                return IssuedResult.Failed
+            }
+            // The list reloads in place: take it once it has stayed the same for two seconds.
+            var rows = emptyList<List<String>>()
+            var same = 0
+            waitUntil("issued list") {
+                val now = page.rows(m.rows)
+                same = if (now.isNotEmpty() && now == rows) same + 1 else 0
+                rows = now
+                same >= 8
+            }
+            val width = maxOf(m.serialColumn, m.cropColumn, m.weightColumn, m.rateColumn) + 1
+            IssuedResult.Found(
+                rows.filter { it.size >= width }
+                    .map { r ->
+                        IssuedSlip(
+                            serial = r[m.serialColumn], crop = r[m.cropColumn],
+                            weight = r[m.weightColumn], rate = r[m.rateColumn],
+                            matches = parseScaled(r[m.weightColumn], 5) == record.weightGrams &&
+                                parseScaled(r[m.rateColumn], 2) == record.ratePaisaPerQuintal,
+                        )
+                    }
+                    .filter { it.serial.isNotBlank() && it.serial !in usedSerials }
+                    .sortedByDescending { it.matches }
+            )
+        } catch (_: Stop) {
+            IssuedResult.Failed
+        }
+    }
+
     /** The captcha image for the native login form. null when login is not mapped or the page lacks it. */
     suspend fun loginCaptcha(): ByteArray? {
         if (!map.isLoginMapped) return null
@@ -226,12 +353,16 @@ class FillStateMachine(
         }
     }
 
-    /** Types the user's own values into the portal login page and submits it once. true when the login form is gone. */
-    suspend fun login(username: String, password: String, captcha: String): Boolean = try {
+    private suspend fun isOtpPromptVisible(): Boolean =
+        page.currentPath().orEmpty().contains("CheckOTP", ignoreCase = true) ||
+            page.exists(OTP_SELECTOR)
+
+    /** Types the user's own values into the portal login page and submits it once. */
+    suspend fun login(username: String, password: String, captcha: String): LoginOutcome = try {
         val l = map.login
         page.takeAlert()
         if (page.currentPath().equals(map.formPath, ignoreCase = true)) {
-            true
+            LoginOutcome.LOGGED_IN
         } else {
             put(l.username, username)
             put(l.password, password)
@@ -239,10 +370,18 @@ class FillStateMachine(
             if (!page.click(l.submit, listOf(map.confirm.save, map.confirm.yes).filter { it.isNotBlank() })) {
                 stop(StopReason.FORM_CHANGED, listOf("login"))
             }
-            waitUntil("login") { page.check(listOf(PortalTarget(l.password))).isNotEmpty() }
-            true
+            var outcome = LoginOutcome.FAILED
+            waitUntil("login") {
+                outcome = when {
+                    isOtpPromptVisible() -> LoginOutcome.NEEDS_OTP
+                    page.loadedWithout(l.password) -> LoginOutcome.LOGGED_IN
+                    else -> LoginOutcome.FAILED
+                }
+                outcome != LoginOutcome.FAILED
+            }
+            outcome
         }
     } catch (_: Stop) {
-        false
+        LoginOutcome.FAILED
     }
 }

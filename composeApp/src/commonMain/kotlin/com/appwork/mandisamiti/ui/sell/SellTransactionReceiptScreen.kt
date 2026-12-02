@@ -31,6 +31,7 @@ import com.appwork.mandisamiti.platform.WhatsAppApp
 import com.appwork.mandisamiti.ui.components.ReceiptScaffold
 import com.appwork.mandisamiti.ui.parchi.TraderSlipCashSettlementSheet
 import com.appwork.mandisamiti.ui.slip.ReceiptHtmlRenderer
+import com.appwork.mandisamiti.ui.slip.LOT_DETAIL_UNAVAILABLE
 import com.appwork.mandisamiti.ui.slip.ReceiptLotParser
 import com.appwork.mandisamiti.ui.slip.SlipSendBar
 import com.appwork.mandisamiti.ui.slip.slipRecipientPhone
@@ -162,10 +163,21 @@ fun SellTransactionReceiptScreen(
             if (amounts.commissionPaisa > 0) ReceiptAmountRow("कमीशन", "+ ₹${MandiMathEngine.paisaToRupeesString(amounts.commissionPaisa)}")
             if (amounts.tulakPaisa > 0) ReceiptAmountRow("तुलाई", "+ ₹${MandiMathEngine.paisaToRupeesString(amounts.tulakPaisa)}")
             if (amounts.labourPaisa > 0) ReceiptAmountRow("मजदूरी", "+ ₹${MandiMathEngine.paisaToRupeesString(amounts.labourPaisa)}")
-            val kharchaPaisa = amounts.commissionPaisa + amounts.labourPaisa
-            if (kharchaPaisa > 0) ReceiptAmountRow(if (isEnglish) "Total kharcha (arat + labour)" else "कुल खर्चा (आढ़त + मजदूरी)", "₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}")
+            if (entry.billMode == BillMode.BILL_OF_SUPPLY) {
+                val kharchaPaisa = amounts.kharchaPaisa
+                if (kharchaPaisa > 0) ReceiptAmountRow(if (isEnglish) amounts.kharchaLabelEn else amounts.kharchaLabelHi, "₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}")
+            } else {
+                val customerKharcha = (entry.totalReceivablePaisa - entry.grossPaisa).coerceAtLeast(0L)
+                if (customerKharcha > 0) {
+                    ReceiptAmountRow(if (isEnglish) "Total kharcha" else "कुल खर्चा", "+ ₹${MandiMathEngine.paisaToRupeesString(customerKharcha)}")
+                }
+            }
             ReceiptDivider()
             ReceiptAmountRow("कुल देय राशि", MandiMathEngine.formatRupees(entry.totalReceivablePaisa), emphasized = true)
+            if (entry.receivedPaisa > 0L) {
+                ReceiptAmountRow("प्राप्त राशि (अग्रिम)", "- ₹${MandiMathEngine.paisaToRupeesString(entry.receivedPaisa)}")
+                ReceiptAmountRow("बाकी देय", MandiMathEngine.formatRupees(entry.balanceDuePaisa), emphasized = true)
+            }
         }
 
         if (!entry.isVoid && entry.balanceDuePaisa > 0L && onSettleCash != null) {
@@ -255,7 +267,8 @@ fun buildSellBillText(
     shopLicenceNo: String? = null,
     buyerPhone: String? = null
 ): String {
-    val lots = extractSellLots(entry.remarks, entry.grossPaisa)
+    val readLots = ReceiptLotParser.readSell(entry.remarks, entry.grossPaisa)
+    val lots = readLots.lots
     val isBos = entry.billMode == BillMode.BILL_OF_SUPPLY
     val title = if (isBos) "सप्लाई बिल (Bill of Supply)" else "बिक्री पर्चा (Mandi Sale Bill)"
 
@@ -274,18 +287,32 @@ fun buildSellBillText(
             "${prefix}${slipEquation(lot.bags, lot.weightPerBagGrams, lot.totalWeightGrams, lot.ratePaisaPerQuintal)}\nरकम: ₹${MandiMathEngine.paisaToRupeesString(lot.grossPaisa)}"
         }.joinToString("\n")
     } else {
-        "${slipEquation(entry.bagsCount, entry.weightPerBagGrams, entry.totalWeightGrams, entry.ratePaisaPerQuintal)}\nरकम: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}"
+        buildString {
+            append(slipEquation(entry.bagsCount, entry.weightPerBagGrams, entry.totalWeightGrams, entry.ratePaisaPerQuintal))
+            append("\nरकम: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
+            if (readLots.dropped) append("\n$LOT_DETAIL_UNAVAILABLE")
+        }
     }
 
     val amounts = sellSlipAmounts(entry)
     val amountLines = buildString {
-        if (amounts.commissionPaisa > 0) appendLine("कमीशन जोड़: +₹${MandiMathEngine.paisaToRupeesString(amounts.commissionPaisa)}")
-        if (amounts.mandiShulkPaisa > 0) appendLine("मंडी शुल्क एवं उपकर: +₹${MandiMathEngine.paisaToRupeesString(amounts.mandiShulkPaisa)}")
-        if (amounts.tulakPaisa > 0) appendLine("तुलाई: +₹${MandiMathEngine.paisaToRupeesString(amounts.tulakPaisa)}")
-        if (amounts.labourPaisa > 0) appendLine("मजदूरी: +₹${MandiMathEngine.paisaToRupeesString(amounts.labourPaisa)}")
-        val kharchaPaisa = amounts.commissionPaisa + amounts.labourPaisa
-        if (kharchaPaisa > 0) appendLine("कुल खर्चा (आढ़त + मजदूरी): ₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}")
+        if (isBos) {
+            if (amounts.commissionPaisa > 0) appendLine("कमीशन जोड़: +₹${MandiMathEngine.paisaToRupeesString(amounts.commissionPaisa)}")
+            if (amounts.mandiShulkPaisa > 0) appendLine("मंडी शुल्क एवं उपकर: +₹${MandiMathEngine.paisaToRupeesString(amounts.mandiShulkPaisa)}")
+            if (amounts.tulakPaisa > 0) appendLine("तुलाई: +₹${MandiMathEngine.paisaToRupeesString(amounts.tulakPaisa)}")
+            if (amounts.labourPaisa > 0) appendLine("मजदूरी: +₹${MandiMathEngine.paisaToRupeesString(amounts.labourPaisa)}")
+            val kharchaPaisa = amounts.kharchaPaisa
+            if (kharchaPaisa > 0) appendLine("${amounts.kharchaLabelHi}: ₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}")
+        } else {
+            val customerKharcha = (entry.totalReceivablePaisa - entry.grossPaisa).coerceAtLeast(0L)
+            if (customerKharcha > 0) appendLine("कुल खर्चा: +₹${MandiMathEngine.paisaToRupeesString(customerKharcha)}")
+        }
     }
+
+    val receivedLines = if (entry.receivedPaisa > 0L) {
+        "\nप्राप्त राशि (अग्रिम): -₹${MandiMathEngine.paisaToRupeesString(entry.receivedPaisa)}" +
+            "\n*बाकी देय: ${MandiMathEngine.formatRupees(entry.balanceDuePaisa)}*"
+    } else ""
 
     return """
 *$title*
@@ -298,12 +325,9 @@ $lotsText
 कुल वजन: ${formatQuintals2(entry.totalWeightGrams)} क्विंटल
 कुल असल राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}
 $amountLines--------------------
-*कुल देय राशि: ${MandiMathEngine.formatRupees(entry.totalReceivablePaisa)}*
+*कुल देय राशि: ${MandiMathEngine.formatRupees(entry.totalReceivablePaisa)}*$receivedLines
     """.trimIndent()
 }
 
 /** Grams to quintals with exactly 2 decimals (half-up), integer math: 1_250_000 g -> "12.50". */
-internal fun formatQuintals2(grams: Long): String {
-    val hundredths = (grams + 500L) / 1_000L
-    return "${hundredths / 100}.${(hundredths % 100).toString().padStart(2, '0')}"
-}
+internal fun formatQuintals2(grams: Long): String = MandiMathEngine.formatQuintals(grams)

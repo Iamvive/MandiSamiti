@@ -79,10 +79,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.appwork.mandisamiti.domain.math.MandiMathEngine
-import com.appwork.mandisamiti.domain.model.BuyCropLot
+import com.appwork.mandisamiti.ui.sell.filterDecimalRateInput
 import com.appwork.mandisamiti.domain.model.BuyEntry
 import com.appwork.mandisamiti.domain.model.CommodityParser
-import com.appwork.mandisamiti.domain.model.SellCropLot
 import com.appwork.mandisamiti.domain.model.SellEntry
 import com.appwork.mandisamiti.domain.model.StockLine
 import com.appwork.mandisamiti.domain.model.StockVarietyLine
@@ -113,8 +112,9 @@ import com.appwork.mandisamiti.ui.theme.MandiTextSecondary
 import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.serialization.json.Json
+import com.appwork.mandisamiti.ui.slip.ReceiptLotParser
 import kotlin.math.abs
+import kotlin.math.round
 
 enum class StockViewMode {
     BALANCE,
@@ -605,7 +605,7 @@ private fun GodownCommodityLedgerCard(
         if (isEnglish) "Bags" else "बोरी"
     }
 
-    val bagGrams = (line.standardBagKg * 1000.0).toLong()
+    val bagGrams = round(line.standardBagKg * 1000.0).toLong()
     val boughtBags = if (bagGrams > 0) line.boughtGrams / bagGrams else 0L
     val soldBags = if (bagGrams > 0) line.soldGrams / bagGrams else 0L
 
@@ -670,7 +670,7 @@ private fun GodownCommodityLedgerCard(
                         }
                     }
                     Text(
-                        text = "${if (isEnglish) "Std Bag: " else "मानक बोरी: "}${line.standardBagKg.toInt()} kg",
+                        text = "${if (isEnglish) "Std Bag: " else "मानक बोरी: "}${MandiMathEngine.paisaToInputString(round(line.standardBagKg * 1000).toLong() / 10)} kg",
                         fontSize = 11.sp,
                         color = MandiTextSecondary
                     )
@@ -900,7 +900,7 @@ private fun StockReconciliationSheet(
     val defaultBagKg = currentLine?.standardBagKg ?: if (selectedCrop.contains("सरसों")) 70.0 else 50.0
 
     var physicalBagsInput by remember { mutableStateOf(currentLine?.onHandBags?.toString().orEmpty()) }
-    var bagWeightInput by remember { mutableStateOf(defaultBagKg.toInt().toString()) }
+    var bagWeightInput by remember { mutableStateOf(MandiMathEngine.paisaToInputString(round(defaultBagKg * 1000).toLong() / 10)) }
     var farmerCustodyInput by remember { mutableStateOf(currentLine?.farmerCustodyBags?.toString().orEmpty()) }
     var khaateBagsInput by remember { mutableStateOf(currentLine?.khaateOnHandBags?.toString().orEmpty()) }
 
@@ -974,7 +974,7 @@ private fun StockReconciliationSheet(
                                 physicalBagsInput = newLine?.onHandBags?.toString().orEmpty()
                                 farmerCustodyInput = newLine?.farmerCustodyBags?.toString().orEmpty()
                                 khaateBagsInput = newLine?.khaateOnHandBags?.toString().orEmpty()
-                                bagWeightInput = (newLine?.standardBagKg ?: if (crop.contains("सरसों")) 70.0 else 50.0).toInt().toString()
+                                bagWeightInput = MandiMathEngine.paisaToInputString(round((newLine?.standardBagKg ?: if (crop.contains("सरसों")) 70.0 else 50.0) * 1000).toLong() / 10)
                             },
                             label = { Text(crop, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium) },
                             colors = FilterChipDefaults.filterChipColors(
@@ -1107,7 +1107,7 @@ private fun StockReconciliationSheet(
             ) {
                 OutlinedTextField(
                     value = bagWeightInput,
-                    onValueChange = { bagWeightInput = it.filter { ch -> ch.isDigit() } },
+                    onValueChange = { bagWeightInput = filterDecimalRateInput(it, maxIntDigits = 3) },
                     label = { Text(if (isEnglish) "Bag Weight (Kg)" else "बोरी वजन (कि.ग्रा.)") },
                     keyboardOptions = MandiKeyboard.Decimal,
                     singleLine = true,
@@ -1489,7 +1489,6 @@ internal fun buildBills(
     sells: List<SellEntry>,
     names: Map<String, String>
 ): Map<String, List<StockBill>> {
-    val json = Json { ignoreUnknownKeys = true }
     fun day(ms: Long) = Instant.fromEpochMilliseconds(ms)
         .toLocalDateTime(TimeZone.currentSystemDefault())
         .date
@@ -1498,9 +1497,8 @@ internal fun buildBills(
     val out = mutableMapOf<String, MutableList<StockBill>>()
 
     buys.filter { !it.isVoid }.forEach { e ->
-        val raw = e.remarks?.takeIf { it.contains("DATA: ") }?.substringAfter("DATA: ")?.trim()
-        val lots = raw?.let { runCatching { json.decodeFromString<List<BuyCropLot>>(it) }.getOrNull() }
-        if (!lots.isNullOrEmpty()) {
+        val lots = ReceiptLotParser.readBuy(e.remarks, e.grossPaisa, e.totalWeightGrams).lots
+        if (lots.isNotEmpty()) {
             lots.groupBy { CommodityParser.parseBaseCommodity(it.cropName) }.forEach { (base, ls) ->
                 out.getOrPut(base) { mutableListOf() }.add(
                     StockBill(
@@ -1533,9 +1531,8 @@ internal fun buildBills(
     }
 
     sells.filter { !it.isVoid }.forEach { e ->
-        val raw = e.remarks?.trim()
-        val lots = raw?.takeIf { it.startsWith("[") }?.let { runCatching { json.decodeFromString<List<SellCropLot>>(it) }.getOrNull() }
-        if (!lots.isNullOrEmpty()) {
+        val lots = ReceiptLotParser.readSell(e.remarks, e.grossPaisa, e.totalWeightGrams).lots
+        if (lots.isNotEmpty()) {
             lots.groupBy { CommodityParser.parseBaseCommodity(it.cropName) }.forEach { (base, ls) ->
                 out.getOrPut(base) { mutableListOf() }.add(
                     StockBill(

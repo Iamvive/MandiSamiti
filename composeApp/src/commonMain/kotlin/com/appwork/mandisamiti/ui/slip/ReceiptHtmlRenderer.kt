@@ -41,6 +41,14 @@ object ReceiptHtmlRenderer {
         return slipNo?.let { "#$it" } ?: ("#" + id.takeLast(6).uppercase())
     }
 
+    private fun StringBuilder.appendUnavailableLotNote() {
+        appendLine("<tr>")
+        appendLine("<td class=\"text-center\"></td>")
+        appendLine("<td>${escapeHtml(LOT_DETAIL_UNAVAILABLE)}</td>")
+        appendLine("<td></td>")
+        appendLine("</tr>")
+    }
+
     private fun extractVillage(remarks: String?): String? {
         if (remarks.isNullOrBlank()) return null
         val match = Regex("""(?:गाँव|गांव|Village):\s*([^,|\n]+)""", RegexOption.IGNORE_CASE).find(remarks)
@@ -230,7 +238,9 @@ object ReceiptHtmlRenderer {
             loanCutPaisa
         )
         val leftPaisa = BuyPaymentCalculations.calculateRemainingLeft(postDeduction, cashPaid)
-        val shownLots = ReceiptLotParser.shownBuyLots(lots, entry.grossPaisa)
+        val readLots = ReceiptLotParser.readBuy(entry.remarks, entry.grossPaisa)
+        val shownLots = if (lots.isNotEmpty()) ReceiptLotParser.shownBuyLots(lots, entry.grossPaisa) else readLots.lots
+        val lotsDropped = if (lots.isNotEmpty()) shownLots.isEmpty() else readLots.dropped
 
         return buildString {
             appendLine("<!DOCTYPE html>")
@@ -299,9 +309,10 @@ object ReceiptHtmlRenderer {
             if (shownLots.isNotEmpty()) {
                 shownLots.forEachIndexed { idx, lot ->
                     val eq = slipEquation(lot.bags, lot.weightPerBagGrams, lot.totalWeightGrams, lot.ratePaisaPerQuintal)
+                    val labHtml = lot.labDetailLine(isEnglish = false)?.let { "<div class=\"text-muted\" style=\"font-size: 11px; margin-top: 2px;\">${escapeHtml(it)}</div>" } ?: ""
                     appendLine("<tr>")
                     appendLine("<td class=\"text-center\">${idx + 1}</td>")
-                    appendLine("<td>${escapeHtml(eq)}</td>")
+                    appendLine("<td>${escapeHtml(eq)}$labHtml</td>")
                     appendLine("<td class=\"text-right nowrap\">₹${MandiMathEngine.paisaToRupeesString(lot.grossPaisa)}</td>")
                     appendLine("</tr>")
                 }
@@ -319,6 +330,7 @@ object ReceiptHtmlRenderer {
                 appendLine("<td>${escapeHtml(eq)}</td>")
                 appendLine("<td class=\"text-right nowrap\">₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}</td>")
                 appendLine("</tr>")
+                if (lotsDropped) appendUnavailableLotNote()
             }
             appendLine("</tbody>")
             appendLine("</table>")
@@ -423,7 +435,9 @@ object ReceiptHtmlRenderer {
         val phone = shop?.phoneNumber ?: ""
 
         val amounts = sellSlipAmounts(entry)
-        val shownLots = ReceiptLotParser.shownSellLots(lots, entry.grossPaisa)
+        val readLots = ReceiptLotParser.readSell(entry.remarks, entry.grossPaisa)
+        val shownLots = if (lots.isNotEmpty()) ReceiptLotParser.shownSellLots(lots, entry.grossPaisa) else readLots.lots
+        val lotsDropped = if (lots.isNotEmpty()) shownLots.isEmpty() else readLots.dropped
 
         return buildString {
             appendLine("<!DOCTYPE html>")
@@ -511,6 +525,7 @@ object ReceiptHtmlRenderer {
                 appendLine("<td>${escapeHtml(eq)}</td>")
                 appendLine("<td class=\"text-right nowrap\">₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}</td>")
                 appendLine("</tr>")
+                if (lotsDropped) appendUnavailableLotNote()
             }
             appendLine("</tbody>")
             appendLine("</table>")
@@ -522,40 +537,50 @@ object ReceiptHtmlRenderer {
             appendLine("<td class=\"text-right\">₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}</td>")
             appendLine("</tr>")
 
-            if (amounts.commissionPaisa > 0L) {
-                appendLine("<tr>")
-                appendLine("<td>कमीशन जोड़:</td>")
-                appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.commissionPaisa)}</td>")
-                appendLine("</tr>")
-            }
+            if (isBos) {
+                if (amounts.commissionPaisa > 0L) {
+                    appendLine("<tr>")
+                    appendLine("<td>कमीशन जोड़:</td>")
+                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.commissionPaisa)}</td>")
+                    appendLine("</tr>")
+                }
 
-            if (amounts.mandiShulkPaisa > 0L) {
-                appendLine("<tr>")
-                appendLine("<td>मंडी शुल्क एवं उपकर:</td>")
-                appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.mandiShulkPaisa)}</td>")
-                appendLine("</tr>")
-            }
+                if (amounts.mandiShulkPaisa > 0L) {
+                    appendLine("<tr>")
+                    appendLine("<td>मंडी शुल्क एवं उपकर:</td>")
+                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.mandiShulkPaisa)}</td>")
+                    appendLine("</tr>")
+                }
 
-            if (amounts.tulakPaisa > 0L) {
-                appendLine("<tr>")
-                appendLine("<td>तुलाई:</td>")
-                appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.tulakPaisa)}</td>")
-                appendLine("</tr>")
-            }
+                if (amounts.tulakPaisa > 0L) {
+                    appendLine("<tr>")
+                    appendLine("<td>तुलाई:</td>")
+                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.tulakPaisa)}</td>")
+                    appendLine("</tr>")
+                }
 
-            if (amounts.labourPaisa > 0L) {
-                appendLine("<tr>")
-                appendLine("<td>मजदूरी:</td>")
-                appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.labourPaisa)}</td>")
-                appendLine("</tr>")
-            }
+                if (amounts.labourPaisa > 0L) {
+                    appendLine("<tr>")
+                    appendLine("<td>मजदूरी:</td>")
+                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.labourPaisa)}</td>")
+                    appendLine("</tr>")
+                }
 
-            val kharchaPaisa = amounts.commissionPaisa + amounts.labourPaisa
-            if (kharchaPaisa > 0L) {
-                appendLine("<tr>")
-                appendLine("<td>कुल खर्चा (आढ़त + मजदूरी):</td>")
-                appendLine("<td class=\"text-right\">₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}</td>")
-                appendLine("</tr>")
+                val kharchaPaisa = amounts.kharchaPaisa
+                if (kharchaPaisa > 0L) {
+                    appendLine("<tr>")
+                    appendLine("<td>${amounts.kharchaLabelHi}:</td>")
+                    appendLine("<td class=\"text-right\">₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}</td>")
+                    appendLine("</tr>")
+                }
+            } else {
+                val customerKharcha = (entry.totalReceivablePaisa - entry.grossPaisa).coerceAtLeast(0L)
+                if (customerKharcha > 0L) {
+                    appendLine("<tr>")
+                    appendLine("<td>कुल खर्चा:</td>")
+                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(customerKharcha)}</td>")
+                    appendLine("</tr>")
+                }
             }
 
             appendLine("<tr class=\"grand-total\">")

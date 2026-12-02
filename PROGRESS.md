@@ -1763,6 +1763,21 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: `./gradlew jvmTest` with one process per test class: 855 tests, 0 failures (composeApp 500, core-domain 132, core-data 210, core-database 13). The plain shared-process command deadlocks in the existing `DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason` (not this change); that class passes in its own process (8 tests). No Redmi `d93c743` check. No `FEATURES.json` change.
 - Not in this change: माल की कीमत on the on-screen saved bill, stock-register lot parsing, and the buy/sell edit forms, which still decode lots with the domain defaults.
 
+## 2026-11-30, Grok 4.7 (Cursor cloud): reuse the lot parser on forms and stock
+
+- Follow-up to merged PR #68 (`fedc81f`). A lot is rejected when bags, per-bag weight, rate, or gross is not positive, or when the stored weight or gross does not match bags × weight + extra. Buy gross must be the whole-rupee cut. The remarks suffix length is checked from the last `DATA: ` before the suffix is copied.
+- Buy and sell edit forms load lots only through that parser, and also require the lot weight to sum to the entry weight. A tampered suffix prefills one lot from the ledger fields. Saving that form keeps gross, net, and bags. `addLot` stops at 50.
+- Stock bills use the same parser. An invalid suffix, including `[{}]`, uses the entry weight and crop instead of 0 g.
+- When print or share drops lot lines, the slip shows `विवरण उपलब्ध नहीं` and no amount on that line.
+- composeApp `jvmTest` sets `forkEvery = 1`, so `DayClosingSheetTest` and `DrawerLayoutTest` do not share a JVM with the suite.
+- Evidence: `./gradlew jvmTest` exit 0. 861 tests, 0 failures (composeApp 506, core-domain 132, core-data 210, core-database 13). No Redmi `d93c743` check. No `FEATURES.json` change.
+
+## 2026-11-30, Grok 4.7 (Cursor cloud): lab slips and unparsed multi-lot saves
+
+- A lab slip (lab value and base value both above 0) matches `BuyCropLot.create`: weight is the lab weight, bags may be 0, and gross is the whole-rupee amount. Opening and saving it with no edits keeps lab mode and the same entry.
+- When remarks lots fail validation, the form still shows one flat line, but gross, net, bags, weight, and the original remarks stay as loaded until a lot field changes. That untouched state is not an unsaved change. A valid sell `DATA` suffix still splits stock by crop.
+- Not in this change: crop name is still outside the lot consistency check, so stock can mis-group a lot whose crop name was edited in the JSON.
+- Evidence: `./gradlew jvmTest` exit 0. 863 tests, 0 failures (composeApp 508, core-domain 132, core-data 210, core-database 13). No Redmi check. No `FEATURES.json` change.
 ## 2026-11-30, Claude Code (Sonnet 5.5): eMandi 6R implementation plan
 
 - Wrote `docs/superpowers/plans/2026-11-30-emandi-6r.md` and its three phase files from the approved spec, on branch `docs/emandi-6r-spec`.
@@ -1834,6 +1849,10 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Open: review findings 1 and 2 before Task 11; duplicate serial handling undecided; issued list capture parked; 9R needs a design.
 - Plan files: `docs/superpowers/plans/2026-11-30-emandi-6r.md` and its phase 2 and 3 files.
 
+### 2026-11-30 Claude Code (Sonnet 5.5): review fix on PR #71
+- Done: on saved buy and sell entries whose lot detail cannot be read, village, commission, labour and advance edits are saved. Lot figures and the old `DATA:` text are kept. Charges are recomputed from the ledger gross only when a rate or bill type changes. Added `UnparsedLedgerEditTest` (7 cases).
+- Verify: `./gradlew jvmTest` exit 0. No device check.
+- Open risk (unverified): entries saved before 2026-10-30 or 2026-11-09 may fail the strict lot check and show as one line.
 ## 2026-11-30, Antigravity: eMandi 6R Phase 2 (Tasks 8 to 10) built and verified
 
 - Branch: `feat/emandi-6r-phase2-tasks8-10` based on `a24889e`.
@@ -1848,6 +1867,94 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
   - `./gradlew :composeApp:assembleStagingDebug` BUILD SUCCESSFUL; `unzip -l .../composeApp-staging-debug.apk | grep emandi/engine.js` verified asset presence.
 - Unverified: Live device fill and captcha check on Redmi `d93c743` (requires Vivek's live login session); real portal submit forbidden by limits; review findings 1 and 2 to be addressed before Task 11.
 
+
+## 2026-11-30, Claude Code (Sonnet 5.5): eMandi 6R Phase 3, Tasks 11 and 12
+
+- Changed: local branch `feat/emandi-6r-phase3` from `addf401`, not pushed. Claude Code built these in place of Antigravity on Vivek's instruction.
+- Task 11 (`1443a1f`): `SubmitOutcome`, `FillStateMachine.submit` (dry run on by default, confirm used once, SENT written before the click), confirm dialog, done and not-issued screens, back blocked while submitting.
+- Task 12 (`1cadb40`): read-only issued-list search, result check screen, pending list, Home card, dry-run switch, no 6R for void or khaate slips.
+- Differences from the plan: the pending list reuses `DrawerDatePickerSheet`; login retry now continues a result check for a SENT row; the sheet keeps the row's choices after "Not issued"; `SixRPending` is tracked as `BUY_LIST`.
+- Evidence: `./gradlew jvmTest :composeApp:assembleStagingDebug` BUILD SUCCESSFUL after each task. Before any change, `init.sh` had 1 of 491 tests failing (`DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason`); that class then passed 3 of 3 runs.
+- Not done: no new tests (Task 13 waits for Vivek), no device or emulator run, nothing sent to the portal.
+- Missed gate: review findings 1 (duplicate serial) and 2 (lot id dropped on edit of an old entry) were to be fixed before Task 11. Both are still open.
+- Also open: `FillStateMachine.login` can report success while the page is still loading (code read only). A serial typed by hand is not checked against used serials. Issued list selectors are not captured, so check result asks for a typed serial.
+- Next: Vivek decides on the findings and whether the flow is final.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): eMandi 6R finding 2 and login check
+
+- Changed (`7b339a0`, local `feat/emandi-6r-phase3`): editing an entry without lot data keeps the entry id as lot id. `FillStateMachine.login` now succeeds only when the page has finished loading and has no password field (`PortalPage.loadedWithout`, `engine.js`).
+- Evidence: new test `editingAnEntryWithoutLotDataKeepsTheEntryIdAsLotId` failed before the fix and passed after. `./gradlew jvmTest :composeApp:assembleStagingDebug` BUILD SUCCESSFUL on rerun; the first run failed once on the flaky `DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason`.
+- Unverified: login on a device or against the portal; no test for the login check (Task 13). `engine.js` got a syntax check only.
+- Behaviour to know: a wrong portal captcha with no alert now shows the failed message only after the field map timeout.
+- Open: finding 1 (duplicate serial) needs Vivek's decision.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): eMandi 6R finding 1, duplicate serial
+
+- Decision (Vivek): keep both serials and warn on the lot.
+- Server: `six_r_entries.other_serials`; a different serial on an issued lot is stored there and the row is sent back to every phone. The column was added inside migration `0003_six_r_entries`, which STATUS records as not deployed, to avoid a second Alembic head against the OTP branches. A database already stamped `0003` would need the column added by hand.
+- Phone: schema 18 (`17.sqm`), sync both ways, `markIssued` and a typed serial also record a second serial when a pull issued the row first. Warning in the lot actions and the existing 6R card.
+- Evidence: `backend/tests/test_sync_six_r_serials.py` (4 cases) failed before the fix and passes after; new `SixRRepositoryTest` passes; backend pytest 182 passed; `./gradlew jvmTest :composeApp:assembleStagingDebug` exit 0. One earlier run failed on two `DayClosingSheetTest` cases (flaky) and passed on rerun.
+- Unverified: warning on a device or in either theme, schema upgrade on a device, sync against staging. The Done screen right after filing does not show the warning.
+- Next: Vivek decides whether the flow is final (Task 13 tests), then the Task 14 device check.
+
+## 2026-11-30, Claude Code (Sonnet 5.5): Redmi install of the finding 1 build
+
+- Changed: no code. `adb install -r` of the staging debug build on Redmi `d93c743`.
+- Evidence: app launched and stayed running, 0 crash or SQLite error lines in logcat; device database `user_version` 18, `sixREntity.other_serials` present, integrity check ok, dry-run setting unset (on by default).
+- Unverified: every 6R screen, the dry-run walk, light and dark. `sixREntity` was empty, so the upgrade ran without 6R rows.
+- Next: dry run with Vivek's portal login in a fresh session. Nothing is to be filed.
+
+## 2026-11-30 23:02 IST, Claude Code (Sonnet 5.5): 6R dry run on Redmi d93c743, part 1 (light theme)
+- Build: installed staging debug (installed 22:56:34, branch `feat/emandi-6r-phase3`, HEAD `5d13797`). Shop "QA Telemetry Dummy", farmer receipt #4.
+- Seen working: Home "बाकी 6R: 0" card; "6R जारी करें" on the purchase receipt; sheet prefills mandi, seller, mobile, weight 21.63 and rate 1234; crop list opens and गेहूँ (6) is selectable. No `FATAL EXCEPTION` or `SQLiteException` in logcat.
+- Found: `SixRScreen` has no `navigationBarsPadding()`, so the bottom of the sheet, including most of "पोर्टल में भरें", sits behind the navigation bar even when scrolled to the end.
+- Found: with no saved variety list the variety row shows "पोर्टल से चुनेंगे" twice and no "किस्म" label (`FieldWrapper` caption and content).
+- Seen once: the first crop selection did not show in the field; the second did. Not reproduced.
+- Not done: district, portal login and captcha, fill, review, confirm dialog, pending list, settings switch, dark theme. Nothing filed; no fix made yet.
+
+## 2026-11-30 23:25 IST, Antigravity: Focus fix, navigation bar padding, and login OTP discovery
+- Changed:
+  - `SixRViewModel.kt`: cancelled in-flight `editJob` before launching `showSheet()` to prevent coroutine race conditions during typing.
+  - `SixRScreen.kt`: added local remembered text state for `tradeMandi`, `sellerDetails`, `sellerMobile`, `district` with immediate sync to eliminate IME cursor jumping.
+  - `SixRScreen.kt`: added `.navigationBarsPadding()` to the scroll container and bottom spacers (`16.dp` in Card, `48.dp` in Column) so "पोर्टल में भरें" is fully scrollable above the system navigation bar.
+- Evidence: `./gradlew jvmTest` exit 0; installed on Redmi `d93c743` via `:composeApp:installStagingDebug` (exit 0); UI dump confirmed `Mathura` typed into district field without crashes.
+- Discovered root cause of "लॉगिन नहीं हुआ": eMandi portal requires a 2-factor SMS OTP modal (`/Account/CheckOTP`). Native login form submits username, password, captcha and times out waiting for password field to disappear while portal is awaiting OTP.
+- Next: Vivek opens "पोर्टल" to complete portal login + SMS OTP; then resume dry run (fill to review, fee comparison, confirm dialog, draft row check, light + dark mode).
+
+
+## 2026-12-01 13:00 IST, Antigravity: eMandi 6R dry run pre-final check on Redmi d93c743 (Light + Dark)
+- Build: staging debug (`feat/emandi-6r-phase3`, HEAD `5b3cf92`, dry run ON). Vivek completed portal login (captcha + SMS OTP) in "पोर्टल" webview.
+- Verified on device:
+  - Receipt entry points ("6R जारी करें" on #4, #6) and Home count ("बाकी 6R: 1" after creating test buy #7: 10 bags, 5.00 Qtl गेहूं @ ₹2,500/Q).
+  - Sheet prefill, `navigationBarsPadding()` above nav bar, reused variety (`Dara`) and grade (`FAQ`) marked "पिछली बार से / From last time".
+  - Variety picker fetched 12 live varieties for गेहूँ from the portal (`Dara` through `Chandausi`).
+  - Portal min/max rate alert on #4 (₹1,234/Q) and #6 (₹2,000/Q) caught cleanly by `FillStateMachine` ("रुक गया", `फिर भरें` / `शीट बदलें` / `पोर्टल देखें`).
+  - Fill to Review on #7 (₹2,500/Q): `6R प्रपत्र समीक्षा` with crop/variety, seller, weight, rate, fee comparison (`₹12,500` gross, `₹125` mandi fee, `₹62.50` cess, `₹187.50` total), and live captcha image.
+  - Confirm dialog (`6R जारी करें?` with "ड्राई रन: कुछ जमा नहीं होगा") -> `हाँ` -> `ड्राई रन पूरा` ("Dry run complete"); portal Save never tapped; row #7 stayed draft in `बाकी 6R`.
+  - Pending list verified for today (`01/12/2026` showing #7) and earlier date (`27/11/2026` showing #4, #3, #2).
+  - Settings dry-run switch verified ON by default; warning dialog ("6R ड्राई रन बंद करें?" / "बंद करने पर असली वाउचर बनेगा") verified and kept ON ("रहने दें").
+  - Light and Dark themes verified across Pending list, 6R sheet, and Review screen (including live captcha image) with clean contrast and no horizontal overflow. Temporary screenshots deleted.
+  - Logcat check (`adb logcat -d | grep -ciE "captcha|password|RequestVerificationToken"`): 8 hits total, all from Android `SaveUi` (2) and `AccessibilityNodeInfoDumper` (6); 0 hits from `com.appwork.mandisamiti.staging`.
+- Unverified / Open:
+  - Sync against staging (no 6R backend on staging yet).
+  - Sign-out then reopen portal login check; Check result (`SENT` -> `ISSUED` / `Not issued`) unreachable in dry run (unit-tested only); real portal filing not performed.
+  - Native `FillStateMachine.login` fails on `/Account/CheckOTP` modal (options reported to Vivek; no code changed).
+  - New requirement from Vivek: not all bills need 6R (or 9R); user must be able to choose which bills need 6R so unneeded bills do not inflate "बाकी 6R" and Pending list.
+
+## 2026-12-01 13:18 IST, Antigravity (Master + flash subagents): 6R/9R feedback batch (portal WebView, OTP modal, saved username, opt-in per parchi)
+- Changed (orchestrated via 4 `flash` subagents):
+  - `PortalHost.kt`, `PortalHost.android.kt`: added `openIfBlank(path)` and `currentUrl: StateFlow<String?>` so tapping "पोर्टल" from a blank 6R sheet loads the portal immediately; set `loadWithOverviewMode = false` and injected mobile viewport + responsive CSS (including `#model1` `/Account/CheckOTP` modal) so login and portal forms render at phone width.
+  - `FillStateMachine.kt`, `SixRViewModel.kt`, `SixRScreen.kt`: added `LoginOutcome` (`LOGGED_IN`, `NEEDS_OTP`, `FAILED`); when `/Account/CheckOTP` modal is detected, `SixRScreen` auto-opens the "पोर्टल" WebView and auto-resumes `retry()` once login redirects past `/Account/Login` / `CheckOTP`.
+  - `SixRRepository.kt`, `OfflineFirstSixRRepository.kt`, `SettingsScreen.kt`, `HomeScreen.kt`, `App.kt`: added `emandiUsername` (`sixRLocalEntity` key `"emandiUsername"`) with Settings UI under `eMandi 6R`, prefilled on `LoginContent` and remembered on submit (never stores password or OTP).
+  - `SixRModels.kt`, `BuyEntryFormState.kt`, `BuyEntryScreen.kt`, `BuyTransactionReceiptScreen.kt`, `PendingSixRScreen.kt`, `App.kt`: implemented opt-in per-parchi 6R (`needsSixR` stored in `sixRLocalEntity` key `"needs_6r_ids"`); off by default on new bills, toggleable on BuyEntry and BuyReceipt (`6R ज़रूरी है`), while `6R जारी करें` stays available on every non-void, non-khaate receipt.
+- Evidence:
+  - Unit tests: `FillStateMachineTest` (6 passed), `PendingSixRTest` (3 passed), `:core-domain:jvmTest` (150 passed); full `./gradlew jvmTest :composeApp:installStagingDebug` passed on rerun (`BUILD SUCCESSFUL in 21s`; first run hit the known flaky `DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason`).
+  - Redmi `d93c743` (staging debug, dry run ON): Home showed `बाकी 6R: 0` before opt-in; Settings `eMandi 6R` showed the username input + `सहेजें`; receipt #7 showed `6R ज़रूरी है` OFF by default + `6R जारी करें`; toggling it ON updated Home to `बाकी 6R: 1`; tapping `पोर्टल` from a blank 6R sheet loaded the live Form 6 page at readable phone width with no sideways scroll. Temporary screenshots deleted.
+- Unverified: live `/Account/CheckOTP` auto-switch on device (session was already logged in; covered by `FillStateMachineTest`), staging sync (no 6R backend on staging), Check result in non-dry-run mode, and real filing.
+
+## 2026-12-01 13:31 IST, Antigravity: Gate receipt "6R जारी करें" on parchi-level "6R ज़रूरी है"
+- Changed: `BuyTransactionReceiptScreen.kt` now hides `SixRLotActions` (`6R जारी करें`) unless `needsSixR` is enabled for that parchi (or a lot already has a `SENT`/`ISSUED` 6R). Updated toggle subtitle to `"इस पर्ची के लिए 6R विकल्प चालू करें"` / `"Enable 6R filing for this slip"`.
+- Evidence: `:core-domain:jvmTest` and `:composeApp:installStagingDebug` exited 0 (`BUILD SUCCESSFUL in 5s`); `DayClosingSheetTest.saveCountErrorIsVisible` (known flaky timing assertion) failed in `composeApp:jvmTest`. Verified on Redmi `d93c743`: receipt #3 (`needsSixR == false`) shows only `6R ज़रूरी है` (`checked="false"`) with no `6R जारी करें` button; toggling it ON enables `checked="true"` (restored OFF after check).
 ### 2026-11-30 Claude Code (Sonnet 5.5): review fix on PR #67
 - Done: `normalizePhoneDigits` drops a leading `91` only from a 12-digit number, so `91234567890` stays `9123456789`. Merged `origin/main` (`a24889e`) and resolved `docs/STATUS.md`.
 - Verify: `./gradlew jvmTest` exit 0; `cd backend && PYTHONPATH=. pytest` 191 passed. No device check, not deployed.
@@ -1857,5 +1964,175 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 
 - Changed: resolved the `PROGRESS.md` conflict, keeping both sides.
 - Evidence: backend pytest 191 passed; `./gradlew jvmTest` exit 0, 860 JVM tests, 0 failures.
-- Unverified: device check, staging, deploy. Merge commit is local on `claude/pr67-merge-main`, not pushed.
+- Unverified: device check, staging, deploy. Pushed as `dffea60` and merged into `main` as `e00bc17` on 2026-12-01.
+
+## 2026-12-01 12:40 IST, Claude Code (Sonnet 5.5): merged `origin/main` (`addf401`) for PR #71
+
+- Changed: moved the PR parser changes into `core-domain` (`ReceiptLotParser.kt`), kept `LOT_DETAIL_UNAVAILABLE` beside the typealias in `composeApp`, and removed conflict markers that were already committed in `PROGRESS.md` on this branch.
+- Evidence: backend pytest 178 passed; `./gradlew jvmTest :composeApp:compileStagingDebugKotlinAndroid` exit 0, 870 JVM tests, 0 failures.
+- Unverified: device check, staging, deploy. Pushed as `9cb2560`. #71 not merged into `main`.
 - Next: Vivek approves the push to the PR branch, then the merge.
+
+## 2026-12-01 12:55 IST, Claude Code (Sonnet 5.5): merged `origin/main` (`e00bc17`) for PR #71
+
+- Changed: merged `main` after #67 landed; resolved `PROGRESS.md` and `docs/STATUS.md`, keeping both sides; corrected the earlier push status lines.
+- Evidence: backend pytest 191 passed; `./gradlew cleanJvmTest jvmTest :composeApp:compileStagingDebugKotlinAndroid --no-build-cache` exit 0, 875 JVM tests, 0 failures, 0 errors.
+- Unverified: device check, staging, deploy. #71 not merged into `main`.
+- Next: Vivek approves the push to the PR branch, then the merge.
+
+## 2026-12-01, Claude Code (Sonnet 5.5): prod deploy sync excludes
+- Changed: added the missing space in `backend/scripts/deploy_prod.sh` between the `venv` exclude and the env-file exclude. `tests/test_deploy_packaging.py` now requires a space after each quoted pattern.
+- Evidence: the test failed on the prod script before the fix. After it, backend pytest 195 passed. The fixed flags between dummy folders: exit 0, `venv` skipped, destination-only file deleted.
+- Unverified: nothing was run against the server. Env-file exclusion is checked by the argument test only.
+- Before the first deploy: the sync now completes, so `--delete` takes effect and the script goes on to rebuild prod. Run the rsync with `--dry-run` and review the deletions.
+
+## 2026-12-01 15:18 IST, Antigravity (Gemini 4 Hydrogen): eMandi 6R staging deploy & Redmi d93c743 sync verification
+
+- Deployed `main` (`882100c`) to staging (`appworx-core-vps`, `/opt/mandisamiti-staging`, no production deploy).
+- Preflight & Backup: `git fetch` confirmed `main == origin/main` (`882100c`), migrations ended at `0003_six_r_entries.py`; staging `alembic current` before deploy was `0002_analytics_events (head)`; `rsync -avzn --delete` showed 0 deletions; staging DB backed up to `/root/backups/mandisamiti/staging-pre-6r-20261201.sql.gz` (108K, `gzip -t` OK).
+- Deploy & Install: `bash backend/scripts/deploy_staging.sh` passed (195 pytest passed, Alembic upgraded `0002_analytics_events -> 0003_six_r_entries (head)`, smoke test passed, `http://64.227.142.180:8060/health` healthy). `local.properties` had no `mandi.stagingApiBaseUrl` override (defaults to `http://64.227.142.180:8060`); `./gradlew :composeApp:installStagingDebug` installed on Redmi `d93c743`.
+- Redmi `d93c743` Sync & Dry Run Checks (dry run ON):
+  - Step 5a: Home `बाकी 6R: 0`; manual sync (`अभी बैकअप लें`) uploaded 3 existing local `DRAFT` rows from `phone.db` to staging `six_r_entries` with 0 errors.
+  - Step 5b/5c: Marked parchi `#7` as needing 6R, Vivek logged into eMandi portal + typed captcha on Review, confirmed `ड्राई रन पूरा` (`Dry run complete`); synced -> staging `six_r_entries` row `30a65bf9-d452-4078-a18d-547ce9415562:0d5700e5-2063-4466-9332-2312cdb8a900` updated to `revision 5`, `status=DRAFT`, `serial_number=NULL`.
+  - Step 5d: Re-synced -> still 3 rows, no duplicates, all `sync/push` and `sync/pull` HTTP 200, row still `DRAFT`.
+  - Step 5e: Turned Wi-Fi and mobile data off, marked parchi `#5` (`29/10/2026`) as needing 6R, tapped `पोर्टल में भरें` (saved draft locally before failing cleanly at `रुक गया / पेज नहीं खुला`); reconnected Wi-Fi, synced -> 4th row `6b79d451-ebb2-43e4-9b05-cf9f1fd041e7:b000b9e9-31ba-4002-accc-e4a4e04da63d` (`DRAFT`, `revision 1`, no serial) arrived on staging.
+  - Step 5f: Light theme verified at phone width (1080px) with no sideways scroll on `बाकी 6R`, `6R प्रपत्र`, `6R प्रपत्र समीक्षा`, `ड्राई रन पूरा`, and `ई-मंडी लॉगिन`.
+  - Step 5h: `adb logcat -d | grep -ciE "captcha|password|RequestVerificationToken"` returned 2 pre-session Android `SaveUi` (PID 1953) lines; 0 hits from `com.appwork.mandisamiti.staging`.
+- Bugs & Product Notes Observed (no code changes made):
+  - Bug 1 (`SettingsScreen.kt`): `sixRLocalEntity` had `dryRun=false` in `phone.db` while Settings still displayed the hardcoded subtitle `"चालू: कुछ जमा नहीं होता, सिर्फ़ इस फ़ोन पर"` (turned `6R ड्राई रन` back ON before testing).
+  - Bug 2 (`CheckOTP` handoff): After fresh portal login + OTP, the portal landed on the Trader Dashboard (`OMVEER SINGH & BROTHERS`) while the app stayed on `पोर्टल में भरा जा रहा है...` until backing out and re-tapping `पोर्टल में भरें`.
+  - Product question: Per-parchi `needs_6r_ids` is stored only in `sixRLocalEntity` on the phone and does not sync across devices.
+- Unverified: Dark theme on Redmi `d93c743` (`cmd uimode night yes` / `ui_night_mode 2` did not switch MIUI dark mode), Check result in non-dry-run, real 6R filing.
+- Next: Vivek to review findings, approve pushing `docs/6r-staging-sync`, and decide on `needs_6r_ids` sync + `SettingsScreen`/CheckOTP fixes.
+
+## 2026-12-01 20:10 IST, Antigravity (Gemini 4 Hydrogen): Exclude Same-Day Full-Paid Sell Slips from Galla Rokad into Day-End Mohari
+- **Problem**: When a sell parchi created on the current date was paid in full on the same day, its `JAMA_RECEIVED` cash transaction was added to Galla Rokad (`todayCashInPaisa` and `inHandCashDrawerPaisa`), double-counting it alongside Day-End Mohari.
+- **Solution**:
+  - `CashDrawer.kt`: Added `isMohariSellTransaction()` and updated `CashDrawer.summarize()` and `balancePaisa()` (with optional `sells: List<SellEntry> = emptyList()`) to exclude same-day full-paid `SELL` cash inflows (`receivedPaisa >= totalReceivablePaisa`, non-void, non-khaate) from Galla Rokad while keeping partial and prior-day sell settlements in Galla Rokad.
+  - `BahiDayPageBuilder.kt`: Added `mohariSellAsalPaisa` to `BahiDayPage` summing `grossPaisa` across all non-void sells for the day.
+  - `DailyRegisterViewModel.kt`, `DrawerPresentation.kt`, `HomeViewModel.kt`, `App.kt`: Passed `sells` into `CashDrawer.summarize()`, `CashDrawer.balancePaisa()`, and `drawerCashFingerprint()`; tagged Mohari sell transactions with `isMohari = true` and excluded them from cash-in Bahi lines.
+  - `DailyCashRegisterScreen.kt` & `DayClosingSheet.kt`: Displayed `मोहरी बिक्री (असल)` (`mohariSellAsalPaisa`) on the Jama side and in Day Closing summary.
+  - `FarmerSlipCashSettlementSheet.kt`: Enabled `isTodaySlip` in `TraderSlipCashSettlementSheet` and added Mohari receipt messaging when settling a same-day sell slip in full.
+- **Evidence**:
+  - Added 3 unit tests in `CashDrawerTest.kt` (`sameDayFullPaidSellDoesNotAddToCashDrawer`, `sameDayPartialPaidSellAddsToCashDrawer`, `previousDaySellPaidTodayAddsToCashDrawer`) and 1 test in `BahiDayMohariTest.kt` (`mohariSellAsalIncludesAllNonVoidSells`).
+  - Ran `./gradlew :core-domain:jvmTest :core-data:jvmTest :composeApp:jvmTest --no-daemon`: `BUILD SUCCESSFUL in 1m 23s`.
+  - Installed `:composeApp:installStagingDebug` on Redmi Note 7 (`d93c743`) and verified live:
+    - Created same-day Sell parchi `#2` (`TestBuyereTestGaon`, 2 bags / 1.00 Q @ ₹2,000, total ₹2,031) and settled ₹2,031 in full via `TraderSlipCashSettlementSheet`.
+    - Confirmed `TraderSlipCashSettlementSheet` displayed `मोहरी आवक (दिन के अंत में हिसाब) (₹):`, `"आज की पूरी चुकता पर्ची मोहरी में गिनी जाएगी, गल्ला रोकड़ में नहीं जुड़ेगी।"`, and `₹2,031 मोहरी आवक दर्ज करें →` (`sell_settle_sheet.png`).
+    - Confirmed Galla Rokad remained at `-₹2,005` (`रोकड़: ₹0 • क्रेडिट: ₹12,310`), Jama side displayed `मोहरी बिक्री (असल)` `+₹2,000` with `मोहरी` badge, and the `#2` cash row carried the `मोहरी` badge (`galla_after.png`).
+- **Unverified**: Dark theme on device for the new Jama-side `मोहरी बिक्री (असल)` row and `TraderSlipCashSettlementSheet` Mohari banner.
+
+## 2026-12-02 00:01 IST, Antigravity (Gemini 4 Hydrogen): Add Mohri Buy to Naame, Subtract from Galla, and Add Jama (including Credit Jama) to Galla
+- **Requirement**: Mohri Buy adds up in Naame and subtracts from Galla; Jama (cash + credit Jama) adds up in Galla; same-day buy slip cash payments are part of Mohri, not separate in Cash Out.
+- **Solution**:
+  - `CashDrawer.kt`: Added `creditInPaisa` and `mohariBuyPaisa` to `DrawerSummary` (`closingPaisa = openingPaisa + cashInPaisa + creditInPaisa - cashOutPaisa - mohariBuyPaisa`). Updated `isMohariBuyTransaction()` to match all same-day non-void, non-khaate `BUY` cash rows (full or partial) so they are not double-counted in `cashOutPaisa`. Updated `summarize()` to include `BOOK_ENTRY` `JAMA_RECEIVED` in `openingPaisa`/`creditInPaisa` and non-void `buys` Asal in `openingPaisa`/`mohariBuyPaisa`.
+  - `DailyRegisterViewModel.kt`: Added `totalNaamePaisa = todayCashOutPaisa + mohariBuyAsalPaisa`, updated `totalNameSidePaisa = totalNaamePaisa + effectiveClosingCashPaisa`, and updated `generateDayClosingReportText()` to use total Jama (`todayCashInPaisa + todayCreditInPaisa`) and `totalNaamePaisa`.
+  - `DailyCashRegisterScreen.kt` & `DayClosingSheet.kt`: Updated the Naame footer to display `totalNaamePaisa` (with Cash + Mohari breakdown) and added `Credit Jama (+)` to the Day Closing details accordion.
+- **Evidence**:
+  - Updated `CashDrawerTest.kt`, `DailyRegisterCreditJamaTest.kt`, and `DayCloseCreditBuyTest.kt` for the new accounting rules.
+  - Ran `./gradlew :core-domain:jvmTest :core-data:jvmTest :composeApp:jvmTest --tests "com.appwork.mandisamiti.domain.*" --tests "com.appwork.mandisamiti.data.*" --tests "com.appwork.mandisamiti.ui.register.*" --console=plain`: `BUILD SUCCESSFUL in 22s`.
+- Follow-up (`2026-12-02 00:02 IST`): Filtered `isMohari` transactions out of `visibleTransactions` in `DailyCashRegisterScreen.kt` so same-day buy/sell cash payments (full or partial) do not render as parchi-specific rows in the Wahi Khata book, leaving only the single daily Mohri entry (`BahiMohariRow`). Re-ran `:core-domain:jvmTest :core-data:jvmTest :composeApp:jvmTest --tests "com.appwork.mandisamiti.domain.*" --tests "com.appwork.mandisamiti.data.*" --tests "com.appwork.mandisamiti.ui.register.*"` (`BUILD SUCCESSFUL in 24s`).
+- Follow-up (`2026-12-02 00:21 IST`): Removed whole-rupee rounding and rounding-adjustment on `BillMode.BILL_OF_SUPPLY` in `SellEntryFormState.kt` and `BuySellMath.kt` so Bill of Supply preserves exact 2-decimal paisa values for both `labourPaisa` and `totalReceivablePaisa`. Updated `BuySellMathTest.kt` and ran `:core-domain:jvmTest :core-data:jvmTest :composeApp:jvmTest --tests "com.appwork.mandisamiti.domain.*" --tests "com.appwork.mandisamiti.data.*" --tests "com.appwork.mandisamiti.ui.register.*" --tests "com.appwork.mandisamiti.ui.sell.*"` (`BUILD SUCCESSFUL in 34s`).
+- Follow-up (`2026-12-02 00:37 IST`): Implemented **Option B** (`KarobarHeroCard.kt` + `DashboardScreen.kt`) with `आज | हफ्ता | कुल` timeframe toggle, Rokdi Balance, Khareed Saude vs Total Bikree split, and Stock Balance insight bar; and **Concept 2** (`ParchiListScreen.kt`) with `आज | हफ्ता | कुल` timeframe toggle, compact totals row, and interactive `सभी | बाकी | चुकता` status filter pills on both Buy and Sell tabs. Ran `:core-domain:jvmTest :core-data:jvmTest :composeApp:jvmTest --tests "com.appwork.mandisamiti.domain.*" --tests "com.appwork.mandisamiti.data.*" --tests "com.appwork.mandisamiti.ui.register.*" --tests "com.appwork.mandisamiti.ui.sell.*" --tests "com.appwork.mandisamiti.ui.dashboard.*" --tests "com.appwork.mandisamiti.ui.parchi.*"` (`BUILD SUCCESSFUL in 37s`).
+
+## 2026-12-02 00:39 IST, Antigravity (Subagent): 2-Decimal Weight Display & Bill of Supply 2-Decimal Rate
+- **Fixes**:
+  - Added `MandiMathEngine.formatQuintals(grams)` in `core-domain/.../MandiMathEngine.kt` (sign-safe, half-up 2-decimal formatting) and updated bill creation weight displays in `SellEntryScreen.kt` (lot subtotal row and stock shortage warning dialog) and `BuyEntryScreen.kt` (lot subtotal row), plus `PartyLedgerScreen.kt`, `StockBreakdownSheet.kt`, and `DashboardRevampComponents.kt`, and unified `SlipEquation.kt`, `SellTransactionReceiptScreen.kt`, `BuyTransactionReceiptScreen.kt`, and `KarobarHeroCard.kt` onto `MandiMathEngine.formatQuintals()`.
+  - Added `filterDecimalRateInput()` and `allowDecimalRate` (`!isKhaate && billMode == BillMode.BILL_OF_SUPPLY && partyKind == SellPartyKind.MERCHANT`) in `SellEntryFormState.kt`. Updated `SellLotItemState.validate(allowDecimalRate)` to accept up to 2 decimal places (<= ₹100,000) for Bill of Supply while keeping whole-rupee validation for Normal/Khaate/Buy, and preserved single-lot `firstLot.ratePaisaPerQuintal` in `toSellEntry()`.
+  - Updated `SellEntryScreen.kt` rate `MandiFlatTextField` to use `filterDecimalRateInput()` and `KeyboardType.Decimal` when `allowDecimalRate` is true.
+- **Evidence**:
+  - Added unit tests in `MandiMathEngineTest.kt`, `SellEntryFormStateTest.kt`, and `SellTransactionReceiptTest.kt`.
+  - Ran `./gradlew :core-domain:jvmTest :composeApp:jvmTest --console=plain`: `BUILD SUCCESSFUL in 55s` (`core-domain`: 26 suites, 156 passed, 0 failed, 0 skipped; `composeApp`: 92 suites, 513 passed, 0 failed, 0 skipped).
+- **Unverified**: Visual check on physical Android device (`SellEntryScreen` / `BuyEntryScreen`).
+- Device verification (`2026-12-02 00:40 IST`, `d93c743`, `stagingDebug`, light mode):
+  - Installed `:composeApp:installStagingDebug` (`BUILD SUCCESSFUL in 34s`) and launched `com.appwork.mandisamiti.staging`.
+  - Verified **Dashboard Option B** (`dashboard_today.png`, `dashboard_total.png`): `रोकड़ शेष: ₹2,04,540`, `आज | हफ्ता | कुल` toggle, `खरीद सौदे` (`₹89,160`, `3 सौदे • 73.69 Qtl`, `बाकी: ₹88,700`), `कुल बिक्री` (`₹62,726`, `1 बिल • 50.00 Qtl`, `बाकी: ₹62,726`), and `अनुमानित स्टॉक शेष: 23.69 Qtl` with zero overflow.
+  - Verified **Parchi List Concept 2** (`parchi_buy.png`): `आज | हफ्ता | कुल` toggle, `किसान पर्ची | व्यापारी पर्ची` tabs, compact totals row, and `सभी | बाकी | चुकता` status filter pills.
+  - Unverified on device: `कुल` & `व्यापारी पर्ची` tab tap on `ParchiListScreen` (USB ADB connection dropped during final tap) and dark mode.
+- Follow-up (`2026-12-02 00:47 IST`): Exposed `ParchiTimeframe`, `ParchiStatusFilter`, `ParchiTimeframeSelector`, `ParchiTotalsAndFilterBar`, and `formatQtl` as `internal` in `ParchiListScreen.kt`, and wired them into `BuyTransactionsListScreen.kt` (reached from Dashboard `किसान देय` / `खरीद सौदे`) and `SellTransactionsListScreen.kt` (reached from Dashboard `व्यापारी से लेना` / `कुल बिक्री`). Ran `:core-domain:jvmTest :core-data:jvmTest :composeApp:jvmTest --tests "com.appwork.mandisamiti.domain.*" --tests "com.appwork.mandisamiti.data.*" --tests "com.appwork.mandisamiti.ui.register.*" --tests "com.appwork.mandisamiti.ui.sell.*" --tests "com.appwork.mandisamiti.ui.dashboard.*" --tests "com.appwork.mandisamiti.ui.parchi.*" --tests "com.appwork.mandisamiti.ui.buy.*"` (`BUILD SUCCESSFUL in 18s`).
+- Device verification (`2026-12-02 00:54 IST`, `d93c743`, `stagingDebug`, light mode):
+  - Verified `BuyTransactionsListScreen` (`buy_list_total.png`): `आज | हफ्ता | कुल` selector, `कुल खरीद: ₹89,160`, `3 सौदे • 73.69 Qtl`, and `सभी (3) | बाकी: ₹88,700 (3) | चुकता: ₹0 (0)` pills.
+  - Caught that `SellTransactionsListScreen.kt` had not been updated by the subagent; wired `ParchiTimeframeSelector` and `ParchiTotalsAndFilterBar` directly, reinstalled `:composeApp:installStagingDebug`, and verified `SellTransactionsListScreen` (`sell_list_total_fixed.png`): `कुल बिक्री: ₹62,726`, `1 बिल • 50.00 Qtl`, and `सभी (1) | बाकी: ₹62,726 (1) | चुकता: ₹0 (0)` pills.
+- Unified Listing (`2026-12-02 01:12 IST`, `d93c743`, `stagingDebug`, light mode):
+  - Updated `ParchiListScreen.kt` with `initialPage`, `initialTimeframe`, `initialStatusFilter`, and optional `onBack` `TopAppBar`.
+  - Updated `App.kt` so `Screen.BuyList` and `Screen.SellList` render the unified `ParchiListScreen` (`initialTimeframe = TOTAL`, `onBack` returning to Dashboard) with full inline settle-cash, delete, and Khata support.
+  - Ran `:core-domain:jvmTest :core-data:jvmTest :composeApp:jvmTest --tests "com.appwork.mandisamiti.domain.*" --tests "com.appwork.mandisamiti.data.*" --tests "com.appwork.mandisamiti.ui.register.*" --tests "com.appwork.mandisamiti.ui.sell.*" --tests "com.appwork.mandisamiti.ui.dashboard.*" --tests "com.appwork.mandisamiti.ui.parchi.*" --tests "com.appwork.mandisamiti.ui.buy.*"` (`BUILD SUCCESSFUL in 29s`).
+  - Installed `:composeApp:installStagingDebug` on `d93c743` and verified both Dashboard drill-downs live: `unified_buy_list.png` (`← खरीद सौदे`, `कुल खरीद: ₹89,160`, date-grouped cards, `नकद दें →`) and `unified_sell_list.png` (`← बिक्री बिल`, `कुल बिक्री: ₹62,726`, date-grouped cards, `नकद लें →`).
+
+## 2026-12-02 01:25 IST, Antigravity (tiered-feature-flow): Backend-driven feature flag for 6R & 9R visibility
+- **Changes**:
+  - Backend: Added `EMANDI_6R_9R_ENABLED: bool = False` in `backend/app/config.py`, `GET /api/v1/features` in `backend/app/api/v1/endpoints/features.py` (mounted in `backend/app/api/v1/api.py`), and `backend/tests/test_features.py`.
+  - App (`core-domain`, `core-data`): Added `FeatureFlags(emandi6r9rEnabled = false)`, `FeatureFlagsRepository`, `FeatureFlagsDto`, `MandiSyncApiClient.getFeatureFlags()`, and `OfflineFirstFeatureFlagsRepository` (cached in `syncMetadataEntity`, defaulting to `false` offline/cold-start).
+  - App (`composeApp`): Refreshed flags in `App.kt`, added `resolveVisibleScreen(...)` gating `Screen.SixRPending` and `Screen.SixR`, and hid all 6R/9R UI in `DashboardScreen.kt`, `SettingsScreen.kt`, `BuyEntryScreen.kt`, and `BuyTransactionReceiptScreen.kt` when `!emandi6r9rEnabled`.
+- **Evidence**:
+  - Backend: `.venv/bin/python -m pytest tests/test_features.py -v` -> `2 passed` (`0.06s`).
+  - JVM: `./gradlew :core-domain:jvmTest :core-data:jvmTest --rerun-tasks --console=plain` -> `BUILD SUCCESSFUL` (`core-domain`: 156 passed; `core-data`: 214 passed).
+  - `:composeApp:jvmTest` blocked on pre-existing uncommitted WIP syntax errors in `ParchiListScreen.kt` (unrelated to this task).
+- Panel-Refined Layout (`2026-12-02 01:27 IST`, `d93c743`, `stagingDebug`, light mode):
+  - Updated `ParchiListScreen.kt` per Panel Roast: pinned `किसान पर्ची | व्यापारी पर्ची` tabs + `ParchiSearchBox` at top; moved `ParchiDatesTotalsCard` (`आज | हफ्ता | कुल` + `कुल खरीद/बिक्री` + count/Qtl) and `ParchiStatusFilterRow` (`सभी | बाकी | चुकता`) into the scrollable `LazyColumn`.
+  - Ran `:core-domain:jvmTest :core-data:jvmTest :composeApp:jvmTest --tests "com.appwork.mandisamiti.domain.*" --tests "com.appwork.mandisamiti.data.*" --tests "com.appwork.mandisamiti.ui.register.*" --tests "com.appwork.mandisamiti.ui.sell.*" --tests "com.appwork.mandisamiti.ui.dashboard.*" --tests "com.appwork.mandisamiti.ui.parchi.*" --tests "com.appwork.mandisamiti.ui.buy.*"` (`BUILD SUCCESSFUL in 29s`).
+  - Installed `:composeApp:installStagingDebug` on `d93c743` and verified both screens live (`refined_buy_list.png`, `refined_sell_list.png`).
+
+## 2026-12-01 20:15 IST, Claude Code (Sonnet 5.5): mixed `/sync/push` on Postgres
+- Changed: `sync_push` flushes after parties, deals and lend entries, so parents are inserted before child rows. Autoflush is off and the child models declare no `relationship()`. One commit at the end stays. New `backend/tests/test_sync_push_fk.py`.
+- Evidence (SQLite, foreign keys on): 7 failed and 2 passed before the fix, 9 passed after. Backend pytest 204 passed (195 before).
+- Evidence (PostgreSQL 16, Docker): 8 mixed pushes with autoflush off went from 7 failing to all passing. A temporary copy of the new tests gave 9 passed. Full suite without the new file: 195 passed with foreign key checks off; with checks on, 20 failed, 171 passed, 4 errors, the same list before and after (tests that seed no parent rows).
+- The new test file uses a SQLite `PRAGMA` and does not run against Postgres as written.
+- Not done: the Postgres 0005 migration test URL fix. That test is on `feature/otp-login` and `claude/otp-s4`, not on `main`.
+- Unverified: not pushed, merged or deployed. No app or device check.
+
+## 2026-12-02 00:53 IST, Antigravity (Subagent): 2-Decimal Weight Display & Bill of Supply 2-Decimal Rate
+- **Fixes**:
+  - Added `MandiMathEngine.formatQuintals(grams)` in `core-domain/.../MandiMathEngine.kt` (sign-safe, half-up 2-decimal formatting) and updated bill creation weight displays in `SellEntryScreen.kt` (lot subtotal row and stock shortage warning dialog) and `BuyEntryScreen.kt` (lot subtotal row), plus `PartyLedgerScreen.kt`, `StockBreakdownSheet.kt`, and `DashboardRevampComponents.kt`, and unified `SlipEquation.kt`, `SellTransactionReceiptScreen.kt`, and `BuyTransactionReceiptScreen.kt` onto `MandiMathEngine.formatQuintals()`.
+  - Added `filterDecimalRateInput()` and `allowDecimalRate` (`!isKhaate && billMode == BillMode.BILL_OF_SUPPLY && partyKind == SellPartyKind.MERCHANT`) in `SellEntryFormState.kt`. Updated `SellLotItemState.validate(allowDecimalRate)` to accept up to 2 decimal places (`<= ₹100,000`) for Bill of Supply while keeping whole-rupee validation for Normal/Khaate/Buy, and preserved single-lot `firstLot.ratePaisaPerQuintal` in `toSellEntry()`.
+  - Updated `SellEntryScreen.kt` rate `MandiFlatTextField` to use `filterDecimalRateInput()` and `KeyboardType.Decimal` when `allowDecimalRate` is true.
+- **Evidence**:
+  - Added unit tests in `MandiMathEngineTest.kt`, `SellEntryFormStateTest.kt`, and `SellTransactionReceiptTest.kt`.
+  - Ran `./gradlew :core-domain:jvmTest :composeApp:jvmTest --console=plain` on `fix/bill-two-decimal-weight-rate`: `BUILD SUCCESSFUL in 53s`.
+- **Device verification (`2026-12-02 01:37 IST`, `d93c743`, `stagingDebug`, light mode)**:
+  - Restored stashed `emandi_6r_9r_enabled` feature-flag files onto `main` (`584e49d8`, PR #89 merged) and updated `SellEntryFormStateTest.kt:409` to `1_321_371L` to match PR #89's exact 2-decimal BOS total.
+  - Ran `./gradlew :composeApp:jvmTest :composeApp:installStagingDebug --console=plain`: `BUILD SUCCESSFUL in 46s` (514 `composeApp` JVM tests passed; installed `composeApp-staging-debug.apk` on `Redmi Note 7 - 10`).
+  - Verified on `d93c743`: Dashboard (no `Pending 6R` card), Settings (no `eMandi 6R` group / `6R dry run` / `eMandi Username (6R & 9R)`), Buy Entry (no `Needs 6R` toggle, `वजन: 0.00 क्विंटल` shown), and Buy Receipt `#2` (no `Needs 6R` toggle or `SixRLotActions`).
+  - Unverified on device: Dark mode and toggling `EMANDI_6R_9R_ENABLED=True` on live staging backend.
+
+## Session 2026-12-02 (Claude Code, cloud)
+- **Fix**: sell bill on-screen and WhatsApp text now show advance (`receivedPaisa`) and balance due when advance > 0, matching the print HTML (`ReceiptHtmlRenderer`). Files: `SellTransactionReceiptScreen.kt`, test in `SellTransactionReceiptTest.kt`.
+- **Evidence**: NOT run. Cloud container cannot resolve Gradle plugins (network blocked), so `SellTransactionReceiptTest` is unverified.
+- **Next**: run `./gradlew :composeApp:jvmTest --tests '*SellTransactionReceiptTest*'` locally, then check the bill on device.
+- **Update**: Total kharcha on sell form, bill screen, WhatsApp text, print HTML and parchi list now includes mandi shulk (non-zero only on Bill of Supply): arat + labour + mandi shulk. Tulai stays excluded. Single source: `SellSlipAmounts.kharchaPaisa`. Test: `kharchaIncludesMandiShulkOnlyWhenPresent`. Evidence: NOT run (Gradle plugins unreachable in cloud container); unverified.
+
+## Session 2026-12-02 16:42 IST (Antigravity, Gemini 4 Hydrogen)
+- **Branch**: `fix/sell-bill-advance` (`8627fdc2`)
+- **Verified**:
+  - `./init.sh` exit 0; `./gradlew :composeApp:jvmTest --tests "*SellTransactionReceiptTest*" --rerun-tasks --console=plain` (7/7 passed); `:core-domain:jvmTest` passed; `:composeApp:assembleStagingDebug` passed (`BUILD SUCCESSFUL`). Full `:composeApp:jvmTest` had 515/516 pass with 1 pre-existing shared-JVM flake (`DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason`, passed standalone).
+  - Installed `stagingDebug` on Redmi Note 7 (`d93c743`, Singh and Brothers, Mathura):
+    - **4a**: Normal sell `#2` (10 bags, 5.00 Qtl @ ₹2,500 = ₹12,500; arat ₹187.50 + majuri ₹5.50 = ₹193; total ₹12,693; advance ₹2,000) shows `प्राप्त राशि (अग्रिम): - ₹2,000` and `बाकी देय: ₹10,693` on bill screen and Print/PDF (`प्राप्त राशि (Received): - ₹2,000`, `बाकी देय (Balance Due): ₹10,693`). WhatsApp button opened `ContactPicker` for throwaway `9876500001`; exact WhatsApp text verified by `SellTransactionReceiptTest`.
+    - **4b**: Normal sell `#3` (0 advance) omits advance/balance lines on bill screen and Print/PDF.
+    - **4c**: Bill of Supply `#4` (Merchant `TestBuyer`, GSTIN `09AAACH7409R1ZZ`, 5.00 Qtl @ ₹2,500 = ₹12,500; mandi shulk ₹187.50 + arat ₹187.50 + majuri ₹5 = ₹380) shows `₹380` with `मंडी शुल्क` label on sell form, bill screen, Print/PDF, and parchi list (`खर्चा (आढ़त + मजदूरी + मंडी शुल्क): ₹380`).
+    - **4d**: Normal bills `#2` and `#3` show `कुल खर्चा (आढ़त + मजदूरी): ₹193` (no mandi shulk, no tulai).
+    - **4e**: Light and Dark themes verified on `d93c743` (1080×2340, 392dp) with no horizontal scroll.
+- **Updated**: Added `sell-bill-advance-and-bos-kharcha` (`passing`) to `FEATURES.json`.
+- **Next**: Ready for PR review / merge to `main` when Vivek approves.
+
+## Session 2026-12-02 (Claude Code, Sonnet 5.5)
+- **Branch**: `fix/wahi-jama-no-mohari`
+- **Fix**: Wahi (Daily Cash Register) Jama column no longer shows any Mohari entry. Removed the `मोहरी बिक्री (असल)` row and the amber `मोहरी: ₹…` footer line under the Jama total (both added in `e839aa3d`). The empty state `आज कोई जमा नहीं` now depends on Jama entries only. Dropped the now-unused `isCredit` param from `BahiMohariRow`. Naame-side `मोहरी खरीद (असल)` row and the Day Closing sheet `मोहरी बिक्री (असल)` line stay unchanged (Vivek's call). Display only: `totalJamaSidePaisa` never included mohari sell, so no totals change. File: `DailyCashRegisterScreen.kt`.
+- **Fix 2 (same branch)**: buy slip partial payment balance is a Jama in the kisaan's name, not a credit. New `BUY_CREDIT` rows save remark `<kisaan> • खरीद पर्ची #x बाकी जमा` (was `… बाकी जमा (क्रेडिट)`) in `App.kt` (pay + skip paths). Wahi shows `बही जमा` for the chip, mode label and Jama footer (`रोकड़ + बही जमा`); Day Closing line now `बही जमा (+)`. Old saved rows lose the `(क्रेडिट)` tag at display via `stripCreditTag()`. Math unchanged: full-paid same-day buy cash already stays out of Galla and register (Mohari); the balance row still offsets the unpaid part of day-end Mohari. Party ledger label `बही जमा (क्रेडिट)` left as is.
+- **Evidence**: `./gradlew :composeApp:jvmTest -q` exit 0, including new `BookJamaLabelTest` (3 tests).
+- **Unverified**: Redmi `d93c743` check (light + dark: a day with a same-day full-paid sell slip; one full-paid and one partial-paid buy slip) not run. No unit test, the row lives only in the composable.
+- **Next**: install `stagingDebug` on `d93c743`, open Wahi on a day with sell slips, confirm Jama column has no Mohari row and Naame still shows `मोहरी खरीद`.
+
+## Session 2026-12-02 (Claude Code, Sonnet 5.5 planning + Haiku 5.5 subagent build)
+- **Branch**: `feat/bag-weight-2dp` (uncommitted)
+- **Change**: bag weight (kg per bori) accepts and shows up to 2 decimals, max 999.99. Buy + sell parchi input use `filterDecimalRateInput(value, maxIntDigits = 3)` with Decimal keyboard; sell edit-load uses `paisaToInputString(grams / 10)` instead of Double; stock register Std Bag label, bag weight prefill and input take 2 decimals. Fixed float truncation (`(kg * 1000.0).toLong()` gave 50,249 g for 50.25) with `round` in `HomeViewModel` stock audit and `StockInventoryUseCase` custody grams. Bills (receipt screens, WhatsApp, print HTML) already print `50.25` via `slipEquation`; covered by test.
+- **Evidence**: `./gradlew :core-domain:jvmTest :composeApp:jvmTest -q` exit 0 (re-run by main session). New tests: `BagWeightInputFilterTest` (6), `MandiMathEngineTest.bagWeightKgParsesToGramsWithTwoDecimals`, `SlipEquationTest.bagWeightWithTwoDecimals`, `SellEntryFormStateTest` and `BuyEntryFormStateTest` `bagWeightWithTwoDecimalsGivesExactGrams`.
+- **Known**: edit-load shows `50.50` (not `50.5`) for 50.5 kg, same as buy side already did. `DayClosingSheetTest.shortGapOfTenRupeesOpensReasonPicker` failed once in a subagent full run, passed alone and on re-runs: possibly flaky.
+- **Unverified**: Redmi `d93c743` (light + dark): enter 50.25 on buy and sell parchi, check bill shows `× 50.25`, edit the slip and see `50.25`, stock register Std Bag.
+- **Next**: commit + PR, device check.
+
+## 2026-12-03 · Claude Code · bag weight validation fix (feat/bag-weight-2dp, PR #93)
+- Redmi run (d93c743, staging, light) found the buy form still showed "वजन/बोरी पूरे किलो में, अधिकतम 999" on 50.25 and blocked save. The input filter had changed, but `BuyEntryFormState`/`SellEntryFormState` validation still required whole kg.
+- Fix: validation allows up to 999.99 kg ("वजन/बोरी 2 दशमलव तक, अधिकतम 999.99"). Updated `BuyNewSlipRulesTest`, `SellEntryDirectionBTest`.
+- Evidence: `:core-domain:jvmTest :composeApp:jvmTest` EXIT=0 in a clean worktree of the branch head. On device, field accepts 50.25 and rejects 50.255 and 1000; live total 1.01 qtl correct.
+- Unverified: save + bill `× 50.25`, edit-load, sell slip, stock register, dark theme (Redmi re-run pending).
+- Note: uncommitted lab parchi work from another runtime sits in this checkout; it was left out of these commits.

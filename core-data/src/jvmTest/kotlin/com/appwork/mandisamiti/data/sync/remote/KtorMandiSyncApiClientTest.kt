@@ -224,4 +224,29 @@ class KtorMandiSyncApiClientTest {
         val ex404 = assertIs<EventsPushHttpException>(err404)
         assertEquals(404, ex404.statusCode)
     }
+
+    @Test
+    fun getFeatureFlags_fetchesPublicEndpointAndParsesFlag() = runTest {
+        val reqs = mutableListOf<HttpRequestData>()
+        val apiTrue = client(token = null, captured = reqs) {
+            json(HttpStatusCode.OK, """{"emandi_6r_9r_enabled":true}""")
+        }
+        val resTrue = apiTrue.getFeatureFlags()
+        assertTrue(resTrue.isSuccess)
+        assertEquals(true, resTrue.getOrThrow().emandi6r9rEnabled)
+        assertEquals("$base/api/v1/features", reqs.single().url.toString())
+        assertEquals(HttpMethod.Get, reqs.single().method)
+
+        val apiFalse = client(token = null) {
+            json(HttpStatusCode.OK, """{"emandi_6r_9r_enabled":false}""")
+        }
+        val resFalse = apiFalse.getFeatureFlags()
+        assertTrue(resFalse.isSuccess)
+        assertEquals(false, resFalse.getOrThrow().emandi6r9rEnabled)
+
+        val apiError = client(token = null) {
+            json(HttpStatusCode.ServiceUnavailable, """{"detail":"down"}""")
+        }
+        assertTrue(apiError.getFeatureFlags().isFailure)
+    }
 }

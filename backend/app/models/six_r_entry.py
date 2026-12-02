@@ -30,6 +30,7 @@ class SixREntry(Base):
     mandi_fee_paisa = Column(BigInteger, nullable=False, default=0)
     cess_paisa = Column(BigInteger, nullable=False, default=0)
     serial_number = Column(String, nullable=True)
+    other_serials = Column(String, nullable=False, default="", server_default="")  # comma separated
     sent_at = Column(BigInteger, nullable=True)
     issued_at = Column(BigInteger, nullable=True)
     revision = Column(Integer, default=1)

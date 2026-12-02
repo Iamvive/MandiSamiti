@@ -3,6 +3,7 @@ package com.appwork.mandisamiti.platform
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.os.Looper
 import android.util.Base64
 import android.webkit.CookieManager
 import android.webkit.JsResult
@@ -20,16 +21,39 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.appwork.mandisamiti.domain.sixr.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
 import kotlin.coroutines.resume
+
+private const val MOBILE_PORTAL_CSS = """
+html, body { max-width: 100% !important; overflow-x: hidden !important; font-size: 16px !important; }
+* { box-sizing: border-box !important; }
+.container, .container-fluid, .row, .form-horizontal, .form-group { width: 100% !important; max-width: 100% !important; min-width: 0 !important; margin-left: 0 !important; margin-right: 0 !important; }
+.container, .container-fluid { padding-left: 10px !important; padding-right: 10px !important; }
+[class*="col-"] { width: 100% !important; max-width: 100% !important; float: none !important; margin-left: 0 !important; }
+input:not([type="radio"]):not([type="checkbox"]), select, textarea { width: 100% !important; max-width: 100% !important; font-size: 16px !important; min-height: 44px !important; }
+input[type="radio"], input[type="checkbox"] { width: auto !important; min-height: 20px !important; min-width: 20px !important; }
+button, .btn, input[type="submit"], input[type="button"] { min-height: 44px !important; font-size: 16px !important; max-width: 100% !important; white-space: normal !important; }
+img { max-width: 100% !important; height: auto !important; }
+.modal-dialog { width: auto !important; max-width: 94vw !important; margin: 16px auto !important; }
+.modal-content { width: 100% !important; height: auto !important; min-height: 0 !important; }
+.modal-body { padding: 16px !important; }
+"""
+
+private const val VIEWPORT_INJECT_JS =
+    "(function(){if(!document.querySelector('meta[name=\"viewport\"]')){var m=document.createElement('meta');m.name='viewport';m.content='width=device-width, initial-scale=1.0';document.head.appendChild(m);}})();"
 
 @SuppressLint("SetJavaScriptEnabled")
 private class AndroidPortalPage(context: Context, private val css: String) : PortalPage {
     private val engine = context.assets.open("emandi/engine.js").bufferedReader().use { it.readText() }
     private var alert: String? = null
     private var loading: CompletableDeferred<Boolean>? = null
+    private val _currentUrl = MutableStateFlow<String?>(null)
+    val currentUrl: StateFlow<String?> = _currentUrl.asStateFlow()
     val progress = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal)
 
     val web = WebView(context).apply {
@@ -39,7 +63,7 @@ private class AndroidPortalPage(context: Context, private val css: String) : Por
         settings.allowContentAccess = false
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         settings.useWideViewPort = true
-        settings.loadWithOverviewMode = true
+        settings.loadWithOverviewMode = false
         settings.setSupportZoom(true)
         settings.builtInZoomControls = true
         settings.displayZoomControls = false
@@ -50,12 +74,23 @@ private class AndroidPortalPage(context: Context, private val css: String) : Por
                 !isAllowedPortalUrl(request.url.toString())
 
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
-                if (url != "about:blank" && !isAllowedPortalUrl(url)) view.stopLoading()
+                if (url != "about:blank" && !isAllowedPortalUrl(url)) {
+                    view.stopLoading()
+                } else {
+                    _currentUrl.value = url
+                }
             }
 
             override fun onPageFinished(view: WebView, url: String) {
                 if (isAllowedPortalUrl(url)) {
-                    view.evaluateJavascript("$engine;window.__emandi.style(${JSONObject.quote(css)})", null)
+                    _currentUrl.value = url
+                    val combinedCss = if (css.isBlank()) MOBILE_PORTAL_CSS else "$css\n$MOBILE_PORTAL_CSS"
+                    view.evaluateJavascript(
+                        "$VIEWPORT_INJECT_JS$engine;window.__emandi.style(${JSONObject.quote(combinedCss)})",
+                        null,
+                    )
+                } else if (url == "about:blank") {
+                    _currentUrl.value = url
                 }
                 loading?.complete(isAllowedPortalUrl(url))
             }
@@ -114,6 +149,8 @@ private class AndroidPortalPage(context: Context, private val css: String) : Por
         return List(missing.length()) { missing.getString(it) }
     }
 
+    override suspend fun loadedWithout(name: String) = call("loadedWithout(${q(name)})") == true
+
     override suspend fun set(name: String, value: String) = call("set(${q(name)},${q(value)})") == true
 
     override suspend fun options(name: String): List<PortalOption> {
@@ -153,6 +190,18 @@ private class AndroidPortalPage(context: Context, private val css: String) : Por
     }
 
     override fun takeAlert(): String? = alert.also { alert = null }
+
+    fun openIfBlank(path: String) {
+        val normalizedPath = if (path.startsWith("/")) path else "/$path"
+        val targetUrl = PORTAL_ORIGIN + normalizedPath
+        if (!isAllowedPortalUrl(targetUrl)) return
+        val load = {
+            if (web.url.isNullOrBlank() || web.url == "about:blank") {
+                web.loadUrl(targetUrl)
+            }
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) load() else web.post(load)
+    }
 }
 
 @Composable
@@ -175,6 +224,8 @@ actual fun rememberPortalHandle(css: String): PortalHandle? {
                 )
             },
             decodeImage = { bytes -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() },
+            currentUrl = page.currentUrl,
+            onOpenIfBlank = page::openIfBlank,
         )
     }
 }

@@ -1,5 +1,7 @@
 package com.appwork.mandisamiti.ui.buy
 
+import com.appwork.mandisamiti.ui.sell.filterDecimalRateInput
+
 fun buyEntryActions(
     formState: BuyEntryFormState,
     onSaveTriggered: () -> Unit,
@@ -27,7 +29,7 @@ fun buyEntryActions(
         when (field) {
             BuyLotField.Crop -> lot.cropName = value
             BuyLotField.Bags -> lot.bags = value.filter { it.isDigit() }.take(4)
-            BuyLotField.WeightPerBag -> lot.weightPerBagKg = value.filter { it.isDigit() }.take(3)
+            BuyLotField.WeightPerBag -> lot.weightPerBagKg = filterDecimalRateInput(value, maxIntDigits = 3)
             BuyLotField.ExtraWeight -> lot.extraWeightKg = value.take(5)
             BuyLotField.Rate -> lot.ratePerQuintal = value.filter { it.isDigit() }.take(6)
             BuyLotField.LabMode -> lot.labMode = value == "1"

@@ -240,7 +240,7 @@ class SyncEngine(
                 rate_paisa_per_quintal = it.rate_paisa_per_quintal, mandi_fee_paisa = it.mandi_fee_paisa,
                 cess_paisa = it.cess_paisa, serial_number = it.serial_number, sent_at = it.sent_at,
                 issued_at = it.issued_at, revision = it.revision.toInt(), is_deleted = it.is_deleted.toInt(),
-                created_at = it.created_at, updated_at = it.updated_at,
+                created_at = it.created_at, updated_at = it.updated_at, other_serials = it.other_serials,
             )
         }
 
@@ -601,6 +601,7 @@ class SyncEngine(
                             created_at = s.created_at.takeIf { it > 0 } ?: res.server_sync_time,
                             updated_at = s.updated_at.takeIf { it > 0 } ?: res.server_sync_time,
                             revision = s.revision.toLong(), is_deleted = s.is_deleted.toLong(), sync_status = 1L,
+                            other_serials = s.other_serials,
                         )
                     )
                 }

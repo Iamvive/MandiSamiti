@@ -1,9 +1,11 @@
 package com.appwork.mandisamiti.ui.parchi
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,13 +17,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Agriculture
 import androidx.compose.material.icons.filled.Close
@@ -41,6 +46,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,6 +58,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +74,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.appwork.mandisamiti.domain.math.MandiCurrencyFormatter
 import com.appwork.mandisamiti.domain.math.MandiMathEngine
 import com.appwork.mandisamiti.domain.math.sellSlipAmounts
 import com.appwork.mandisamiti.domain.model.BuyEntry
@@ -93,9 +101,13 @@ import com.appwork.mandisamiti.ui.theme.MandiTextPrimary
 import com.appwork.mandisamiti.ui.theme.MandiTextSecondary
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 
 enum class ParchiTab(
@@ -117,7 +129,24 @@ enum class ParchiTab(
     fun getTitle(isEnglish: Boolean): String = if (isEnglish) titleEn else titleHi
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+enum class ParchiTimeframe(
+    val labelHi: String,
+    val labelEn: String
+) {
+    TODAY("आज", "Today"),
+    WEEK("हफ्ता", "Week"),
+    TOTAL("कुल", "Total");
+
+    fun label(isEnglish: Boolean): String = if (isEnglish) labelEn else labelHi
+}
+
+enum class ParchiStatusFilter {
+    ALL,
+    PENDING,
+    PAID
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun ParchiListScreen(
     buys: List<BuyEntry>,
@@ -135,11 +164,16 @@ fun ParchiListScreen(
     onDeleteSell: ((String) -> Unit)? = null,
     onOpenPartyKhata: ((Party) -> Unit)? = null,
     isEnglish: Boolean = false,
+    initialPage: Int = 0,
+    initialTimeframe: ParchiTimeframe = ParchiTimeframe.TODAY,
+    initialStatusFilter: ParchiStatusFilter = ParchiStatusFilter.ALL,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
+    val pagerState = rememberPagerState(initialPage = initialPage.coerceIn(0, 1), pageCount = { 2 })
     var query by rememberSaveable { mutableStateOf("") }
+    var timeframe by rememberSaveable(initialTimeframe) { mutableStateOf(initialTimeframe) }
     var lastPartyClickMs by remember { mutableStateOf(0L) }
     val debouncedOpenPartyKhata: ((Party) -> Unit)? = if (onOpenPartyKhata != null) {
         { party ->
@@ -151,7 +185,36 @@ fun ParchiListScreen(
         }
     } else null
 
+    val tz = TimeZone.currentSystemDefault()
+    val today = Clock.System.now().toLocalDateTime(tz).date
+    val todayStartMs = remember(today, tz) { today.atStartOfDayIn(tz).toEpochMilliseconds() }
+    val tomorrowStartMs = remember(today, tz) { today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz).toEpochMilliseconds() }
+    val weekStartMs = remember(today, tz) { today.minus(6, DateTimeUnit.DAY).atStartOfDayIn(tz).toEpochMilliseconds() }
+
     Scaffold(
+        topBar = {
+            if (onBack != null) {
+                TopAppBar(
+                    title = {
+                        Text(
+                            if (pagerState.currentPage == 0) {
+                                if (isEnglish) "Buy Slips" else "खरीद सौदे"
+                            } else {
+                                if (isEnglish) "Sell Bills" else "बिक्री बिल"
+                            }
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = if (isEnglish) "Back" else "पीछे"
+                            )
+                        }
+                    }
+                )
+            }
+        },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
@@ -179,11 +242,11 @@ fun ParchiListScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            // ViewPager Tab Row
+            // ViewPager Tab Row (Pinned Party Switcher)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
             ) {
                 TabRow(
                     selectedTabIndex = pagerState.currentPage,
@@ -246,6 +309,11 @@ fun ParchiListScreen(
                     0 -> KisaanParchiView(
                         buys = buys,
                         query = query,
+                        timeframe = timeframe,
+                        onSelectTimeframe = { timeframe = it },
+                        todayStartMs = todayStartMs,
+                        weekStartMs = weekStartMs,
+                        tomorrowStartMs = tomorrowStartMs,
                         parties = parties,
                         partyNamesById = partyNamesById,
                         gallaCashPaisa = gallaCashPaisa,
@@ -253,11 +321,17 @@ fun ParchiListScreen(
                         onSettleBuySlipCash = onSettleBuySlipCash,
                         onDeleteBuy = onDeleteBuy,
                         onOpenPartyKhata = debouncedOpenPartyKhata,
+                        initialStatusFilter = if (initialPage == 0) initialStatusFilter else ParchiStatusFilter.ALL,
                         isEnglish = isEnglish
                     )
                     1 -> VyapariParchiView(
                         sells = sells,
                         query = query,
+                        timeframe = timeframe,
+                        onSelectTimeframe = { timeframe = it },
+                        todayStartMs = todayStartMs,
+                        weekStartMs = weekStartMs,
+                        tomorrowStartMs = tomorrowStartMs,
                         parties = parties,
                         partyNamesById = partyNamesById,
                         gallaCashPaisa = gallaCashPaisa,
@@ -265,6 +339,7 @@ fun ParchiListScreen(
                         onSettleSellSlipCash = onSettleSellSlipCash,
                         onDeleteSell = onDeleteSell,
                         onOpenPartyKhata = debouncedOpenPartyKhata,
+                        initialStatusFilter = if (initialPage == 1) initialStatusFilter else ParchiStatusFilter.ALL,
                         isEnglish = isEnglish
                     )
                 }
@@ -277,6 +352,11 @@ fun ParchiListScreen(
 private fun KisaanParchiView(
     buys: List<BuyEntry>,
     query: String,
+    timeframe: ParchiTimeframe,
+    onSelectTimeframe: (ParchiTimeframe) -> Unit,
+    todayStartMs: Long,
+    weekStartMs: Long,
+    tomorrowStartMs: Long,
     parties: List<Party>,
     partyNamesById: Map<String, String>,
     gallaCashPaisa: Long,
@@ -284,28 +364,43 @@ private fun KisaanParchiView(
     onSettleBuySlipCash: ((buyId: String, amountPaisa: Long) -> Unit)? = null,
     onDeleteBuy: ((String) -> Unit)? = null,
     onOpenPartyKhata: ((Party) -> Unit)? = null,
+    initialStatusFilter: ParchiStatusFilter = ParchiStatusFilter.ALL,
     isEnglish: Boolean
 ) {
     val nonVoidBuys = remember(buys) { buys.filter { !it.isVoid } }
+    val timeframeBuys = remember(nonVoidBuys, timeframe, todayStartMs, weekStartMs, tomorrowStartMs) {
+        nonVoidBuys.filterByTimeframe(timeframe, todayStartMs, weekStartMs, tomorrowStartMs) { it.entryDate }
+    }
 
-    // Metrics calculation:
-    // 1. Total Net Procured Value: sum of netPayablePaisa
-    // 2. Gross: sum of grossPaisa
-    // 3. Total Net Grain Procured: sum of totalWeightGrams in Quintals
-    val totalNetProcuredPaisa = remember(nonVoidBuys) { nonVoidBuys.sumOf { it.netPayablePaisa } }
-    val totalGrossPaisa = remember(nonVoidBuys) { nonVoidBuys.sumOf { it.grossPaisa } }
-    val totalWeightGrams = remember(nonVoidBuys) { nonVoidBuys.sumOf { it.totalWeightGrams } }
+    var statusFilter by rememberSaveable(initialStatusFilter) { mutableStateOf(initialStatusFilter) }
+
+    val totalBuyPaisa = remember(timeframeBuys) {
+        timeframeBuys.sumOf { (it.grossPaisa - it.commissionPaisa - it.labourPaisa).coerceAtLeast(0L) }
+    }
+    val totalWeightGrams = remember(timeframeBuys) { timeframeBuys.sumOf { it.totalWeightGrams } }
+    val pendingBuys = remember(timeframeBuys) { timeframeBuys.filter { buyDuePaisa(it) > 0L } }
+    val paidBuys = remember(timeframeBuys) { timeframeBuys.filter { buyDuePaisa(it) <= 0L } }
+    val pendingPaisa = remember(pendingBuys) { pendingBuys.sumOf { buyDuePaisa(it) } }
+    val paidPaisa = remember(paidBuys) { paidBuys.sumOf { it.paidPaisa.coerceAtLeast(0L) } }
+
+    val filteredBuys = remember(timeframeBuys, pendingBuys, paidBuys, statusFilter) {
+        when (statusFilter) {
+            ParchiStatusFilter.ALL -> timeframeBuys
+            ParchiStatusFilter.PENDING -> pendingBuys
+            ParchiStatusFilter.PAID -> paidBuys
+        }
+    }
 
     var settlingBuy by remember { mutableStateOf<BuyEntry?>(null) }
     var pendingDeleteBuy by remember { mutableStateOf<BuyEntry?>(null) }
 
-    val dateGroupedEntries = remember(nonVoidBuys) {
-        nonVoidBuys
+    val dateGroupedEntries = remember(filteredBuys) {
+        filteredBuys
             .sortedByDescending { it.entryDate }
             .groupBy { epochToLocalDate(it.entryDate) }
     }
-    val searchGroups = remember(query, nonVoidBuys, parties) {
-        filterSlipsByParty(query, nonVoidBuys, parties, { it.farmerId }, ::buyDuePaisa, { it.entryDate })
+    val searchGroups = remember(query, filteredBuys, parties) {
+        filterSlipsByParty(query, filteredBuys, parties, { it.farmerId }, ::buyDuePaisa, { it.entryDate })
     }
     val expandedPaid = remember(query) { mutableStateMapOf<String, Boolean>() }
 
@@ -314,26 +409,116 @@ private fun KisaanParchiView(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 80.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        item(key = "kisaan_dates_totals_card") {
+            ParchiDatesTotalsCard(
+                selectedTimeframe = timeframe,
+                onSelectTimeframe = onSelectTimeframe,
+                totalLabel = if (isEnglish) "Total Buy" else "कुल खरीद",
+                totalPaisa = totalBuyPaisa,
+                countUnitText = if (isEnglish) {
+                    "${timeframeBuys.size} deals • ${formatQtl(totalWeightGrams)} Qtl"
+                } else {
+                    "${timeframeBuys.size} सौदे • ${formatQtl(totalWeightGrams)} Qtl"
+                },
+                isEnglish = isEnglish
+            )
+        }
+        item(key = "kisaan_status_filters") {
+            ParchiStatusFilterRow(
+                totalCount = timeframeBuys.size,
+                pendingCount = pendingBuys.size,
+                pendingPaisa = pendingPaisa,
+                paidCount = paidBuys.size,
+                paidPaisa = paidPaisa,
+                selectedFilter = statusFilter,
+                onSelectFilter = { statusFilter = it },
+                isEnglish = isEnglish
+            )
+        }
         if (query.isNotBlank()) {
-            if (searchGroups.isEmpty()) {
-                item(key = "kisaan_search_empty") { SearchEmptyState(isEnglish) }
-            } else {
-                searchGroups.forEach { g ->
-                    item(key = "ks_sum_${g.party.id}") {
-                        PartySearchSummary(
-                            name = g.party.name,
-                            village = g.party.village,
-                            phone = g.party.phone,
-                            unpaidCount = g.unpaid.size,
-                            totalDuePaisa = g.totalDuePaisa,
-                            isReceivable = false,
-                            isEnglish = isEnglish
+                if (searchGroups.isEmpty()) {
+                    item(key = "kisaan_search_empty") { SearchEmptyState(isEnglish) }
+                } else {
+                    searchGroups.forEach { g ->
+                        item(key = "ks_sum_${g.party.id}") {
+                            PartySearchSummary(
+                                name = g.party.name,
+                                village = g.party.village,
+                                phone = g.party.phone,
+                                unpaidCount = g.unpaid.size,
+                                totalDuePaisa = g.totalDuePaisa,
+                                isReceivable = false,
+                                isEnglish = isEnglish
+                            )
+                        }
+                        items(g.unpaid, key = { "ks_u_${it.id}" }) { buy ->
+                            KisaanSlipCard(
+                                buy = buy,
+                                farmerName = g.party.name,
+                                onOpenReceipt = { onOpenReceipt(buy.id) },
+                                onSettleCash = { settlingBuy = buy },
+                                onDelete = if (onDeleteBuy != null) ({ pendingDeleteBuy = buy }) else null,
+                                parties = parties,
+                                onOpenPartyKhata = onOpenPartyKhata,
+                                isEnglish = isEnglish
+                            )
+                        }
+                        if (g.paid.isNotEmpty()) {
+                            val open = statusFilter == ParchiStatusFilter.PAID || expandedPaid[g.party.id] == true
+                            if (statusFilter != ParchiStatusFilter.PAID) {
+                                item(key = "ks_fold_${g.party.id}") {
+                                    PaidSlipsFold(g.paid.size, open, { expandedPaid[g.party.id] = !open }, isEnglish)
+                                }
+                            }
+                            if (open) {
+                                items(g.paid, key = { "ks_p_${it.id}" }) { buy ->
+                                    Box(Modifier.alpha(0.6f)) {
+                                        KisaanSlipCard(
+                                            buy = buy,
+                                            farmerName = g.party.name,
+                                            onOpenReceipt = { onOpenReceipt(buy.id) },
+                                            onSettleCash = { settlingBuy = buy },
+                                            onDelete = if (onDeleteBuy != null) ({ pendingDeleteBuy = buy }) else null,
+                                            parties = parties,
+                                            onOpenPartyKhata = onOpenPartyKhata,
+                                            isEnglish = isEnglish
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (dateGroupedEntries.isEmpty()) {
+                item(key = "kisaan_empty") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = emptySlipsMessage(
+                                timeframe = timeframe,
+                                statusFilter = statusFilter,
+                                hasTimeframeSlips = timeframeBuys.isNotEmpty(),
+                                isBuy = true,
+                                isEnglish = isEnglish
+                            ),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MandiTextMuted
                         )
                     }
-                    items(g.unpaid, key = { "ks_u_${it.id}" }) { buy ->
+                }
+            } else {
+                dateGroupedEntries.forEach { (date, slips) ->
+                    item(key = "header_buy_${date}") {
+                        DateSectionHeader(date = date, isEnglish = isEnglish)
+                    }
+                    items(slips, key = { it.id }) { buy ->
                         KisaanSlipCard(
                             buy = buy,
-                            farmerName = g.party.name,
+                            farmerName = partyNamesById[buy.farmerId] ?: buy.farmerId,
                             onOpenReceipt = { onOpenReceipt(buy.id) },
                             onSettleCash = { settlingBuy = buy },
                             onDelete = if (onDeleteBuy != null) ({ pendingDeleteBuy = buy }) else null,
@@ -342,94 +527,9 @@ private fun KisaanParchiView(
                             isEnglish = isEnglish
                         )
                     }
-                    if (g.paid.isNotEmpty()) {
-                        val open = expandedPaid[g.party.id] == true
-                        item(key = "ks_fold_${g.party.id}") {
-                            PaidSlipsFold(g.paid.size, open, { expandedPaid[g.party.id] = !open }, isEnglish)
-                        }
-                        if (open) {
-                            items(g.paid, key = { "ks_p_${it.id}" }) { buy ->
-                                Box(Modifier.alpha(0.6f)) {
-                                    KisaanSlipCard(
-                                        buy = buy,
-                                        farmerName = g.party.name,
-                                        onOpenReceipt = { onOpenReceipt(buy.id) },
-                                        onSettleCash = { settlingBuy = buy },
-                                        onDelete = if (onDeleteBuy != null) ({ pendingDeleteBuy = buy }) else null,
-                                        parties = parties,
-                                        onOpenPartyKhata = onOpenPartyKhata,
-                                        isEnglish = isEnglish
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-        // Top 3 Cards
-        item(key = "kisaan_kpi_cards") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ParchiKpiCard(
-                    title = if (isEnglish) "Net Procured" else "कुल नेट खरीद",
-                    value = "₹${MandiMathEngine.formatIndianGrouping(totalNetProcuredPaisa / 100)}",
-                    subtitle = if (isEnglish) "Payable" else "शुद्ध देय",
-                    modifier = Modifier.weight(1f)
-                )
-                ParchiKpiCard(
-                    title = if (isEnglish) "Gross" else "असल (Gross)",
-                    value = "₹${MandiMathEngine.formatIndianGrouping(totalGrossPaisa / 100)}",
-                    subtitle = if (isEnglish) "Base value" else "फसल मूल्य",
-                    modifier = Modifier.weight(1f)
-                )
-                ParchiKpiCard(
-                    title = if (isEnglish) "Grain Procured" else "कुल आवक",
-                    value = "${formatQtl(totalWeightGrams)} Q",
-                    subtitle = if (isEnglish) "Quintals" else "क्विंटल",
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        if (dateGroupedEntries.isEmpty()) {
-            item(key = "kisaan_empty") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 48.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (isEnglish) "No farmer slips recorded" else "कोई किसान पर्ची दर्ज नहीं है",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MandiTextMuted
-                    )
-                }
-            }
-        } else {
-            dateGroupedEntries.forEach { (date, slips) ->
-                item(key = "header_buy_${date}") {
-                    DateSectionHeader(date = date, isEnglish = isEnglish)
-                }
-                items(slips, key = { it.id }) { buy ->
-                    KisaanSlipCard(
-                        buy = buy,
-                        farmerName = partyNamesById[buy.farmerId] ?: buy.farmerId,
-                        onOpenReceipt = { onOpenReceipt(buy.id) },
-                        onSettleCash = { settlingBuy = buy },
-                        onDelete = if (onDeleteBuy != null) ({ pendingDeleteBuy = buy }) else null,
-                        parties = parties,
-                        onOpenPartyKhata = onOpenPartyKhata,
-                        isEnglish = isEnglish
-                    )
                 }
             }
         }
-        }
-    }
 
     settlingBuy?.let { buy ->
         FarmerSlipCashSettlementSheet(
@@ -462,6 +562,11 @@ private fun KisaanParchiView(
 private fun VyapariParchiView(
     sells: List<SellEntry>,
     query: String,
+    timeframe: ParchiTimeframe,
+    onSelectTimeframe: (ParchiTimeframe) -> Unit,
+    todayStartMs: Long,
+    weekStartMs: Long,
+    tomorrowStartMs: Long,
     parties: List<Party>,
     partyNamesById: Map<String, String>,
     gallaCashPaisa: Long,
@@ -469,27 +574,40 @@ private fun VyapariParchiView(
     onSettleSellSlipCash: ((sellId: String, amountPaisa: Long) -> Unit)? = null,
     onDeleteSell: ((String) -> Unit)? = null,
     onOpenPartyKhata: ((Party) -> Unit)? = null,
+    initialStatusFilter: ParchiStatusFilter = ParchiStatusFilter.ALL,
     isEnglish: Boolean
 ) {
     var settlingSell by remember { mutableStateOf<SellEntry?>(null) }
     var pendingDeleteSell by remember { mutableStateOf<SellEntry?>(null) }
     val nonVoidSells = remember(sells) { sells.filter { !it.isVoid } }
+    val timeframeSells = remember(nonVoidSells, timeframe, todayStartMs, weekStartMs, tomorrowStartMs) {
+        nonVoidSells.filterByTimeframe(timeframe, todayStartMs, weekStartMs, tomorrowStartMs) { it.entryDate }
+    }
 
-    // Metrics calculation:
-    // 1. Total Mandi Turnover: sum of totalReceivablePaisa
-    // 2. Total Volume: sum of totalWeightGrams in Quintals
-    // 3. Base Value: sum of grossPaisa (amount without mandi fee, arat, tulak)
-    val totalTurnoverPaisa = remember(nonVoidSells) { nonVoidSells.sumOf { it.totalReceivablePaisa } }
-    val totalVolumeGrams = remember(nonVoidSells) { nonVoidSells.sumOf { it.totalWeightGrams } }
-    val totalBaseValuePaisa = remember(nonVoidSells) { nonVoidSells.sumOf { it.grossPaisa } }
+    var statusFilter by rememberSaveable(initialStatusFilter) { mutableStateOf(initialStatusFilter) }
 
-    val dateGroupedEntries = remember(nonVoidSells) {
-        nonVoidSells
+    val totalSellPaisa = remember(timeframeSells) { timeframeSells.sumOf { it.totalReceivablePaisa } }
+    val totalVolumeGrams = remember(timeframeSells) { timeframeSells.sumOf { it.totalWeightGrams } }
+    val pendingSells = remember(timeframeSells) { timeframeSells.filter { sellDuePaisa(it) > 0L } }
+    val paidSells = remember(timeframeSells) { timeframeSells.filter { sellDuePaisa(it) <= 0L } }
+    val pendingPaisa = remember(pendingSells) { pendingSells.sumOf { sellDuePaisa(it) } }
+    val paidPaisa = remember(paidSells) { paidSells.sumOf { it.receivedPaisa.coerceAtLeast(0L) } }
+
+    val filteredSells = remember(timeframeSells, pendingSells, paidSells, statusFilter) {
+        when (statusFilter) {
+            ParchiStatusFilter.ALL -> timeframeSells
+            ParchiStatusFilter.PENDING -> pendingSells
+            ParchiStatusFilter.PAID -> paidSells
+        }
+    }
+
+    val dateGroupedEntries = remember(filteredSells) {
+        filteredSells
             .sortedByDescending { it.entryDate }
             .groupBy { epochToLocalDate(it.entryDate) }
     }
-    val searchGroups = remember(query, nonVoidSells, parties) {
-        filterSlipsByParty(query, nonVoidSells, parties, { it.buyerId }, ::sellDuePaisa, { it.entryDate })
+    val searchGroups = remember(query, filteredSells, parties) {
+        filterSlipsByParty(query, filteredSells, parties, { it.buyerId }, ::sellDuePaisa, { it.entryDate })
     }
     val expandedPaid = remember(query) { mutableStateMapOf<String, Boolean>() }
 
@@ -498,26 +616,116 @@ private fun VyapariParchiView(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 80.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        item(key = "vyapari_dates_totals_card") {
+            ParchiDatesTotalsCard(
+                selectedTimeframe = timeframe,
+                onSelectTimeframe = onSelectTimeframe,
+                totalLabel = if (isEnglish) "Total Sell" else "कुल बिक्री",
+                totalPaisa = totalSellPaisa,
+                countUnitText = if (isEnglish) {
+                    "${timeframeSells.size} bills • ${formatQtl(totalVolumeGrams)} Qtl"
+                } else {
+                    "${timeframeSells.size} बिल • ${formatQtl(totalVolumeGrams)} Qtl"
+                },
+                isEnglish = isEnglish
+            )
+        }
+        item(key = "vyapari_status_filters") {
+            ParchiStatusFilterRow(
+                totalCount = timeframeSells.size,
+                pendingCount = pendingSells.size,
+                pendingPaisa = pendingPaisa,
+                paidCount = paidSells.size,
+                paidPaisa = paidPaisa,
+                selectedFilter = statusFilter,
+                onSelectFilter = { statusFilter = it },
+                isEnglish = isEnglish
+            )
+        }
         if (query.isNotBlank()) {
-            if (searchGroups.isEmpty()) {
-                item(key = "vyapari_search_empty") { SearchEmptyState(isEnglish) }
-            } else {
-                searchGroups.forEach { g ->
-                    item(key = "vs_sum_${g.party.id}") {
-                        PartySearchSummary(
-                            name = g.party.name,
-                            village = g.party.village,
-                            phone = g.party.phone,
-                            unpaidCount = g.unpaid.size,
-                            totalDuePaisa = g.totalDuePaisa,
-                            isReceivable = true,
-                            isEnglish = isEnglish
+                if (searchGroups.isEmpty()) {
+                    item(key = "vyapari_search_empty") { SearchEmptyState(isEnglish) }
+                } else {
+                    searchGroups.forEach { g ->
+                        item(key = "vs_sum_${g.party.id}") {
+                            PartySearchSummary(
+                                name = g.party.name,
+                                village = g.party.village,
+                                phone = g.party.phone,
+                                unpaidCount = g.unpaid.size,
+                                totalDuePaisa = g.totalDuePaisa,
+                                isReceivable = true,
+                                isEnglish = isEnglish
+                            )
+                        }
+                        items(g.unpaid, key = { "vs_u_${it.id}" }) { sell ->
+                            VyapariSlipCard(
+                                sell = sell,
+                                buyerName = g.party.name,
+                                onOpenReceipt = { onOpenReceipt(sell.id) },
+                                onSettleCash = if (onSettleSellSlipCash != null) { { settlingSell = sell } } else null,
+                                onDelete = if (onDeleteSell != null) ({ pendingDeleteSell = sell }) else null,
+                                parties = parties,
+                                onOpenPartyKhata = onOpenPartyKhata,
+                                isEnglish = isEnglish
+                            )
+                        }
+                        if (g.paid.isNotEmpty()) {
+                            val open = statusFilter == ParchiStatusFilter.PAID || expandedPaid[g.party.id] == true
+                            if (statusFilter != ParchiStatusFilter.PAID) {
+                                item(key = "vs_fold_${g.party.id}") {
+                                    PaidSlipsFold(g.paid.size, open, { expandedPaid[g.party.id] = !open }, isEnglish)
+                                }
+                            }
+                            if (open) {
+                                items(g.paid, key = { "vs_p_${it.id}" }) { sell ->
+                                    Box(Modifier.alpha(0.6f)) {
+                                        VyapariSlipCard(
+                                            sell = sell,
+                                            buyerName = g.party.name,
+                                            onOpenReceipt = { onOpenReceipt(sell.id) },
+                                            onSettleCash = null,
+                                            onDelete = if (onDeleteSell != null) ({ pendingDeleteSell = sell }) else null,
+                                            parties = parties,
+                                            onOpenPartyKhata = onOpenPartyKhata,
+                                            isEnglish = isEnglish
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (dateGroupedEntries.isEmpty()) {
+                item(key = "vyapari_empty") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = emptySlipsMessage(
+                                timeframe = timeframe,
+                                statusFilter = statusFilter,
+                                hasTimeframeSlips = timeframeSells.isNotEmpty(),
+                                isBuy = false,
+                                isEnglish = isEnglish
+                            ),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MandiTextMuted
                         )
                     }
-                    items(g.unpaid, key = { "vs_u_${it.id}" }) { sell ->
+                }
+            } else {
+                dateGroupedEntries.forEach { (date, slips) ->
+                    item(key = "header_sell_${date}") {
+                        DateSectionHeader(date = date, isEnglish = isEnglish)
+                    }
+                    items(slips, key = { it.id }) { sell ->
                         VyapariSlipCard(
                             sell = sell,
-                            buyerName = g.party.name,
+                            buyerName = partyNamesById[sell.buyerId] ?: sell.buyerId,
                             onOpenReceipt = { onOpenReceipt(sell.id) },
                             onSettleCash = if (onSettleSellSlipCash != null) { { settlingSell = sell } } else null,
                             onDelete = if (onDeleteSell != null) ({ pendingDeleteSell = sell }) else null,
@@ -526,94 +734,9 @@ private fun VyapariParchiView(
                             isEnglish = isEnglish
                         )
                     }
-                    if (g.paid.isNotEmpty()) {
-                        val open = expandedPaid[g.party.id] == true
-                        item(key = "vs_fold_${g.party.id}") {
-                            PaidSlipsFold(g.paid.size, open, { expandedPaid[g.party.id] = !open }, isEnglish)
-                        }
-                        if (open) {
-                            items(g.paid, key = { "vs_p_${it.id}" }) { sell ->
-                                Box(Modifier.alpha(0.6f)) {
-                                    VyapariSlipCard(
-                                        sell = sell,
-                                        buyerName = g.party.name,
-                                        onOpenReceipt = { onOpenReceipt(sell.id) },
-                                        onSettleCash = null,
-                                        onDelete = if (onDeleteSell != null) ({ pendingDeleteSell = sell }) else null,
-                                        parties = parties,
-                                        onOpenPartyKhata = onOpenPartyKhata,
-                                        isEnglish = isEnglish
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-        // Top 3 Cards
-        item(key = "vyapari_kpi_cards") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ParchiKpiCard(
-                    title = if (isEnglish) "Mandi Turnover" else "कुल टर्नओवर",
-                    value = "₹${MandiMathEngine.formatIndianGrouping(totalTurnoverPaisa / 100)}",
-                    subtitle = if (isEnglish) "Total billed" else "कुल बिल राशि",
-                    modifier = Modifier.weight(1f)
-                )
-                ParchiKpiCard(
-                    title = if (isEnglish) "Total Volume" else "कुल मात्रा",
-                    value = "${formatQtl(totalVolumeGrams)} Q",
-                    subtitle = if (isEnglish) "Quintals" else "क्विंटल",
-                    modifier = Modifier.weight(1f)
-                )
-                ParchiKpiCard(
-                    title = if (isEnglish) "Base Value" else "बेस मूल्य",
-                    value = "₹${MandiMathEngine.formatIndianGrouping(totalBaseValuePaisa / 100)}",
-                    subtitle = if (isEnglish) "Excl. charges" else "बिना आढ़त/शुल्क",
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        if (dateGroupedEntries.isEmpty()) {
-            item(key = "vyapari_empty") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 48.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (isEnglish) "No buyer slips recorded" else "कोई व्यापारी पर्ची दर्ज नहीं है",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MandiTextMuted
-                    )
-                }
-            }
-        } else {
-            dateGroupedEntries.forEach { (date, slips) ->
-                item(key = "header_sell_${date}") {
-                    DateSectionHeader(date = date, isEnglish = isEnglish)
-                }
-                items(slips, key = { it.id }) { sell ->
-                    VyapariSlipCard(
-                        sell = sell,
-                        buyerName = partyNamesById[sell.buyerId] ?: sell.buyerId,
-                        onOpenReceipt = { onOpenReceipt(sell.id) },
-                        onSettleCash = if (onSettleSellSlipCash != null) { { settlingSell = sell } } else null,
-                        onDelete = if (onDeleteSell != null) ({ pendingDeleteSell = sell }) else null,
-                        parties = parties,
-                        onOpenPartyKhata = onOpenPartyKhata,
-                        isEnglish = isEnglish
-                    )
                 }
             }
         }
-        }
-    }
 
     settlingSell?.let { sell ->
         TraderSlipCashSettlementSheet(
@@ -643,47 +766,374 @@ private fun VyapariParchiView(
 }
 
 @Composable
-private fun ParchiKpiCard(
-    title: String,
-    value: String,
-    subtitle: String,
-    modifier: Modifier = Modifier
+internal fun ParchiDatesTotalsCard(
+    selectedTimeframe: ParchiTimeframe,
+    onSelectTimeframe: (ParchiTimeframe) -> Unit,
+    totalLabel: String,
+    totalPaisa: Long,
+    countUnitText: String,
+    isEnglish: Boolean,
 ) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MandiSurfaceElevated),
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MandiSurface,
         shape = RoundedCornerShape(12.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MandiBorder),
+        border = BorderStroke(1.dp, MandiBorder),
+        shadowElevation = 1.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp, horizontal = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = title,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = MandiTextMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = value,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = MandiTextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitle,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Normal,
-                color = MandiTextSecondary,
-                maxLines = 1
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MandiSurfaceElevated)
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                ParchiTimeframe.entries.forEach { tf ->
+                    val isSelected = selectedTimeframe == tf
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (isSelected) MandiPrimaryAction else androidx.compose.ui.graphics.Color.Transparent)
+                            .clickable { onSelectTimeframe(tf) }
+                            .padding(vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = tf.label(isEnglish),
+                            fontSize = 12.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) MandiPrimaryActionText else MandiTextSecondary,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(color = MandiBorder)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = totalLabel,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MandiTextSecondary
+                    )
+                    Text(
+                        text = MandiMathEngine.formatRupees(totalPaisa),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MandiTextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = countUnitText,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MandiTextSecondary,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ParchiStatusFilterRow(
+    totalCount: Int,
+    pendingCount: Int,
+    pendingPaisa: Long,
+    paidCount: Int,
+    paidPaisa: Long,
+    selectedFilter: ParchiStatusFilter,
+    onSelectFilter: (ParchiStatusFilter) -> Unit,
+    isEnglish: Boolean,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        StatusFilterPill(
+            label = if (isEnglish) "All ($totalCount)" else "सभी ($totalCount)",
+            selected = selectedFilter == ParchiStatusFilter.ALL,
+            selectedBg = MandiPrimaryAction,
+            selectedFg = MandiPrimaryActionText,
+            selectedBorder = MandiPrimaryAction,
+            unselectedBg = MandiSurface,
+            unselectedFg = MandiTextSecondary,
+            unselectedBorder = MandiBorder,
+            onClick = { onSelectFilter(ParchiStatusFilter.ALL) }
+        )
+        StatusFilterPill(
+            label = if (isEnglish) {
+                "Due: ${MandiCurrencyFormatter.formatCompactRupees(pendingPaisa, true)} ($pendingCount)"
+            } else {
+                "बाकी: ${MandiCurrencyFormatter.formatCompactRupees(pendingPaisa, false)} ($pendingCount)"
+            },
+            selected = selectedFilter == ParchiStatusFilter.PENDING,
+            selectedBg = MandiRedLight,
+            selectedFg = MandiRedText,
+            selectedBorder = MandiRedText,
+            unselectedBg = MandiSurface,
+            unselectedFg = MandiRedText,
+            unselectedBorder = MandiRedBorder,
+            onClick = { onSelectFilter(ParchiStatusFilter.PENDING) }
+        )
+        StatusFilterPill(
+            label = if (isEnglish) {
+                "Paid: ${MandiCurrencyFormatter.formatCompactRupees(paidPaisa, true)} ($paidCount)"
+            } else {
+                "चुकता: ${MandiCurrencyFormatter.formatCompactRupees(paidPaisa, false)} ($paidCount)"
+            },
+            selected = selectedFilter == ParchiStatusFilter.PAID,
+            selectedBg = MandiGreenLight,
+            selectedFg = MandiGreenText,
+            selectedBorder = MandiGreenText,
+            unselectedBg = MandiSurface,
+            unselectedFg = MandiGreenText,
+            unselectedBorder = MandiGreenBorder,
+            onClick = { onSelectFilter(ParchiStatusFilter.PAID) }
+        )
+    }
+}
+
+@Composable
+internal fun ParchiTimeframeSelector(
+    selected: ParchiTimeframe,
+    onSelect: (ParchiTimeframe) -> Unit,
+    isEnglish: Boolean
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        ParchiTimeframe.entries.forEach { tf ->
+            val isSelected = selected == tf
+            val shape = RoundedCornerShape(8.dp)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(shape)
+                    .background(if (isSelected) MandiPrimaryAction else MandiSurface)
+                    .border(1.dp, if (isSelected) MandiPrimaryAction else MandiBorder, shape)
+                    .clickable { onSelect(tf) }
+                    .padding(vertical = 7.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = tf.label(isEnglish),
+                    fontSize = 12.sp,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    color = if (isSelected) MandiPrimaryActionText else MandiTextSecondary,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ParchiTotalsAndFilterBar(
+    totalLabel: String,
+    totalPaisa: Long,
+    countUnitText: String,
+    totalCount: Int,
+    pendingCount: Int,
+    pendingPaisa: Long,
+    paidCount: Int,
+    paidPaisa: Long,
+    selectedFilter: ParchiStatusFilter,
+    onSelectFilter: (ParchiStatusFilter) -> Unit,
+    isEnglish: Boolean
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        color = MandiSurfaceElevated,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, MandiBorder),
+        shadowElevation = 1.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Row 1: Compact Totals
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "$totalLabel: ${MandiMathEngine.formatRupees(totalPaisa)}",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MandiTextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = countUnitText,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MandiTextSecondary,
+                    maxLines = 1
+                )
+            }
+
+            // Row 2: 3 Interactive Status Filter Pills
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StatusFilterPill(
+                    label = if (isEnglish) "All ($totalCount)" else "सभी ($totalCount)",
+                    selected = selectedFilter == ParchiStatusFilter.ALL,
+                    selectedBg = MandiPrimaryAction,
+                    selectedFg = MandiPrimaryActionText,
+                    selectedBorder = MandiPrimaryAction,
+                    unselectedBg = MandiSurface,
+                    unselectedFg = MandiTextSecondary,
+                    unselectedBorder = MandiBorder,
+                    onClick = { onSelectFilter(ParchiStatusFilter.ALL) }
+                )
+                StatusFilterPill(
+                    label = if (isEnglish) {
+                        "Due: ${MandiCurrencyFormatter.formatCompactRupees(pendingPaisa, true)} ($pendingCount)"
+                    } else {
+                        "बाकी: ${MandiCurrencyFormatter.formatCompactRupees(pendingPaisa, false)} ($pendingCount)"
+                    },
+                    selected = selectedFilter == ParchiStatusFilter.PENDING,
+                    selectedBg = MandiRedLight,
+                    selectedFg = MandiRedText,
+                    selectedBorder = MandiRedText,
+                    unselectedBg = MandiSurface,
+                    unselectedFg = MandiRedText,
+                    unselectedBorder = MandiRedBorder,
+                    onClick = { onSelectFilter(ParchiStatusFilter.PENDING) }
+                )
+                StatusFilterPill(
+                    label = if (isEnglish) {
+                        "Paid: ${MandiCurrencyFormatter.formatCompactRupees(paidPaisa, true)} ($paidCount)"
+                    } else {
+                        "चुकता: ${MandiCurrencyFormatter.formatCompactRupees(paidPaisa, false)} ($paidCount)"
+                    },
+                    selected = selectedFilter == ParchiStatusFilter.PAID,
+                    selectedBg = MandiGreenLight,
+                    selectedFg = MandiGreenText,
+                    selectedBorder = MandiGreenText,
+                    unselectedBg = MandiSurface,
+                    unselectedFg = MandiGreenText,
+                    unselectedBorder = MandiGreenBorder,
+                    onClick = { onSelectFilter(ParchiStatusFilter.PAID) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusFilterPill(
+    label: String,
+    selected: Boolean,
+    selectedBg: Color,
+    selectedFg: Color,
+    selectedBorder: Color,
+    unselectedBg: Color,
+    unselectedFg: Color,
+    unselectedBorder: Color,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(8.dp)
+    Box(
+        modifier = Modifier
+            .clip(shape)
+            .background(if (selected) selectedBg else unselectedBg)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) selectedBorder else unselectedBorder, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) selectedFg else unselectedFg,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+private fun <T> List<T>.filterByTimeframe(
+    timeframe: ParchiTimeframe,
+    todayStartMs: Long,
+    weekStartMs: Long,
+    tomorrowStartMs: Long,
+    dateOf: (T) -> Long
+): List<T> = when (timeframe) {
+    ParchiTimeframe.TODAY -> filter { dateOf(it) in todayStartMs until tomorrowStartMs }
+    ParchiTimeframe.WEEK -> filter { dateOf(it) in weekStartMs until tomorrowStartMs }
+    ParchiTimeframe.TOTAL -> this
+}
+
+private fun emptySlipsMessage(
+    timeframe: ParchiTimeframe,
+    statusFilter: ParchiStatusFilter,
+    hasTimeframeSlips: Boolean,
+    isBuy: Boolean,
+    isEnglish: Boolean
+): String {
+    if (hasTimeframeSlips) {
+        return when (statusFilter) {
+            ParchiStatusFilter.PENDING -> if (isEnglish) "No pending slips" else "कोई बाकी पर्ची नहीं है"
+            ParchiStatusFilter.PAID -> if (isEnglish) "No paid slips" else "कोई चुक्ता पर्ची नहीं है"
+            ParchiStatusFilter.ALL -> if (isEnglish) "No slips found" else "कोई पर्ची नहीं है"
+        }
+    }
+    return when (timeframe) {
+        ParchiTimeframe.TODAY -> if (isBuy) {
+            if (isEnglish) "No farmer slips today" else "आज कोई किसान पर्ची दर्ज नहीं है"
+        } else {
+            if (isEnglish) "No buyer slips today" else "आज कोई व्यापारी पर्ची दर्ज नहीं है"
+        }
+        ParchiTimeframe.WEEK -> if (isBuy) {
+            if (isEnglish) "No farmer slips in last 7 days" else "पिछले 7 दिनों में कोई किसान पर्ची नहीं है"
+        } else {
+            if (isEnglish) "No buyer slips in last 7 days" else "पिछले 7 दिनों में कोई व्यापारी पर्ची नहीं है"
+        }
+        ParchiTimeframe.TOTAL -> if (isBuy) {
+            if (isEnglish) "No farmer slips recorded" else "कोई किसान पर्ची दर्ज नहीं है"
+        } else {
+            if (isEnglish) "No buyer slips recorded" else "कोई व्यापारी पर्ची दर्ज नहीं है"
         }
     }
 }
@@ -1044,9 +1494,10 @@ private fun VyapariSlipCard(
                 )
             }
 
-            val kharchaPaisa = sellSlipAmounts(sell).let { it.commissionPaisa + it.labourPaisa }
+            val kharchaAmounts = sellSlipAmounts(sell)
+            val kharchaPaisa = kharchaAmounts.kharchaPaisa
             Text(
-                text = (if (isEnglish) "Kharcha (arat + labour): ₹" else "खर्चा (आढ़त + मजदूरी): ₹") +
+                text = (if (isEnglish) "Kharcha (arat + labour${if (kharchaAmounts.mandiShulkPaisa > 0L) " + mandi shulk" else ""}): ₹" else "खर्चा (आढ़त + मजदूरी${if (kharchaAmounts.mandiShulkPaisa > 0L) " + मंडी शुल्क" else ""}): ₹") +
                     MandiMathEngine.formatIndianGrouping(kharchaPaisa / 100),
                 style = MaterialTheme.typography.bodySmall,
                 color = MandiTextSecondary
@@ -1269,7 +1720,7 @@ private fun formatLocalDate(date: LocalDate, isEnglish: Boolean): String {
 
 
 /** Grams to quintals with exactly 2 decimals (half-up), integer math only: 1_250_000 -> "12.50". */
-private fun formatQtl(grams: Long): String {
+internal fun formatQtl(grams: Long): String {
     val c = (grams + 500) / 1000
     return "${c / 100}.${(c % 100).toString().padStart(2, '0')}"
 }

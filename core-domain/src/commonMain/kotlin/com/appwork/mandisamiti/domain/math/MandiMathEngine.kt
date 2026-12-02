@@ -39,6 +39,18 @@ object MandiMathEngine {
     }
 
     /**
+     * Formats weight in grams to quintals with exactly 2 decimal places (half-up),
+     * e.g. 500_000 -> "5.00", 1_840_000 -> "18.40", 512_500 -> "5.13".
+     */
+    fun formatQuintals(grams: Long): String {
+        val isNegative = grams < 0L
+        val absGrams = if (isNegative) -grams else grams
+        val hundredths = (absGrams + 500L) / 1_000L
+        val prefix = if (isNegative) "-" else ""
+        return "$prefix${hundredths / 100L}.${(hundredths % 100L).toString().padStart(2, '0')}"
+    }
+
+    /**
      * Converts quintals to exact integer grams safely with rounding.
      */
     fun quintalsToGrams(quintals: Double): Long {

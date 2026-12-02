@@ -4,14 +4,19 @@ import com.appwork.mandisamiti.data.repository.OfflineFirstCashTransactionReposi
 import com.appwork.mandisamiti.data.repository.OfflineFirstPartyRepository
 import com.appwork.mandisamiti.data.repository.OfflineFirstShopProfileRepository
 import com.appwork.mandisamiti.database.createTestDatabase
+import com.appwork.mandisamiti.domain.model.BuyEntry
 import com.appwork.mandisamiti.domain.model.CashTransaction
 import com.appwork.mandisamiti.domain.model.Party
 import com.appwork.mandisamiti.domain.model.PartyType
 import com.appwork.mandisamiti.domain.model.PaymentMode
 import com.appwork.mandisamiti.domain.model.ShopProfile
 import com.appwork.mandisamiti.domain.model.TransactionType
+import com.appwork.mandisamiti.domain.model.VoidReason
+import com.appwork.mandisamiti.domain.repository.BuyRepository
 import com.appwork.mandisamiti.platform.SoundboxTtsManager
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -100,31 +105,66 @@ class DailyRegisterCreditJamaTest {
             )
         )
 
+        val buySlip = BuyEntry(
+            id = "buy-slip-1",
+            shopId = shopId,
+            farmerId = partyId,
+            commodityId = "wheat",
+            entryDate = txDate,
+            bagsCount = 10,
+            weightPerBagGrams = 50_000L,
+            extraWeightGrams = 0L,
+            totalWeightGrams = 500_000L,
+            ratePaisaPerQuintal = 980_000L,
+            commissionBps = 0L,
+            labourPerBagPaisa = 0L,
+            advancePaidPaisa = 0L,
+            grossPaisa = 4_900_000L,
+            commissionPaisa = 0L,
+            labourPaisa = 0L,
+            netPayablePaisa = 4_900_000L,
+            paidPaisa = 2_500_000L,
+            createdAt = txDate,
+            updatedAt = txDate,
+        )
+        val buyRepo = object : BuyRepository {
+            private val flow = MutableStateFlow(listOf(buySlip))
+            override fun getBuyEntriesStream(shopId: String): Flow<List<BuyEntry>> = flow
+            override suspend fun getBuyEntryById(id: String) = flow.value.firstOrNull { it.id == id }
+            override suspend fun saveBuyEntry(entry: BuyEntry) { flow.value = flow.value + entry }
+            override suspend fun editBuyEntry(entry: BuyEntry) = Unit
+            override suspend fun voidBuyEntry(id: String, reason: VoidReason) = Unit
+        }
+
         val viewModel = DailyRegisterViewModel(
             shopId = shopId,
             cashRepository = cashRepo,
             partyRepository = partyRepo,
             shopProfileRepository = shopRepo,
             ttsManager = SoundboxTtsManager(),
+            buyRepository = buyRepo,
             viewModelScope = backgroundScope,
             clock = clock,
             timeZone = TimeZone.of("Asia/Kolkata")
         )
 
-        val state = viewModel.uiState.first { it.todayTransactions.size >= 2 }
+        val state = viewModel.uiState.first { it.todayTransactions.size >= 2 && it.mohariBuyAsalPaisa == 4_900_000L }
 
-        // Physical Cash Drawer checks:
+        // Mohri + Jama -> Galla checks:
         assertEquals(0L, state.todayCashInPaisa, "Physical cash in must be 0")
-        assertEquals(2_500_000L, state.todayCashOutPaisa, "Physical cash out is ₹25,000")
-        assertEquals(-2_500_000L, state.inHandCashDrawerPaisa, "Drawer balance reflects only physical cash (-₹25,000)")
-
-        // Credit Jama checks:
+        assertEquals(0L, state.todayCashOutPaisa, "Same-day BUY cash row is part of Mohari, not separate in Cash Out")
+        assertEquals(4_900_000L, state.mohariBuyAsalPaisa, "Mohari buy (Asal) is ₹49,000")
+        assertEquals(4_900_000L, state.totalNaamePaisa, "Total Naame includes Mohari (₹49,000)")
         assertEquals(2_400_000L, state.todayCreditInPaisa, "Credit Jama must be ₹24,000")
-        assertEquals(2_400_000L, state.totalJamaSidePaisa, "Total Jama side includes Credit Jama (0 opening + 0 cash in + 24,000 credit)")
+        assertEquals(2_400_000L, state.totalJamaSidePaisa, "Total Jama side includes Credit Jama (₹24,000)")
+        assertEquals(-2_500_000L, state.inHandCashDrawerPaisa, "Galla = Jama (24,000) - Mohari (49,000) = -₹25,000")
+        assertEquals(state.totalJamaSidePaisa, state.totalNameSidePaisa, "Jama side and Naame + Closing Galla must balance")
 
-        // Both transactions are in todayTransactions:
-        val txModes = state.todayTransactions.associate { it.transaction.id to it.transaction.paymentMode }
-        assertEquals(PaymentMode.CASH, txModes["tx-cash-pay"])
-        assertEquals(PaymentMode.BOOK_ENTRY, txModes["tx-credit-jama"])
+        // Same-day BUY cash payment (even partial) is marked isMohari so it does not appear as a separate parchi row in Wahi Khata:
+        val txById = state.todayTransactions.associateBy { it.transaction.id }
+        assertEquals(PaymentMode.CASH, txById["tx-cash-pay"]?.transaction?.paymentMode)
+        assertEquals(true, txById["tx-cash-pay"]?.isMohari)
+        assertEquals(PaymentMode.BOOK_ENTRY, txById["tx-credit-jama"]?.transaction?.paymentMode)
+        assertEquals(false, txById["tx-credit-jama"]?.isMohari)
     }
 }

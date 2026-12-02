@@ -4,6 +4,7 @@ import com.appwork.mandisamiti.domain.cash.CashDrawer
 import com.appwork.mandisamiti.domain.model.BuyEntry
 import com.appwork.mandisamiti.domain.model.CashTransaction
 import com.appwork.mandisamiti.domain.model.PaymentMode
+import com.appwork.mandisamiti.domain.model.SellEntry
 import com.appwork.mandisamiti.domain.model.TransactionType
 import kotlinx.datetime.TimeZone
 
@@ -12,13 +13,16 @@ internal fun drawerCashFingerprint(
     transactions: List<CashTransaction>,
     endMs: Long,
     buys: List<BuyEntry> = emptyList(),
+    sells: List<SellEntry> = emptyList(),
     timeZone: TimeZone = TimeZone.currentSystemDefault()
 ): Long {
     val buysById = if (buys.isEmpty()) emptyMap() else buys.associateBy { it.id }
+    val sellsById = if (sells.isEmpty()) emptyMap() else sells.associateBy { it.id }
     return transactions.asSequence()
         .filter { it.paymentMode == PaymentMode.CASH && it.transactionDate < endMs }
         .filter { it.transactionType in drawerMovementTypes }
         .filterNot { buysById.isNotEmpty() && CashDrawer.isMohariBuyTransaction(it, buysById, timeZone) }
+        .filterNot { sellsById.isNotEmpty() && CashDrawer.isMohariSellTransaction(it, sellsById, timeZone) }
         .sortedBy { it.id }
         .fold(17L) { hash, tx ->
             listOf(tx.id, tx.amountPaisa, tx.transactionDate, tx.updatedAt, tx.revision, tx.isVoid, tx.isDeleted, tx.transactionType)

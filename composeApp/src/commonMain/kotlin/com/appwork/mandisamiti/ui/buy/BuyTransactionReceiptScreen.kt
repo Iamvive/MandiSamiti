@@ -16,12 +16,15 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,16 +41,20 @@ import com.appwork.mandisamiti.domain.model.slipLabel
 import com.appwork.mandisamiti.platform.MandiBackHandler
 import com.appwork.mandisamiti.platform.WhatsAppApp
 import com.appwork.mandisamiti.ui.components.DeleteConfirmDialog
+import com.appwork.mandisamiti.ui.components.MandiCard
 import com.appwork.mandisamiti.ui.components.MandiLinesCard
 import com.appwork.mandisamiti.ui.components.MandiPrimaryButton
 import com.appwork.mandisamiti.ui.components.MandiScreenHeader
 import com.appwork.mandisamiti.ui.components.MandiSecondaryButton
 import com.appwork.mandisamiti.ui.parchi.FarmerSlipCashSettlementSheet
 import com.appwork.mandisamiti.ui.slip.ReceiptHtmlRenderer
+import com.appwork.mandisamiti.ui.slip.LOT_DETAIL_UNAVAILABLE
 import com.appwork.mandisamiti.ui.slip.ReceiptLotParser
 import com.appwork.mandisamiti.ui.slip.SlipSendBar
 import com.appwork.mandisamiti.ui.slip.slipRecipientPhone
 import com.appwork.mandisamiti.ui.theme.MandiBackground
+import com.appwork.mandisamiti.ui.theme.MandiBtnSuccessBg
+import com.appwork.mandisamiti.ui.theme.MandiBtnSuccessFg
 import com.appwork.mandisamiti.ui.theme.MandiRedText
 import com.appwork.mandisamiti.ui.theme.MandiTextPrimary
 import com.appwork.mandisamiti.ui.theme.MandiTextSecondary
@@ -97,6 +104,9 @@ fun BuyTransactionReceiptScreen(
     payments: List<CashTransaction> = emptyList(),
     sixRLots: List<com.appwork.mandisamiti.ui.sixr.LotSixR> = emptyList(),
     onSixRClick: (String) -> Unit = {},
+    needsSixR: Boolean = false,
+    onToggleNeedsSixR: (Boolean) -> Unit = {},
+    emandi6r9rEnabled: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     MandiBackHandler { onBack() }
@@ -377,8 +387,9 @@ fun BuyTransactionReceiptScreen(
                 if (lots.isNotEmpty()) {
                     lots.forEachIndexed { idx, lot ->
                         val prefix = if (lots.size > 1) "${if (isEnglish) "Lot" else "लॉट"} #${idx + 1}\n" else ""
+                        val labLine = lot.labDetailLine(isEnglish)?.let { "\n$it" } ?: ""
                         Line(
-                            label = "$prefix${slipEquation(lot.bags, lot.weightPerBagGrams, lot.totalWeightGrams, lot.ratePaisaPerQuintal)}",
+                            label = "$prefix${slipEquation(lot.bags, lot.weightPerBagGrams, lot.totalWeightGrams, lot.ratePaisaPerQuintal)}$labLine",
                             amountText = MandiMathEngine.formatRupees(lot.grossPaisa)
                         )
                     }
@@ -404,7 +415,7 @@ fun BuyTransactionReceiptScreen(
                     amountText = "− ₹${MandiMathEngine.paisaToRupeesString(entry.commissionPaisa)}"
                 )
                 Line(
-                    label = if (isEnglish) "Total charges" else "कुल खर्चा",
+                    label = if (isEnglish) "Total kharcha" else "कुल खर्चा",
                     amountText = "− ₹${MandiMathEngine.paisaToRupeesString(entry.labourPaisa + entry.commissionPaisa)}"
                 )
 
@@ -467,8 +478,46 @@ fun BuyTransactionReceiptScreen(
                 }
             }
 
-            if (sixRLots.isNotEmpty()) {
-                com.appwork.mandisamiti.ui.sixr.SixRLotActions(sixRLots, isEnglish, onSixRClick)
+            if (emandi6r9rEnabled && sixRLots.isNotEmpty()) {
+                MandiCard(
+                    onClick = { onToggleNeedsSixR(!needsSixR) },
+                    padding = 12.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isEnglish) "Needs 6R" else "6R ज़रूरी है",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MandiTextPrimary,
+                            )
+                            Text(
+                                text = if (isEnglish) "Enable 6R filing for this slip" else "इस पर्ची के लिए 6R विकल्प चालू करें",
+                                fontSize = 12.sp,
+                                color = MandiTextSecondary,
+                            )
+                        }
+                        Switch(
+                            checked = needsSixR,
+                            onCheckedChange = onToggleNeedsSixR,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = MandiBtnSuccessFg,
+                                checkedTrackColor = MandiBtnSuccessBg,
+                            ),
+                        )
+                    }
+                }
+                val hasActiveSixR = sixRLots.any {
+                    it.record?.status == com.appwork.mandisamiti.domain.sixr.SixRStatus.SENT ||
+                        it.record?.status == com.appwork.mandisamiti.domain.sixr.SixRStatus.ISSUED
+                }
+                if (needsSixR || hasActiveSixR) {
+                    com.appwork.mandisamiti.ui.sixr.SixRLotActions(sixRLots, isEnglish, onSixRClick)
+                }
             }
         }
     }
@@ -482,10 +531,7 @@ fun buyFarmerPhone(entry: BuyEntry?): String? =
     entry?.takeIf { !it.isKhaate }?.vehicleNumber?.trim()?.takeIf { it.isNotEmpty() }
 
 /** Grams to quintals with exactly 2 decimals (half-up), e.g. 1_250_000 -> "12.50". */
-fun formatQuintals2(grams: Long): String {
-    val hundredths = (grams + 500L) / 1000L
-    return "${hundredths / 100}.${(hundredths % 100).toString().padStart(2, '0')}"
-}
+fun formatQuintals2(grams: Long): String = MandiMathEngine.formatQuintals(grams)
 
 /** A parchi is revised only after a later edit or payment bumps revision. A first save stays revision 1. */
 internal fun buySlipIsRevised(entry: BuyEntry): Boolean = entry.revision > 1L
@@ -530,7 +576,9 @@ fun buildFarmerSlipText(
     shopLicenceNo: String? = null,
     payments: List<CashTransaction> = emptyList()
 ): String {
-    val shownLots = ReceiptLotParser.shownBuyLots(lots, entry.grossPaisa)
+    val readLots = ReceiptLotParser.readBuy(entry.remarks, entry.grossPaisa)
+    val shownLots = if (lots.isNotEmpty()) ReceiptLotParser.shownBuyLots(lots, entry.grossPaisa) else readLots.lots
+    val lotsDropped = if (lots.isNotEmpty()) shownLots.isEmpty() else readLots.dropped
     return buildString {
     val isRevised = buySlipIsRevised(entry)
     val headerTitle = if (isRevised) "*किसान खरीद पर्चा (संशोधित)*" else "*किसान खरीद पर्चा*"
@@ -568,6 +616,7 @@ fun buildFarmerSlipText(
                 appendLine("${i + 1}.")
             }
             appendLine(slipEquation(lot.bags, lot.weightPerBagGrams, lot.totalWeightGrams, lot.ratePaisaPerQuintal))
+            lot.labDetailLine(isEnglish = false)?.let { appendLine(it) }
             appendLine("रकम: ₹${MandiMathEngine.paisaToRupeesString(lot.grossPaisa)}")
             appendLine()
         }
@@ -578,11 +627,16 @@ fun buildFarmerSlipText(
     } else {
         appendLine(slipEquation(entry.bagsCount, entry.weightPerBagGrams, entry.totalWeightGrams, entry.ratePaisaPerQuintal))
         appendLine("रकम: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
+        if (lotsDropped) appendLine(LOT_DETAIL_UNAVAILABLE)
         appendLine("--------------------")
     }
     appendLine("कुल वजन: ${formatQuintals2(entry.totalWeightGrams)} क्विंटल")
     if (shownLots.size <= 1) {
         appendLine("कुल राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
+    }
+    val totalKharchaPaisa = entry.labourPaisa + entry.commissionPaisa
+    if (totalKharchaPaisa > 0L) {
+        appendLine("कुल खर्चा: -₹${MandiMathEngine.paisaToRupeesString(totalKharchaPaisa)}")
     }
     appendLine("--------------------")
     appendLine("*पर्ची राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.netPayablePaisa)}*")

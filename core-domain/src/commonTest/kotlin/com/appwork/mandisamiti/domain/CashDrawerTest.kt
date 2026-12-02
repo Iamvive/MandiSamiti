@@ -89,14 +89,16 @@ class CashDrawerTest {
             window = window,
             buys = listOf(fullPaidBuy)
         )
-        // Cash in is 500_000L; the 100_000L buy payout is Mohari (absorbed at day end), NOT deducted from Galla Rokad.
+        // Cash in is 500_000L; Mohari buy (100_000L) is in mohariBuyPaisa and subtracted from closingPaisa,
+        // while the same-day BUY cash row is excluded from cashOutPaisa so it is not double-counted.
         assertEquals(500_000L, summary.cashInPaisa)
         assertEquals(0L, summary.cashOutPaisa)
-        assertEquals(500_000L, summary.closingPaisa)
+        assertEquals(100_000L, summary.mohariBuyPaisa)
+        assertEquals(400_000L, summary.closingPaisa)
 
-        // All-time balance also excludes it
+        // All-time balance also reflects Mohari buy deduction
         val balance = CashDrawer.balancePaisa(listOf(buyCashTx), listOf(fullPaidBuy))
-        assertEquals(0L, balance)
+        assertEquals(-100_000L, balance)
     }
 
     @Test
@@ -122,10 +124,11 @@ class CashDrawerTest {
             window = window,
             buys = listOf(partialBuy)
         )
-        // Partial payment DOES deduct from Galla Rokad
+        // Partial BUY cash payment is part of Mohari (not separate in cashOutPaisa); Mohari buy (100_000L) deducts from Galla.
         assertEquals(500_000L, summary.cashInPaisa)
-        assertEquals(40_000L, summary.cashOutPaisa)
-        assertEquals(460_000L, summary.closingPaisa)
+        assertEquals(0L, summary.cashOutPaisa)
+        assertEquals(100_000L, summary.mohariBuyPaisa)
+        assertEquals(400_000L, summary.closingPaisa)
     }
 
     @Test
@@ -143,19 +146,25 @@ class CashDrawerTest {
             labourPaisa = 0L, netPayablePaisa = 100_000L, paidPaisa = 100_000L, createdAt = yesterdayMs,
             updatedAt = todayMs
         )
+        val yesterdayCreditJama = tx(TransactionType.JAMA_RECEIVED, 1_000, at = yesterdayMs, mode = PaymentMode.BOOK_ENTRY).copy(
+            sourceEntryType = "BUY_CREDIT",
+            sourceEntryId = "buy-old"
+        )
         val settleTodayTx = tx(TransactionType.UDHAR_GIVEN, 1_000, at = todayMs).copy(
             sourceEntryType = "BUY",
             sourceEntryId = "buy-old"
         )
         val summary = CashDrawer.summarize(
             transactions = listOf(
+                yesterdayCreditJama,
                 tx(TransactionType.JAMA_RECEIVED, 5_000, at = todayMs),
                 settleTodayTx
             ),
             window = window,
             buys = listOf(oldBuy)
         )
-        // Settling an old slip today is a drawer debt repayment, so it DOES deduct today
+        // Yesterday: +100_000L credit Jama - 100_000L Mohari = 0 opening; settling old slip today deducts 100_000L from Galla.
+        assertEquals(0L, summary.openingPaisa)
         assertEquals(500_000L, summary.cashInPaisa)
         assertEquals(100_000L, summary.cashOutPaisa)
         assertEquals(400_000L, summary.closingPaisa)
@@ -167,17 +176,17 @@ class CashDrawerTest {
         val summary = CashDrawer.summarize(
             transactions = listOf(
                 tx(TransactionType.JAMA_RECEIVED, 5_000, at = 500L), // yesterday cash -> opening 500_000
-                tx(TransactionType.UDHAR_GIVEN, 20_000, at = 400L, mode = PaymentMode.BOOK_ENTRY), // purana hisaab -> ignored
-                tx(TransactionType.JAMA_RECEIVED, 15_000, at = 450L, mode = PaymentMode.BOOK_ENTRY), // prior book entry -> ignored
-                tx(TransactionType.UDHAR_GIVEN, 10_000, at = 1_200L, mode = PaymentMode.BOOK_ENTRY), // today book entry -> ignored
+                tx(TransactionType.UDHAR_GIVEN, 20_000, at = 400L, mode = PaymentMode.BOOK_ENTRY), // book entry udhar -> ignored
+                tx(TransactionType.JAMA_RECEIVED, 15_000, at = 450L, mode = PaymentMode.BOOK_ENTRY), // prior credit jama -> adds to opening (1_500_000)
+                tx(TransactionType.UDHAR_GIVEN, 10_000, at = 1_200L, mode = PaymentMode.BOOK_ENTRY), // today book entry udhar -> ignored
                 tx(TransactionType.JAMA_RECEIVED, 1_000, at = 1_300L), // today cash in -> 100_000
             ),
             window = window
         )
-        assertEquals(500_000L, summary.openingPaisa)
+        assertEquals(2_000_000L, summary.openingPaisa)
         assertEquals(100_000L, summary.cashInPaisa)
         assertEquals(0L, summary.cashOutPaisa)
-        assertEquals(600_000L, summary.closingPaisa)
+        assertEquals(2_100_000L, summary.closingPaisa)
 
         val balance = CashDrawer.balancePaisa(
             listOf(
@@ -187,5 +196,94 @@ class CashDrawerTest {
             )
         )
         assertEquals(500_000L, balance)
+    }
+
+    private fun sell(
+        id: String,
+        entryDate: Long,
+        totalReceivablePaisa: Long,
+        receivedPaisa: Long,
+        isVoid: Boolean = false,
+        isKhaate: Boolean = false,
+    ) = com.appwork.mandisamiti.domain.model.SellEntry(
+        id = id,
+        shopId = "shop-1",
+        buyerId = "b-1",
+        commodityId = "c-1",
+        entryDate = entryDate,
+        billMode = com.appwork.mandisamiti.domain.model.BillMode.NORMAL,
+        partyKind = com.appwork.mandisamiti.domain.model.SellPartyKind.MERCHANT,
+        bagsCount = 10,
+        weightPerBagGrams = 50_000L,
+        totalWeightGrams = 500_000L,
+        ratePaisaPerQuintal = 200_000L,
+        aratBps = 0L,
+        tulakPaisa = 0L,
+        grossPaisa = totalReceivablePaisa,
+        aratPaisa = 0L,
+        mandiShulkPaisa = 0L,
+        totalReceivablePaisa = totalReceivablePaisa,
+        receivedPaisa = receivedPaisa,
+        balanceDuePaisa = (totalReceivablePaisa - receivedPaisa).coerceAtLeast(0L),
+        createdAt = entryDate,
+        updatedAt = entryDate,
+        isVoid = isVoid,
+        isKhaate = isKhaate,
+    )
+
+    @Test
+    fun sameDayFullPaidSellDoesNotAddToCashDrawer() {
+        val window = DayWindow(startMs = 1_000L, endMs = 2_000L)
+        val fullPaidSell = sell(id = "sell-1", entryDate = 1_200L, totalReceivablePaisa = 100_000L, receivedPaisa = 100_000L)
+        val sellCashTx = tx(TransactionType.JAMA_RECEIVED, 1_000, at = 1_200L).copy(
+            sourceEntryType = "SELL",
+            sourceEntryId = "sell-1"
+        )
+        val summary = CashDrawer.summarize(
+            transactions = listOf(sellCashTx),
+            window = window,
+            sells = listOf(fullPaidSell)
+        )
+        assertEquals(0L, summary.cashInPaisa)
+        assertEquals(0L, summary.cashOutPaisa)
+        assertEquals(0L, summary.closingPaisa)
+        assertEquals(0L, CashDrawer.balancePaisa(listOf(sellCashTx), sells = listOf(fullPaidSell)))
+    }
+
+    @Test
+    fun sameDayPartialPaidSellAddsToCashDrawer() {
+        val window = DayWindow(startMs = 1_000L, endMs = 2_000L)
+        val partialSell = sell(id = "sell-2", entryDate = 1_200L, totalReceivablePaisa = 100_000L, receivedPaisa = 40_000L)
+        val sellCashTx = tx(TransactionType.JAMA_RECEIVED, 400, at = 1_200L).copy(
+            sourceEntryType = "SELL",
+            sourceEntryId = "sell-2"
+        )
+        val summary = CashDrawer.summarize(
+            transactions = listOf(sellCashTx),
+            window = window,
+            sells = listOf(partialSell)
+        )
+        assertEquals(40_000L, summary.cashInPaisa)
+        assertEquals(40_000L, summary.closingPaisa)
+    }
+
+    @Test
+    fun previousDaySellPaidTodayAddsToCashDrawer() {
+        val dayMs = 86_400_000L
+        val yesterdayMs = 1_000_000L
+        val todayMs = yesterdayMs + dayMs
+        val window = DayWindow(startMs = todayMs - 1_000L, endMs = todayMs + dayMs)
+        val oldSell = sell(id = "sell-old", entryDate = yesterdayMs, totalReceivablePaisa = 100_000L, receivedPaisa = 100_000L)
+        val settleTodayTx = tx(TransactionType.JAMA_RECEIVED, 1_000, at = todayMs).copy(
+            sourceEntryType = "SELL",
+            sourceEntryId = "sell-old"
+        )
+        val summary = CashDrawer.summarize(
+            transactions = listOf(settleTodayTx),
+            window = window,
+            sells = listOf(oldSell)
+        )
+        assertEquals(100_000L, summary.cashInPaisa)
+        assertEquals(100_000L, summary.closingPaisa)
     }
 }

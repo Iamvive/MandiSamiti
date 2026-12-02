@@ -107,6 +107,9 @@ fun DashboardScreen(
     onPhoneNeeded: (onAdd: () -> Unit) -> Unit = {},
     needsLogin: Boolean = false,
     isEnglish: Boolean = false,
+    pendingSixRCount: Int = 0,
+    onOpenPendingSixR: () -> Unit = {},
+    emandi6r9rEnabled: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (uiState.isLoading) {
@@ -254,42 +257,21 @@ fun DashboardScreen(
                 }
             }
 
-            // 1. Rokdi Balance Hero Card
-            item {
-                MandiCard(
-                    onClick = onNavigateToGalla,
-                    padding = 16.dp,
-                    spacing = 4.dp,
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (isEnglish) "Rokdi Balance" else "रोकड़ शेष",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MandiTextSecondary
-                        )
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            tint = MandiTextSecondary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    Text(
-                        text = MandiMathEngine.formatRupees(uiState.rokdiBalancePaisa),
-                        fontSize = 34.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MandiTextPrimary
-                    )
-                    Text(
-                        text = if (isEnglish) "By the book, in the galla now" else "बही के अनुसार, गल्ले में अभी",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MandiTextSecondary
-                    )
-                }
+            // 1. Unified Aaj Ka Karobar Split Hero Card (Option B)
+            item(key = "karobar_hero_card") {
+                KarobarHeroCard(
+                    rokdiBalancePaisa = uiState.rokdiBalancePaisa,
+                    buys = uiState.buys,
+                    sells = uiState.sells,
+                    selectedDate = selectedDate,
+                    todayDate = todayDate,
+                    timeZone = tz,
+                    isEnglish = isEnglish,
+                    onNavigateToGalla = onNavigateToGalla,
+                    onNavigateToBuyList = onNavigateToBuyList,
+                    onNavigateToSellList = onNavigateToSellList,
+                    onNavigateToStockSheet = onNavigateToStockSheet
+                )
             }
 
             // 2. Date Navigation Row
@@ -425,6 +407,24 @@ fun DashboardScreen(
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 10.sp,
                             color = MandiTextSecondary
+                        )
+                    }
+                }
+            }
+
+            if (emandi6r9rEnabled) {
+                item {
+                    MandiCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = onOpenPendingSixR,
+                        padding = 14.dp,
+                        spacing = 4.dp,
+                    ) {
+                        Text(
+                            text = if (isEnglish) "Pending 6R: $pendingSixRCount" else "बाकी 6R: $pendingSixRCount",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MandiTextPrimary
                         )
                     }
                 }

@@ -67,6 +67,7 @@ data class BahiDayPage(
     val khaateBuyAsalPaisa: Long = 0L,
     val khaateSellAsalPaisa: Long = 0L,
     val mohariBuyAsalPaisa: Long = 0L,
+    val mohariSellAsalPaisa: Long = 0L,
     val farmerPayablePaisa: Long = 0L,
     val buyerReceivablePaisa: Long = 0L,
     val cashInPaisa: Long = 0L,
@@ -156,6 +157,7 @@ object BahiDayPageBuilder {
         val khaateSellAsal = sells.filter { !it.isVoid && it.isKhaate }.sumOf { it.grossPaisa }
         // Mohari is a single day-end entry: total payable excluding costs (commission + labour) across all non-void buys regardless of payment status.
         val mohariBuyAsal = buys.filter { !it.isVoid }.sumOf { (it.grossPaisa - it.commissionPaisa - it.labourPaisa).coerceAtLeast(0L) }
+        val mohariSellAsal = sells.filter { !it.isVoid }.sumOf { it.grossPaisa.coerceAtLeast(0L) }
         val farmerPayable = buys.filter { !it.isVoid && !it.isKhaate }.sumOf { (it.netPayablePaisa - it.paidPaisa).coerceAtLeast(0L) }
         val buyerReceivable = sells.filter { !it.isVoid && !it.isKhaate }.sumOf { it.balanceDuePaisa.coerceAtLeast(0L) }
         val cashIn = left.filter { it.kind != BahiEntryKind.OPENING_BALANCE && it.paymentMode.isCash && !it.isVoid }.sumOf { it.amountPaisa }
@@ -173,6 +175,7 @@ object BahiDayPageBuilder {
             khaateBuyAsalPaisa = khaateBuyAsal,
             khaateSellAsalPaisa = khaateSellAsal,
             mohariBuyAsalPaisa = mohariBuyAsal,
+            mohariSellAsalPaisa = mohariSellAsal,
             farmerPayablePaisa = farmerPayable,
             buyerReceivablePaisa = buyerReceivable,
             cashInPaisa = cashIn,

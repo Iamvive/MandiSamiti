@@ -42,6 +42,9 @@
         return t.option === null || t.option === undefined ? t.name : t.name + '=' + t.option;
       });
     },
+    loadedWithout: function (name) {
+      return document.readyState === 'complete' && !byName(name).length;
+    },
     set: function (name, value) {
       var els = byName(name);
       if (!els.length) return false;

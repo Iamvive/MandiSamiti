@@ -106,6 +106,7 @@ sealed interface Screen {
     data object ExpenseList : Screen
     data class StockSheet(val returnScreen: Screen = Screen.Home) : Screen
     data class SixR(val entryId: String, val lotId: String, val returnScreen: Screen) : Screen
+    data object SixRPending : Screen
     data object AllKhata : Screen
     data object SubscriptionContact : Screen
 }
@@ -118,6 +119,16 @@ internal fun sellDepositPaisa(cash: List<com.appwork.mandisamiti.domain.model.Ca
 /** Navigation helper to construct Screen.PartyLedger with the correct return target. */
 internal fun partyKhataScreen(partyId: String, returnScreen: Screen = Screen.Home): Screen.PartyLedger =
     Screen.PartyLedger(partyId, returnScreen)
+
+internal fun resolveVisibleScreen(
+    hasSession: Boolean,
+    currentScreen: Screen,
+    emandi6r9rEnabled: Boolean,
+): Screen = when {
+    !hasSession -> Screen.Register()
+    !emandi6r9rEnabled && (currentScreen is Screen.SixRPending || currentScreen is Screen.SixR) -> Screen.Home
+    else -> currentScreen
+}
 
 fun Screen.backTarget(): Screen = when (this) {
     is Screen.BuyEntry -> returnScreen ?: Screen.BuyList
@@ -134,6 +145,7 @@ fun Screen.backTarget(): Screen = when (this) {
     is Screen.ExpenseList -> Screen.ExpenseEntry()
     is Screen.StockSheet -> returnScreen
     is Screen.SixR -> returnScreen
+    is Screen.SixRPending -> Screen.Home
     is Screen.AllKhata -> Screen.Home
     is Screen.SubscriptionContact -> Screen.Home
     is Screen.DealEntry -> Screen.Home
@@ -199,6 +211,11 @@ fun App(
     }
     val sixRRepo = remember { com.appwork.mandisamiti.data.repository.OfflineFirstSixRRepository(database) }
     val fieldMapRepo = remember { com.appwork.mandisamiti.data.repository.FieldMapRepository(syncApi, sixRRepo) }
+    val featureFlagsRepo = remember {
+        com.appwork.mandisamiti.data.repository.OfflineFirstFeatureFlagsRepository(database, syncApi)
+    }
+    val featureFlags by featureFlagsRepo.featureFlags.collectAsState()
+    val emandi6r9rEnabled = featureFlags.emandi6r9rEnabled
     val syncEngine = remember {
         SyncEngine(
             database,
@@ -236,8 +253,21 @@ fun App(
 
     MandiSamitiTheme {
         val activeSession = session
+        val shopId = activeSession?.shopId
+        LaunchedEffect(shopId) {
+            featureFlagsRepo.refreshFeatureFlags()
+        }
         // Every shop-scoped screen needs a session; without one the only place to go is Register.
-        val screen = if (activeSession == null) Screen.Register() else currentScreen
+        val screen = resolveVisibleScreen(
+            hasSession = activeSession != null,
+            currentScreen = currentScreen,
+            emandi6r9rEnabled = emandi6r9rEnabled,
+        )
+        LaunchedEffect(screen, currentScreen, activeSession) {
+            if (activeSession != null && screen != currentScreen) {
+                currentScreen = screen
+            }
+        }
         val visibleAnalyticsScreen = screen.toAnalyticsScreen(if (screen is Screen.Home) homeTab else null)
         var lastRecordedScreen by remember { mutableStateOf<AnalyticsScreen?>(null) }
         LaunchedEffect(visibleAnalyticsScreen) {
@@ -246,8 +276,8 @@ fun App(
                 analytics.track(AnalyticsEventName.SCREEN_VIEW, screen = visibleAnalyticsScreen)
             }
         }
-        val shopId = activeSession?.shopId
         val tradeSettings by tradeSettingsRepo.getTradeSettingsStream().collectAsState(initial = null)
+        val requiredSixREntryIds by remember { sixRRepo.observeRequiredSixREntryIds() }.collectAsState(initial = emptySet())
         // Settings are seeded synchronously but the first composition still sees null: wait instead of flashing Hindi.
         if (startupLanguage(tradeSettings) is StartupLanguage.Loading) {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize())
@@ -359,7 +389,47 @@ fun App(
                 val stockBuys by buyRepo.getBuyEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
                 val stockSells by sellRepo.getSellEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
                 val stockParties by partyRepo.getPartiesStream(shopId ?: "").collectAsState(initial = emptyList())
+                val homeBuys by remember(shopId) { buyRepo.getBuyEntriesStream(shopId!!) }.collectAsState(initial = emptyList())
+                val homeSixR by remember(shopId) { sixRRepo.stream(shopId!!) }.collectAsState(initial = emptyList())
+                val pendingSixR = if (emandi6r9rEnabled) {
+                    com.appwork.mandisamiti.domain.sixr.PendingSixR.compute(
+                        homeBuys,
+                        homeSixR,
+                        com.appwork.mandisamiti.domain.parchi.ParchiDate.today(
+                            kotlinx.datetime.Clock.System.now(),
+                            com.appwork.mandisamiti.domain.sixr.SIXR_TIME_ZONE,
+                        ),
+                        requiredSixREntryIds,
+                    ).size
+                } else {
+                    0
+                }
+                var sixRDryRun by remember { mutableStateOf(true) }
+                var emandiUsername by remember { mutableStateOf("") }
+                LaunchedEffect(shopId) {
+                    sixRDryRun = sixRRepo.isDryRun()
+                    emandiUsername = sixRRepo.emandiUsername().orEmpty()
+                }
                 HomeScreen(
+                    pendingSixRCount = pendingSixR,
+                    onOpenPendingSixR = {
+                        if (emandi6r9rEnabled) currentScreen = Screen.SixRPending
+                    },
+                    sixRDryRun = sixRDryRun,
+                    onSixRDryRunChange = { on ->
+                        coroutineScope.launch {
+                            sixRRepo.setDryRun(on)
+                            sixRDryRun = on
+                        }
+                    },
+                    emandiUsername = emandiUsername,
+                    onEmandiUsernameChange = { username ->
+                        coroutineScope.launch {
+                            sixRRepo.setEmandiUsername(username)
+                            emandiUsername = sixRRepo.emandiUsername().orEmpty()
+                        }
+                    },
+                    emandi6r9rEnabled = emandi6r9rEnabled,
                     stockBuys = stockBuys,
                     stockSells = stockSells,
                     stockPartyNames = stockParties.associate { it.id to it.name },
@@ -606,8 +676,20 @@ fun App(
             is Screen.BuyEntry -> {
                 val lends by lendRepo.getLendEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
                 val parties by partyRepo.getPartiesStream(shopId ?: "").collectAsState(initial = emptyList())
+                val initialNeedsSixR = emandi6r9rEnabled && screen.existingId != null && screen.existingId in requiredSixREntryIds
                 val buyForm = remember(tradeSettings, screen.existingId, screen.initialPartyId) {
-                    com.appwork.mandisamiti.ui.buy.BuyEntryFormState(tradeSettings)
+                    com.appwork.mandisamiti.ui.buy.BuyEntryFormState(
+                        tradeSettings = tradeSettings,
+                        needsSixR = initialNeedsSixR,
+                    )
+                }
+                var syncedInitialNeedsSixR by remember(screen.existingId) { mutableStateOf(initialNeedsSixR) }
+                LaunchedEffect(screen.existingId, requiredSixREntryIds, emandi6r9rEnabled) {
+                    val existingId = screen.existingId ?: return@LaunchedEffect
+                    if (emandi6r9rEnabled && !syncedInitialNeedsSixR && existingId in requiredSixREntryIds) {
+                        buyForm.needsSixR = true
+                        syncedInitialNeedsSixR = true
+                    }
                 }
                 // Loan section: the picked or phone-matched party's open GIVEN money loans, with interest due as of now.
                 val loanPartyId = com.appwork.mandisamiti.ui.buy.BuyPartyResolver.existing(parties, buyForm.selectedFarmerId, buyForm.phone)?.id
@@ -668,6 +750,7 @@ fun App(
                     tradeSettings = tradeSettings,
                     formState = buyForm,
                     isEnglish = tradeSettings?.isEnglish ?: false,
+                    emandi6r9rEnabled = emandi6r9rEnabled,
                     parties = parties,
                     activeLoanChecker = { farmerName ->
                         lends.any { !it.isVoid && it.status != com.appwork.mandisamiti.domain.model.LendStatus.SETTLED && it.partyId.equals(farmerName, ignoreCase = true) }
@@ -704,6 +787,9 @@ fun App(
                                     ttsManager.speak(speech, isSound)
                                 } else {
                                     com.appwork.mandisamiti.ui.khaate.saveKhaateAware(entry.isKhaate, entry.shopId, "FARMER", partyRepo) { buyRepo.editBuyEntry(entry) }
+                                }
+                                if (emandi6r9rEnabled) {
+                                    sixRRepo.setSixRRequired(entry.id, !entry.isKhaate && buyForm.needsSixR)
                                 }
                             }
                             syncScheduler.scheduleOneTimeSync()
@@ -774,7 +860,7 @@ fun App(
                                             amountPaisa = unpaidCreditPaisa,
                                             paymentMode = com.appwork.mandisamiti.domain.model.PaymentMode.BOOK_ENTRY,
                                             transactionDate = entry.entryDate, // P: the parchi day
-                                            remarks = "${paymentParty?.name ?: "किसान"} • खरीद पर्ची #${entry.slipNo ?: ""} बाकी जमा (क्रेडिट)",
+                                            remarks = "${paymentParty?.name ?: "किसान"} • खरीद पर्ची #${entry.slipNo ?: ""} बाकी जमा",
                                             createdAt = now,
                                             updatedAt = now,
                                             sourceEntryType = "BUY_CREDIT",
@@ -800,7 +886,7 @@ fun App(
                                         amountPaisa = finalPayable,
                                         paymentMode = com.appwork.mandisamiti.domain.model.PaymentMode.BOOK_ENTRY,
                                         transactionDate = entry.entryDate, // P: the parchi day
-                                        remarks = "${paymentParty?.name ?: "किसान"} • खरीद पर्ची #${entry.slipNo ?: ""} बाकी जमा (क्रेडिट)",
+                                        remarks = "${paymentParty?.name ?: "किसान"} • खरीद पर्ची #${entry.slipNo ?: ""} बाकी जमा",
                                         createdAt = now,
                                         updatedAt = now,
                                         sourceEntryType = "BUY_CREDIT",
@@ -815,24 +901,97 @@ fun App(
                     )
                 }
             }
-            is Screen.BuyList -> {
+            is Screen.BuyList, is Screen.SellList -> {
                 MandiBackHandler { currentScreen = screen.backTarget() }
                 val buys by buyRepo.getBuyEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
+                val sells by sellRepo.getSellEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
                 val parties by partyRepo.getPartiesStream(shopId ?: "").collectAsState(initial = emptyList())
-                BuyTransactionsListScreen(
-                    entries = buys,
+                val allCashTransactions by cashRepo.getTransactionsByShopStream(shopId ?: "").collectAsState(initial = emptyList())
+                val gallaCashPaisa = remember(allCashTransactions, buys, sells) {
+                    com.appwork.mandisamiti.domain.cash.CashDrawer.balancePaisa(allCashTransactions, buys, sells)
+                }
+                val isSellInitial = screen is Screen.SellList
+                com.appwork.mandisamiti.ui.parchi.ParchiListScreen(
+                    buys = buys,
+                    sells = sells,
                     partyNamesById = parties.associate { it.id to it.name },
-                    onOpen = { id -> currentScreen = Screen.BuyReceipt(id) },
-                    onNew = { currentScreen = Screen.BuyEntry(null) },
-                    onBack = { currentScreen = screen.backTarget() },
-                    onVoid = { id, reason ->
+                    parties = parties,
+                    gallaCashPaisa = gallaCashPaisa,
+                    onOpenBuyReceipt = { id -> currentScreen = Screen.BuyReceipt(id, screen) },
+                    onOpenSellReceipt = { id -> currentScreen = Screen.SellReceipt(id, screen) },
+                    onNavigateToNewBuy = { currentScreen = Screen.BuyEntry(null, returnScreen = screen) },
+                    onNavigateToNewSell = { currentScreen = Screen.SellEntry(null, returnScreen = screen) },
+                    onSettleBuySlipCash = { buyId, cashAmountPaisa ->
+                        coroutineScope.launch {
+                            val buy = buyRepo.getBuyEntryById(buyId) ?: return@launch
+                            val now = kotlinx.datetime.Clock.System.now().toEpochMilliseconds()
+                            val isTodaySlip = com.appwork.mandisamiti.domain.cash.CashDrawer.isSameDay(buy.entryDate, now)
+                            val isFullPaid = (buy.paidPaisa + cashAmountPaisa) >= buy.netPayablePaisa
+                            val slipRef = buy.slipNumber ?: "#${buy.slipNo ?: ""}"
+                            val tx = com.appwork.mandisamiti.domain.model.CashTransaction(
+                                id = com.appwork.mandisamiti.domain.id.IdGenerator.newId(),
+                                shopId = buy.shopId,
+                                partyId = buy.farmerId,
+                                transactionType = com.appwork.mandisamiti.domain.model.TransactionType.UDHAR_GIVEN,
+                                amountPaisa = cashAmountPaisa,
+                                transactionDate = now,
+                                paymentMode = com.appwork.mandisamiti.domain.model.PaymentMode.CASH,
+                                remarks = if (isFullPaid && isTodaySlip) "खरीद पर्ची $slipRef भुगतान (मोहरी)" else "खरीद पर्ची $slipRef भुगतान",
+                                createdAt = now,
+                                updatedAt = now,
+                                sourceEntryType = "BUY",
+                                sourceEntryId = buy.id,
+                            )
+                            cashRepo.recordTransaction(tx)
+                            buyRepo.editBuyEntry(buy.copy(paidPaisa = buy.paidPaisa + cashAmountPaisa, updatedAt = now, revision = buy.revision + 1L))
+                            syncScheduler.scheduleOneTimeSync()
+                        }
+                    },
+                    onSettleSellSlipCash = { sellId, cashAmountPaisa ->
+                        coroutineScope.launch {
+                            val sell = sellRepo.getSellEntryById(sellId) ?: return@launch
+                            val now = kotlinx.datetime.Clock.System.now().toEpochMilliseconds()
+                            val slipRef = sell.invoiceNumber ?: "#${sell.slipNo ?: ""}"
+                            val tx = com.appwork.mandisamiti.domain.model.CashTransaction(
+                                id = com.appwork.mandisamiti.domain.id.IdGenerator.newId(),
+                                shopId = sell.shopId,
+                                partyId = sell.buyerId,
+                                transactionType = com.appwork.mandisamiti.domain.model.TransactionType.JAMA_RECEIVED,
+                                amountPaisa = cashAmountPaisa,
+                                transactionDate = now,
+                                paymentMode = com.appwork.mandisamiti.domain.model.PaymentMode.CASH,
+                                remarks = "बिक्री पर्ची $slipRef नकद प्राप्त",
+                                createdAt = now,
+                                updatedAt = now,
+                                sourceEntryType = "SELL",
+                                sourceEntryId = sell.id,
+                            )
+                            cashRepo.recordTransaction(tx)
+                            sellRepo.editSellEntry(sell.copy(receivedPaisa = sell.receivedPaisa + cashAmountPaisa, updatedAt = now, revision = sell.revision + 1L))
+                            syncScheduler.scheduleOneTimeSync()
+                        }
+                    },
+                    onDeleteBuy = { id ->
                         coroutineScope.launch {
                             recordAction(analytics, AnalyticsEventName.ENTRY_DELETED, coroutineScope) {
-                                buyRepo.voidBuyEntry(id, reason)
+                                buyRepo.voidBuyEntry(id, com.appwork.mandisamiti.domain.model.VoidReason.WRONG_ENTRY)
                             }
                             syncScheduler.scheduleOneTimeSync()
                         }
-                    }
+                    },
+                    onDeleteSell = { id ->
+                        coroutineScope.launch {
+                            recordAction(analytics, AnalyticsEventName.ENTRY_DELETED, coroutineScope) {
+                                sellRepo.voidSellEntry(id, com.appwork.mandisamiti.domain.model.VoidReason.WRONG_ENTRY)
+                            }
+                            syncScheduler.scheduleOneTimeSync()
+                        }
+                    },
+                    onOpenPartyKhata = { party -> currentScreen = partyKhataScreen(party.id, screen) },
+                    initialPage = if (isSellInitial) 1 else 0,
+                    initialTimeframe = com.appwork.mandisamiti.ui.parchi.ParchiTimeframe.TOTAL,
+                    initialStatusFilter = com.appwork.mandisamiti.ui.parchi.ParchiStatusFilter.ALL,
+                    onBack = { currentScreen = screen.backTarget() },
                 )
             }
             is Screen.BuyReceipt -> {
@@ -842,8 +1001,9 @@ fun App(
                 val receiptShop by shopRepo.getShopProfileStream().collectAsState(initial = null)
                 val allCashTransactions by cashRepo.getTransactionsByShopStream(shopId ?: "").collectAsState(initial = emptyList())
                 val allBuys by buyRepo.getBuyEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
-                val gallaCashPaisa = remember(allCashTransactions, allBuys) {
-                    com.appwork.mandisamiti.domain.cash.CashDrawer.balancePaisa(allCashTransactions, allBuys)
+                val allSells by sellRepo.getSellEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
+                val gallaCashPaisa = remember(allCashTransactions, allBuys, allSells) {
+                    com.appwork.mandisamiti.domain.cash.CashDrawer.balancePaisa(allCashTransactions, allBuys, allSells)
                 }
                 LaunchedEffect(screen.id) {
                     buyEntry = buyRepo.getBuyEntryById(screen.id)
@@ -862,17 +1022,21 @@ fun App(
                         .sortedBy { it.transactionDate }
                 }
                 val sixRRows by remember(shopId) { sixRRepo.stream(shopId ?: "") }.collectAsState(initial = emptyList())
-                val sixRLots = buyEntry?.takeIf { !it.isVoid && !it.isKhaate }?.let { e ->
-                    com.appwork.mandisamiti.domain.sixr.SixRLots.of(e).map { lot ->
-                        val record = sixRRows.firstOrNull { it.id == com.appwork.mandisamiti.domain.sixr.sixRId(e.id, lot.id) }
-                        com.appwork.mandisamiti.ui.sixr.LotSixR(
-                            lot.id,
-                            "${lot.cropName} · ${com.appwork.mandisamiti.ui.buy.formatQuintals2(lot.totalWeightGrams)}",
-                            record,
-                            record?.differsFrom(lot) == true
-                        )
-                    }
-                }.orEmpty()
+                val sixRLots = if (emandi6r9rEnabled) {
+                    buyEntry?.takeIf { !it.isVoid && !it.isKhaate }?.let { e ->
+                        com.appwork.mandisamiti.domain.sixr.SixRLots.of(e).map { lot ->
+                            val record = sixRRows.firstOrNull { it.id == com.appwork.mandisamiti.domain.sixr.sixRId(e.id, lot.id) }
+                            com.appwork.mandisamiti.ui.sixr.LotSixR(
+                                lot.id,
+                                "${lot.cropName} · ${com.appwork.mandisamiti.ui.buy.formatQuintals2(lot.totalWeightGrams)}",
+                                record,
+                                record?.differsFrom(lot) == true
+                            )
+                        }
+                    }.orEmpty()
+                } else {
+                    emptyList()
+                }
                 BuyTransactionReceiptScreen(
                     id = screen.id,
                     entry = buyEntry,
@@ -962,7 +1126,19 @@ fun App(
                         )
                     },
                     sixRLots = sixRLots,
-                    onSixRClick = { lotId -> currentScreen = Screen.SixR(screen.id, lotId, screen) },
+                    onSixRClick = { lotId ->
+                        if (emandi6r9rEnabled) currentScreen = Screen.SixR(screen.id, lotId, screen)
+                    },
+                    needsSixR = emandi6r9rEnabled && (buyEntry?.id?.let { it in requiredSixREntryIds } ?: false),
+                    onToggleNeedsSixR = { required ->
+                        if (emandi6r9rEnabled) {
+                            val entryId = buyEntry?.id ?: return@BuyTransactionReceiptScreen
+                            coroutineScope.launch {
+                                sixRRepo.setSixRRequired(entryId, required)
+                            }
+                        }
+                    },
+                    emandi6r9rEnabled = emandi6r9rEnabled,
                     isEnglish = tradeSettings?.isEnglish ?: false,
                     onBack = { currentScreen = screen.backTarget() }
                 )
@@ -1060,35 +1236,17 @@ fun App(
                     onBack = { currentScreen = screen.backTarget() }
                 )
             }
-            is Screen.SellList -> {
-                MandiBackHandler { currentScreen = screen.backTarget() }
-                val sells by sellRepo.getSellEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
-                val parties by partyRepo.getPartiesStream(shopId ?: "").collectAsState(initial = emptyList())
-                SellTransactionsListScreen(
-                    entries = sells,
-                    partyNamesById = parties.associate { it.id to it.name },
-                    partyPhonesById = parties.mapNotNull { p -> p.phone?.takeIf { it.isNotBlank() }?.let { p.id to it } }.toMap(),
-                    onOpen = { id -> currentScreen = Screen.SellReceipt(id) },
-                    onNew = { currentScreen = Screen.SellEntry(null) },
-                    onBack = { currentScreen = screen.backTarget() },
-                    onVoid = { id, reason ->
-                        coroutineScope.launch {
-                            recordAction(analytics, AnalyticsEventName.ENTRY_DELETED, coroutineScope) {
-                                sellRepo.voidSellEntry(id, reason)
-                            }
-                            syncScheduler.scheduleOneTimeSync()
-                        }
-                    }
-                )
-            }
+
             is Screen.SellReceipt -> {
                 MandiBackHandler { currentScreen = screen.backTarget() }
                 var sellEntry by remember { mutableStateOf<com.appwork.mandisamiti.domain.model.SellEntry?>(null) }
                 var receiptParty by remember(screen.id) { mutableStateOf<com.appwork.mandisamiti.domain.model.Party?>(null) }
                 val receiptShop by shopRepo.getShopProfileStream().collectAsState(initial = null)
                 val sellCashTransactions by cashRepo.getTransactionsByShopStream(shopId ?: "").collectAsState(initial = emptyList())
-                val sellGallaCashPaisa = remember(sellCashTransactions) {
-                    com.appwork.mandisamiti.domain.cash.CashDrawer.balancePaisa(sellCashTransactions)
+                val sellAllBuys by buyRepo.getBuyEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
+                val sellAllSells by sellRepo.getSellEntriesStream(shopId ?: "").collectAsState(initial = emptyList())
+                val sellGallaCashPaisa = remember(sellCashTransactions, sellAllBuys, sellAllSells) {
+                    com.appwork.mandisamiti.domain.cash.CashDrawer.balancePaisa(sellCashTransactions, sellAllBuys, sellAllSells)
                 }
                 LaunchedEffect(screen.id) {
                     sellEntry = sellRepo.getSellEntryById(screen.id)
@@ -1379,42 +1537,62 @@ fun App(
                     onBack = { currentScreen = Screen.Home }
                 )
             }
+            is Screen.SixRPending -> {
+                if (!emandi6r9rEnabled) {
+                    LaunchedEffect(Unit) { currentScreen = Screen.Home }
+                } else {
+                    com.appwork.mandisamiti.platform.MandiBackHandler { currentScreen = Screen.Home }
+                    com.appwork.mandisamiti.ui.sixr.PendingSixRScreen(
+                        shopId = shopId.orEmpty(),
+                        buyRepository = buyRepo,
+                        partyRepository = partyRepo,
+                        sixRRepository = sixRRepo,
+                        isEnglish = tradeSettings?.isEnglish ?: false,
+                        onOpen = { entryId, lotId -> currentScreen = Screen.SixR(entryId, lotId, Screen.SixRPending) },
+                        onBack = { currentScreen = Screen.Home }
+                    )
+                }
+            }
             is Screen.SixR -> {
-                var map by remember { mutableStateOf<com.appwork.mandisamiti.domain.sixr.FieldMap?>(null) }
-                LaunchedEffect(Unit) { map = fieldMapRepo.current() }
-                val loaded = map
-                if (loaded != null) {
-                    val portal = com.appwork.mandisamiti.platform.rememberPortalHandle(loaded.css)
-                    if (portal == null) {
-                        com.appwork.mandisamiti.ui.sixr.SixRUnsupported(
-                            isEnglish = tradeSettings?.isEnglish ?: false,
-                            onBack = { currentScreen = screen.backTarget() }
-                        )
-                    } else {
-                        val scope = rememberCoroutineScope()
-                        val vm = remember(screen, portal) {
-                            com.appwork.mandisamiti.ui.sixr.SixRViewModel(
-                                shopId = shopId.orEmpty(),
-                                entryId = screen.entryId,
-                                lotId = screen.lotId,
-                                buyRepository = buyRepo,
-                                partyRepository = partyRepo,
-                                shopRepository = shopRepo,
-                                sixR = sixRRepo,
-                                fieldMap = loaded,
-                                page = portal.page,
-                                scope = scope
+                if (!emandi6r9rEnabled) {
+                    LaunchedEffect(Unit) { currentScreen = Screen.Home }
+                } else {
+                    var map by remember { mutableStateOf<com.appwork.mandisamiti.domain.sixr.FieldMap?>(null) }
+                    LaunchedEffect(Unit) { map = fieldMapRepo.current() }
+                    val loaded = map
+                    if (loaded != null) {
+                        val portal = com.appwork.mandisamiti.platform.rememberPortalHandle(loaded.css)
+                        if (portal == null) {
+                            com.appwork.mandisamiti.ui.sixr.SixRUnsupported(
+                                isEnglish = tradeSettings?.isEnglish ?: false,
+                                onBack = { currentScreen = screen.backTarget() }
+                            )
+                        } else {
+                            val scope = rememberCoroutineScope()
+                            val vm = remember(screen, portal) {
+                                com.appwork.mandisamiti.ui.sixr.SixRViewModel(
+                                    shopId = shopId.orEmpty(),
+                                    entryId = screen.entryId,
+                                    lotId = screen.lotId,
+                                    buyRepository = buyRepo,
+                                    partyRepository = partyRepo,
+                                    shopRepository = shopRepo,
+                                    sixR = sixRRepo,
+                                    fieldMap = loaded,
+                                    page = portal.page,
+                                    scope = scope
+                                )
+                            }
+                            com.appwork.mandisamiti.ui.sixr.SixRScreen(
+                                viewModel = vm,
+                                portal = portal,
+                                isEnglish = tradeSettings?.isEnglish ?: false,
+                                onBack = {
+                                    syncScheduler.scheduleOneTimeSync()
+                                    currentScreen = screen.backTarget()
+                                }
                             )
                         }
-                        com.appwork.mandisamiti.ui.sixr.SixRScreen(
-                            viewModel = vm,
-                            portal = portal,
-                            isEnglish = tradeSettings?.isEnglish ?: false,
-                            onBack = {
-                                syncScheduler.scheduleOneTimeSync()
-                                currentScreen = screen.backTarget()
-                            }
-                        )
                     }
                 }
             }

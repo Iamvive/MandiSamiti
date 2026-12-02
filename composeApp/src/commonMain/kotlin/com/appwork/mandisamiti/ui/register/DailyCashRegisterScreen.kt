@@ -191,7 +191,7 @@ fun DailyCashRegisterScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var pendingDeleteTxId by remember { mutableStateOf<String?>(null) }
     val visibleTransactions = uiState.todayTransactions.filter {
-        it.transaction.transactionType in drawerMovementTypes
+        it.transaction.transactionType in drawerMovementTypes && !it.isMohari
     }
 
     val jamaList = remember(visibleTransactions) {
@@ -622,7 +622,7 @@ fun DailyCashRegisterScreen(
                         Column {
                             Text(
                                 text = if (uiState.todayCreditInPaisa > 0L) {
-                                    if (isEnglish) "Cash In + Credit" else "रोकड़ + क्रेडिट जमा"
+                                    if (isEnglish) "Cash In + Book Jama" else "रोकड़ + बही जमा"
                                 } else {
                                     if (isEnglish) "Total in (cash)" else "कुल जमा (नकद)"
                                 },
@@ -638,8 +638,8 @@ fun DailyCashRegisterScreen(
                             )
                             if (uiState.todayCreditInPaisa > 0L) {
                                 Text(
-                                    text = if (isEnglish) "Cash: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCashInPaisa)} • Credit: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCreditInPaisa)}"
-                                           else "रोकड़: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCashInPaisa)} • क्रेडिट: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCreditInPaisa)}",
+                                    text = if (isEnglish) "Cash: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCashInPaisa)} • Book Jama: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCreditInPaisa)}"
+                                           else "रोकड़: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCashInPaisa)} • बही जमा: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCreditInPaisa)}",
                                     fontSize = 9.sp,
                                     color = MandiTextMuted
                                 )
@@ -649,20 +649,24 @@ fun DailyCashRegisterScreen(
                         val mohariPaisa = uiState.mohariBuyAsalPaisa
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = if (isEnglish) "Total out (cash)" else "कुल नामे (नकद)",
+                                text = if (mohariPaisa > 0L) {
+                                    if (isEnglish) "Cash Out + Mohari" else "नकद + मोहरी नामे"
+                                } else {
+                                    if (isEnglish) "Total out (cash)" else "कुल नामे (नकद)"
+                                },
                                 fontSize = 10.sp,
                                 color = MandiTextSecondary
                             )
                             Text(
-                                text = "−₹${MandiMathEngine.paisaToRupeesString(uiState.todayCashOutPaisa)}",
+                                text = "−₹${MandiMathEngine.paisaToRupeesString(uiState.totalNaamePaisa)}",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MandiRedPayable
                             )
                             if (mohariPaisa > 0L) {
                                 Text(
-                                    text = if (isEnglish) "Mohari: ₹${MandiMathEngine.paisaToRupeesString(mohariPaisa)}"
-                                           else "मोहरी: ₹${MandiMathEngine.paisaToRupeesString(mohariPaisa)}",
+                                    text = if (isEnglish) "Cash: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCashOutPaisa)} • Mohari: ₹${MandiMathEngine.paisaToRupeesString(mohariPaisa)}"
+                                           else "रोकड़: ₹${MandiMathEngine.paisaToRupeesString(uiState.todayCashOutPaisa)} • मोहरी: ₹${MandiMathEngine.paisaToRupeesString(mohariPaisa)}",
                                     fontSize = 9.sp,
                                     color = MandiAmberDark
                                 )
@@ -1329,7 +1333,7 @@ private fun BahiTransactionItem(
 ) {
     val parsedMeta = com.appwork.mandisamiti.domain.model.PaymentMetadata.parse(item.transaction.remarks)
     val remarks = if (item.transaction.paymentMode != PaymentMode.CASH) {
-        parsedMeta.displaySummary(isEnglish)
+        stripCreditTag(parsedMeta.displaySummary(isEnglish))
     } else {
         com.appwork.mandisamiti.domain.util.RemarksFormatter.cleanForDisplay(item.transaction.remarks)
     }
@@ -1375,7 +1379,7 @@ private fun BahiTransactionItem(
     val canDelete = onDelete != null && !isVoid
     val mode = when (item.transaction.paymentMode) {
         PaymentMode.CASH -> if (isEnglish) "Cash" else "नकद"
-        PaymentMode.BOOK_ENTRY -> if (isEnglish) "Credit / Non-Cash" else "क्रेडिट / गैर-नकद"
+        PaymentMode.BOOK_ENTRY -> if (isEnglish) "Book Jama / Non-Cash" else "बही जमा / गैर-नकद"
         else -> item.transaction.paymentMode.name
     }
     val time = MandiTimeFormatter.formatTime12Hour(item.transaction.transactionDate)
@@ -1444,7 +1448,7 @@ private fun BahiTransactionItem(
                     border = BorderStroke(1.dp, MandiBorder)
                 ) {
                     Text(
-                        text = if (isEnglish) "Credit" else "क्रेडिट",
+                        text = if (isEnglish) "Book Jama" else "बही जमा",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MandiTextSecondary,
@@ -2020,3 +2024,6 @@ internal fun bahiLineLabel(line: com.appwork.mandisamiti.domain.bahi.BahiDayLine
     modeNames.forEach { (raw, hi) -> if (label.endsWith(" · $raw")) label = label.removeSuffix(" · $raw") + " · $hi" }
     return label
 }
+
+/** Rows saved before 2026-12-02 carry "(क्रेडिट)"; a buy slip balance is a Jama in the kisaan's name. */
+internal fun stripCreditTag(remarks: String?): String? = remarks?.replace(" (क्रेडिट)", "")

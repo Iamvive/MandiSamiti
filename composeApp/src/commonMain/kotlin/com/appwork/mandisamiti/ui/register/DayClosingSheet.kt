@@ -263,13 +263,16 @@ internal fun DayClosingSheet(
                         }
 
                         if (detailsOpen) {
-                            listOf(
-                                (if (isEnglish) "Opening" else "पिछला शेष") to "₹${MandiMathEngine.paisaToRupeesString(state.openingCashPaisa)}",
-                                (if (isEnglish) "Cash in (+)" else "नकद आवक (+)") to "₹${MandiMathEngine.paisaToRupeesString(state.todayCashInPaisa)}",
-                                (if (isEnglish) "Cash out (−)" else "नकद निकासी (−)") to "₹${MandiMathEngine.paisaToRupeesString(state.todayCashOutPaisa)}",
-                                (if (isEnglish) "Mohari buy (Asal)" else "मोहरी खरीद (असल)") to "₹${MandiMathEngine.paisaToRupeesString(state.bahiDayPage?.mohariBuyAsalPaisa ?: state.bahiDayPage?.khaateBuyAsalPaisa ?: 0L)}",
-                                (if (isEnglish) "Mohari sell (Asal)" else "मोहरी बिक्री (असल)") to "₹${MandiMathEngine.paisaToRupeesString(state.bahiDayPage?.khaateSellAsalPaisa ?: 0L)}",
-                            ).forEach { (label, value) ->
+                            buildList {
+                                add((if (isEnglish) "Opening" else "पिछला शेष") to "₹${MandiMathEngine.paisaToRupeesString(state.openingCashPaisa)}")
+                                add((if (isEnglish) "Cash in (+)" else "नकद आवक (+)") to "₹${MandiMathEngine.paisaToRupeesString(state.todayCashInPaisa)}")
+                                if (state.todayCreditInPaisa > 0L) {
+                                    add((if (isEnglish) "Book Jama (+)" else "बही जमा (+)") to "₹${MandiMathEngine.paisaToRupeesString(state.todayCreditInPaisa)}")
+                                }
+                                add((if (isEnglish) "Cash out (−)" else "नकद निकासी (−)") to "₹${MandiMathEngine.paisaToRupeesString(state.todayCashOutPaisa)}")
+                                add((if (isEnglish) "Mohari buy (−)" else "मोहरी खरीद (−)") to "₹${MandiMathEngine.paisaToRupeesString(state.bahiDayPage?.mohariBuyAsalPaisa ?: state.bahiDayPage?.khaateBuyAsalPaisa ?: 0L)}")
+                                add((if (isEnglish) "Mohari sell (Asal)" else "मोहरी बिक्री (असल)") to "₹${MandiMathEngine.paisaToRupeesString(state.bahiDayPage?.mohariSellAsalPaisa ?: state.bahiDayPage?.khaateSellAsalPaisa ?: 0L)}")
+                            }.forEach { (label, value) ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(label, color = MandiTextSecondary, fontSize = 11.sp)
                                     Text(value, color = MandiTextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)

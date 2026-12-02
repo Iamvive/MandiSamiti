@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>खरीद बिक्री - MandiSamiti Concept B Unified Hero</title>
+    <style>
+        :root {
+            --ngdl-bg: #F8F9FA;
+            --ngdl-card: #FFFFFF;
+            --ngdl-elevated: #F1F3F5;
+            --ngdl-border: rgba(0, 0, 0, 0.08);
+            --ngdl-text: #090A0C;
+            --ngdl-muted: #585E6B;
+            --ngdl-success: #16A34A;
+            --ngdl-warning: #CA8A04;
+            --ngdl-danger: #DC2626;
+            --ngdl-primary: #0284C7;
+            --ngdl-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            --ngdl-radius: 16px;
+        }
+
+        [data-theme="dark"] {
+            --ngdl-bg: #08090A;
+            --ngdl-card: #121316;
+            --ngdl-elevated: #1A1C20;
+            --ngdl-border: rgba(255, 255, 255, 0.08);
+            --ngdl-text: #FFFFFF;
+            --ngdl-muted: #A0A5AE;
+            --ngdl-success: #22C55E;
+            --ngdl-warning: #EAB308;
+            --ngdl-danger: #EF4444;
+            --ngdl-primary: #38BDF8;
+            --ngdl-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--ngdl-bg);
+            color: var(--ngdl-text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100vh;
+            padding: 24px 12px;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        /* Theme Toggle outside frame */
+        .theme-toggle-bar {
+            width: 390px;
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 12px;
+        }
+
+        .theme-toggle-btn {
+            background: var(--ngdl-card);
+            border: 1px solid var(--ngdl-border);
+            color: var(--ngdl-text);
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: var(--ngdl-card-shadow);
+        }
+
+        /* 390px Mobile Frame */
+        .mobile-frame {
+            width: 390px;
+            background-color: var(--ngdl-bg);
+            border: 1px solid var(--ngdl-border);
+            border-radius: 36px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* App Bar */
+        .app-bar {
+            background-color: var(--ngdl-card);
+            border-bottom: 1px solid var(--ngdl-border);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .app-bar-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .app-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--ngdl-text);
+        }
+
+        .profile-badge {
+            font-size: 12px;
+            color: var(--ngdl-muted);
+            background: var(--ngdl-elevated);
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+
+        /* Segmented Timeframe Toggle */
+        .timeframe-toggle {
+            display: flex;
+            background: var(--ngdl-elevated);
+            padding: 3px;
+            border-radius: 10px;
+            gap: 2px;
+        }
+
+        .time-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--ngdl-muted);
+            font-size: 13px;
+            font-weight: 600;
+            padding: 6px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .time-btn.active {
+            background: var(--ngdl-card);
+            color: var(--ngdl-text);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        }
+
+        /* Scrollable Content */
+        .content {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow-y: auto;
+            max-height: 650px;
+        }
+
+        /* Unified Hero Card */
+        .hero-card {
+            background: var(--ngdl-card);
+            border: 1px solid var(--ngdl-border);
+            border-radius: var(--ngdl-radius);
+            box-shadow: var(--ngdl-card-shadow);
+            overflow: hidden;
+        }
+
+        .hero-header {
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--ngdl-border);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .cash-balance {
+            color: var(--ngdl-text);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .galla-link {
+            color: var(--ngdl-primary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: 600;
+        }
+
+        .galla-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Split Columns */
+        .hero-split {
+            display: flex;
+            position: relative;
+            padding: 16px;
+        }
+
+        .hero-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .hero-col.left {
+            padding-right: 12px;
+        }
+
+        .hero-col.right {
+            padding-left: 12px;
+        }
+
+        .divider-vertical {
+            width: 1px;
+            background: var(--ngdl-border);
+            position: absolute;
+            top: 12px;
+            bottom: 12px;
+            left: 50%;
+        }
+
+        .col-label {
+            font-size: 12px;
+            color: var(--ngdl-muted);
+            font-weight: 500;
+        }
+
+        .col-amount {
+            font-size: 18px;
+            font-weight: 700;
+            font-family: monospace;
+            color: var(--ngdl-text);
+        }
+
+        .col-meta {
+            font-size: 11px;
+            color: var(--ngdl-muted);
+        }
+
+        .col-due {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--ngdl-danger);
+            margin-top: 2px;
+        }
+
+        /* Elevated Insight Bar */
+        .insight-bar {
+            background: var(--ngdl-elevated);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-top: 1px solid var(--ngdl-border);
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--ngdl-text);
+        }
+
+        .insight-icon {
+            color: var(--ngdl-primary);
+            display: flex;
+            align-items: center;
+        }
+
+        /* Quick Action Buttons */
+        .actions-grid {
+            display: flex;
+            gap: 12px;
+        }
+
+        .action-btn {
+            flex: 1;
+            background: var(--ngdl-card);
+            border: 1px solid var(--ngdl-border);
+            color: var(--ngdl-text);
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            box-shadow: var(--ngdl-card-shadow);
+            transition: transform 0.1s ease;
+        }
+
+        .action-btn:active {
+            transform: scale(0.98);
+        }
+
+        .action-btn.primary {
+            background: var(--ngdl-primary);
+            color: #FFFFFF;
+            border-color: transparent;
+        }
+
+        svg {
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+    </style>
+</head>
+<body data-theme="light">
+
+    <!-- Theme Toggle Bar -->
+    <div class="theme-toggle-bar">
+        <button class="theme-toggle-btn" onclick="toggleTheme()">
+            <svg id="theme-icon" width="16" height="16" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            <span id="theme-label">डार्क मोड</span>
+        </button>
+    </div>
+
+    <!-- 390px Mobile Frame -->
+    <div class="mobile-frame">
+        <!-- Top App Bar -->
+        <div class="app-bar">
+            <div class="app-bar-top">
+                <span class="app-title">जय किसान ट्रेडर्स</span>
+                <span class="profile-badge">पक्की आढ़त</span>
+            </div>
+            <!-- Segmented Timeframe Toggle -->
+            <div class="timeframe-toggle">
+                <button class="time-btn active" onclick="setTimeframe('aaj', this)">आज</button>
+                <button class="time-btn" onclick="setTimeframe('hafta', this)">हफ्ता</button>
+                <button class="time-btn" onclick="setTimeframe('kul', this)">कुल</button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content">
+            <!-- Unified Hero Card -->
+            <div class="hero-card">
+                <!-- Header row -->
+                <div class="hero-header">
+                    <div class="cash-balance">
+                        <svg width="14" height="14" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+                        <span>रोकड़ शेष: <strong id="val-cash">₹1,45,200</strong></span>
+                    </div>
+                    <a href="#" class="galla-link">
+                        गल्ला देखें
+                        <svg width="12" height="12" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </a>
+                </div>
+
+                <!-- 2-Column Split -->
+                <div class="hero-split">
+                    <div class="divider-vertical"></div>
+                    <!-- Left: Khareed -->
+                    <div class="hero-col left">
+                        <span class="col-label">खरीद सौदे</span>
+                        <span class="col-amount" id="val-khareed-amt">₹4,82,500</span>
+                        <span class="col-meta" id="val-khareed-meta">18 सौदे • 142.50 Qtl</span>
+                        <span class="col-due" id="val-khareed-due">बाकी: ₹1,72,500</span>
+                    </div>
+                    <!-- Right: Bikree -->
+                    <div class="hero-col right">
+                        <span class="col-label">कुल बिक्री</span>
+                        <span class="col-amount" id="val-bikree-amt">₹4,15,200</span>
+                        <span class="col-meta" id="val-bikree-meta">11 बिल • 118.20 Qtl</span>
+                        <span class="col-due" id="val-bikree-due" style="color: var(--ngdl-success);">प्राप्त: ₹1,25,200</span>
+                    </div>
+                </div>
+
+                <!-- Bottom Elevated Insight Bar -->
+                <div class="insight-bar">
+                    <div class="insight-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                    </div>
+                    <span id="val-stock-insight">अनुमानित स्टॉक शेष: <strong>24.30 Qtl</strong></span>
+                </div>
+            </div>
+
+            <!-- Quick Action buttons -->
+            <div class="actions-grid">
+                <button class="action-btn primary">
+                    <svg width="16" height="16" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    नई खरीद
+                </button>
+                <button class="action-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    नई बिक्री
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data states for timeframes
+        const dataState = {
+            aaj: {
+                cash: "₹1,45,200",
+                khareedAmt: "₹4,82,500",
+                khareedMeta: "18 सौदे • 142.50 Qtl",
+                khareedDue: "बाकी: ₹1,72,500",
+                bikreeAmt: "₹4,15,200",
+                bikreeMeta: "11 बिल • 118.20 Qtl",
+                bikreeDue: "प्राप्त: ₹1,25,200",
+                stock: "24.30 Qtl"
+            },
+            hafta: {
+                cash: "₹4,12,000",
+                khareedAmt: "₹24,10,000",
+                khareedMeta: "86 सौदे • 710.00 Qtl",
+                khareedDue: "बाकी: ₹4,50,000",
+                bikreeAmt: "₹22,40,000",
+                bikreeMeta: "54 बिल • 665.00 Qtl",
+                bikreeDue: "प्राप्त: ₹3,10,000",
+                stock: "45.00 Qtl"
+            },
+            kul: {
+                cash: "₹18,50,000",
+                khareedAmt: "₹1.42 Cr",
+                khareedMeta: "490 सौदे • 4,180 Qtl",
+                khareedDue: "बाकी: ₹12,40,000",
+                bikreeAmt: "₹1.38 Cr",
+                bikreeMeta: "312 बिल • 4,050 Qtl",
+                bikreeDue: "प्राप्त: ₹8,90,000",
+                stock: "130.00 Qtl"
+            }
+        };
+
+        function setTimeframe(key, btnEl) {
+            // Update active state on buttons
+            document.querySelectorAll('.time-btn').forEach(el => el.classList.remove('active'));
+            btnEl.classList.add('active');
+
+            // Populate data
+            const data = dataState[key];
+            document.getElementById('val-cash').innerText = data.cash;
+            document.getElementById('val-khareed-amt').innerText = data.khareedAmt;
+            document.getElementById('val-khareed-meta').innerText = data.khareedMeta;
+            document.getElementById('val-khareed-due').innerText = data.khareedDue;
+            
+            document.getElementById('val-bikree-amt').innerText = data.bikreeAmt;
+            document.getElementById('val-bikree-meta').innerText = data.bikreeMeta;
+            document.getElementById('val-bikree-due').innerText = data.bikreeDue;
+
+            document.getElementById('val-stock-insight').innerHTML = `अनुमानित स्टॉक शेष: <strong>${data.stock}</strong>`;
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            const themeLabel = document.getElementById('theme-label');
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (body.getAttribute('data-theme') === 'dark') {
+                body.setAttribute('data-theme', 'light');
+                themeLabel.innerText = 'डार्क मोड';
+                themeIcon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+            } else {
+                body.setAttribute('data-theme', 'dark');
+                themeLabel.innerText = 'लाइट मोड';
+                themeIcon.innerHTML = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -32,6 +32,12 @@ from app.core.security import get_current_user_payload
 
 router = APIRouter()
 
+def _other_serials(primary, *groups) -> str:
+    """Every serial in the comma separated groups except the primary one, first seen first."""
+    found = (s.strip() for g in groups for s in (g or "").split(","))
+    return ",".join(dict.fromkeys(s for s in found if s and s != primary))
+
+
 @router.post("/push", response_model=SyncPushResponse, summary="Batch upload offline records to cloud")
 async def sync_push(
     payload: SyncPushRequest,
@@ -119,6 +125,9 @@ async def sync_push(
             db.add(new_party)
             synced_parties.append(p_id)
 
+    # autoflush is off and child models declare no relationship(): insert parents before their children.
+    await db.flush()
+
     # 2. Sync Deals (Strictly isolated by shop_id)
     for d_in in payload.deals:
         d_id = d_in.id
@@ -202,6 +211,8 @@ async def sync_push(
             )
             db.add(new_deal)
             synced_deals.append(d_id)
+
+    await db.flush()  # deals before their transactions
 
     # 3. Sync Cash Transactions (Strictly isolated by shop_id)
     for t_in in payload.transactions:
@@ -533,6 +544,8 @@ async def sync_push(
             db.add(new_lend)
             synced_lends.append(l_id)
 
+    await db.flush()  # lend entries before their settlements
+
     # 8. Sync Lend Settlements
     for ls_in in payload.lend_settlements:
         ls_id = ls_in.id
@@ -636,7 +649,9 @@ async def sync_push(
         result = await db.execute(select(SixREntry).where(SixREntry.id == s_in.id))
         existing = result.scalars().first()
         data = s_in.model_dump(exclude={"id"})
+        filed = s_in.serial_number if s_in.status == "ISSUED" else None
         if existing is None:
+            data["other_serials"] = _other_serials(filed, s_in.other_serials)
             db.add(SixREntry(id=s_in.id, shop_id=shop_id, sync_version=1, created_at=now_ms,
                              updated_at=now_ms, server_seq=next_seq(shop), **data))
             synced_six_r.append(s_in.id)
@@ -646,7 +661,10 @@ async def sync_push(
             # An issued 6R cannot move back. An issued push wins even from an older revision.
             locked = issued and (s_in.status != "ISSUED" or s_in.is_deleted)
             portal_truth = s_in.status == "ISSUED" and not issued
-            if not locked and (portal_truth or s_in.revision > current):
+            # A different serial on an issued lot is a second voucher: the first row stays, the serial is kept.
+            second = issued and filed is not None and bool(existing.serial_number) and filed != existing.serial_number
+            known = existing.other_serials
+            if not locked and not second and (portal_truth or s_in.revision > current):
                 for key, value in data.items():
                     setattr(existing, key, value)
                 existing.revision = max(s_in.revision, current + 1) if portal_truth else s_in.revision
@@ -655,6 +673,12 @@ async def sync_push(
                 existing.server_seq = next_seq(shop)
             elif locked or s_in.revision < current:
                 existing.server_seq = next_seq(shop)  # send the server row back to this phone
+            merged = _other_serials(existing.serial_number, known, s_in.other_serials, filed)
+            if merged != existing.other_serials or second:
+                existing.other_serials = merged
+                existing.sync_version += 1
+                existing.updated_at = now_ms
+                existing.server_seq = next_seq(shop)
             synced_six_r.append(s_in.id)
 
     await db.commit()

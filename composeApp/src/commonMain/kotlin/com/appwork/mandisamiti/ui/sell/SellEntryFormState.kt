@@ -18,6 +18,9 @@ import com.appwork.mandisamiti.domain.model.TradeSettings
 import com.appwork.mandisamiti.domain.parchi.CashDay
 import com.appwork.mandisamiti.domain.parchi.ParchiDate
 import com.appwork.mandisamiti.domain.validation.MandiValidators
+import com.appwork.mandisamiti.ui.slip.ReceiptLotParser
+import com.appwork.mandisamiti.ui.slip.headerOverLedgerRemarks
+import com.appwork.mandisamiti.ui.slip.UnparsedHeader
 import com.appwork.mandisamiti.domain.validation.ValidationResult
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
@@ -28,6 +31,38 @@ import kotlinx.serialization.json.Json
 const val MAX_BAGS = 9_999L
 const val MAX_BAG_WEIGHT_KG = 999L
 const val MAX_RATE_RUPEES = 100_000L
+
+/** Keeps digits and at most one decimal point with up to [maxDecimals] decimal places (for Bill of Supply rates). */
+fun filterDecimalRateInput(
+    input: String,
+    maxIntDigits: Int = 6,
+    maxDecimals: Int = 2,
+): String {
+    val sb = StringBuilder()
+    var seenDot = false
+    var intCount = 0
+    var decCount = 0
+    for (ch in input) {
+        when {
+            ch.isDigit() -> {
+                if (!seenDot) {
+                    if (intCount < maxIntDigits) {
+                        sb.append(ch)
+                        intCount++
+                    }
+                } else if (decCount < maxDecimals) {
+                    sb.append(ch)
+                    decCount++
+                }
+            }
+            ch == '.' && !seenDot && maxDecimals > 0 -> {
+                sb.append(ch)
+                seenDot = true
+            }
+        }
+    }
+    return sb.toString()
+}
 
 data class SellLotValidation(
     val bagsError: String?,
@@ -60,7 +95,7 @@ class SellLotItemState(
     val rateValidation: ValidationResult
         get() = MandiValidators.validatePositiveNumber(ratePerQuintal, "भाव")
 
-    fun validate(): SellLotValidation {
+    fun validate(allowDecimalRate: Boolean = false): SellLotValidation {
         val bagsVal = MandiValidators.validatePositiveNumber(bags, "बोरी संख्या")
         val weightVal = MandiValidators.validatePositiveNumber(weightPerBagKg, "वजन/बोरी")
         val rateVal = MandiValidators.validatePositiveNumber(ratePerQuintal, "भाव")
@@ -68,13 +103,25 @@ class SellLotItemState(
         val bagGrams = MandiMathEngine.parseKgToGrams(weightPerBagKg.ifBlank { "0" })
         val extraGrams = MandiMathEngine.parseKgToGrams(extraWeightKg.ifBlank { "0" })
         val ratePaisa = MandiMathEngine.parseRupeesToPaisa(ratePerQuintal.ifBlank { "0" })
+        val cleanRate = ratePerQuintal.trim()
+        val rateDecimalDigits = cleanRate.substringAfter('.', "").length
 
         val bagsError = bagsVal.errorOrNull
             ?: if ((bags.toLongOrNull() ?: 0L) > MAX_BAGS) "बोरी संख्या अधिकतम $MAX_BAGS" else null
         val weightError = weightVal.errorOrNull
-            ?: if (bagGrams % 1000L != 0L || bagGrams > MAX_BAG_WEIGHT_KG * 1000L) "वजन/बोरी पूरे किलो में, अधिकतम $MAX_BAG_WEIGHT_KG" else null
+            ?: if (bagGrams % 10L != 0L || bagGrams > MAX_BAG_WEIGHT_KG * 1000L + 990L) "वजन/बोरी 2 दशमलव तक, अधिकतम $MAX_BAG_WEIGHT_KG.99" else null
         val rateError = rateVal.errorOrNull
-            ?: if (ratePaisa % 100L != 0L || ratePaisa > MAX_RATE_RUPEES * 100L) "भाव पूरे रुपये में, अधिकतम $MAX_RATE_RUPEES" else null
+            ?: if (allowDecimalRate) {
+                when {
+                    cleanRate.count { it == '.' } > 1 -> "भाव सही दर्ज करें"
+                    rateDecimalDigits > 2 -> "भाव अधिकतम 2 दशमलव स्थान तक दर्ज करें"
+                    ratePaisa <= 0L -> "भाव शून्य से अधिक होना चाहिए"
+                    ratePaisa > MAX_RATE_RUPEES * 100L -> "भाव अधिकतम $MAX_RATE_RUPEES"
+                    else -> null
+                }
+            } else {
+                if (ratePaisa % 100L != 0L || ratePaisa > MAX_RATE_RUPEES * 100L) "भाव पूरे रुपये में, अधिकतम $MAX_RATE_RUPEES" else null
+            }
         val extraError = extraVal.errorOrNull
             ?: if (bagGrams > 0L && extraGrams >= bagGrams) "अतिरिक्त वजन बोरी के वजन से कम होना चाहिए" else null
 
@@ -259,6 +306,11 @@ class SellEntryFormState(
         SellLotItemState(initialCropName = "गेहूं", initialWeightPerBagKg = "50")
     )
 
+    /** Set when remarks lots failed validation. Cleared once a lot field changes. */
+    private var unparsedLedger: SellEntry? = null
+    private var unparsedLotFingerprint: List<String>? = null
+    private var unparsedHeader: UnparsedHeader? = null
+
     fun setParty(newParty: SellPartyKind) {
         // Move to the new party's default rate, unless the owner typed a custom one.
         if (newParty != partyKind && commissionPercent == defaultCommissionFor(partyKind)) {
@@ -279,6 +331,7 @@ class SellEntryFormState(
     }
 
     fun addLot(defaultCrop: String = "गेहूं") {
+        if (lots.size >= ReceiptLotParser.MAX_LOTS) return
         lots.add(SellLotItemState(initialCropName = defaultCrop, initialWeightPerBagKg = "50"))
     }
 
@@ -329,10 +382,11 @@ class SellEntryFormState(
 
     fun aggregatePreview(): SellAggregateResult {
         val calculatedLots = lots.map { it.toCropLot() }
-        val totalBags = calculatedLots.sumOf { it.bags }
-        val totalGrossWeight = calculatedLots.sumOf { it.totalWeightGrams }
-        val totalWeight = totalGrossWeight
-        val gross = calculatedLots.sumOf { it.grossPaisa }
+        // Untouched unparsed lots: the ledger totals are the truth, the flat lot is only for display.
+        val ledger = unparsedLedger?.takeIf { ledgerLotsUntouched() }
+        val totalBags = ledger?.bagsCount ?: calculatedLots.sumOf { it.bags }
+        val totalWeight = ledger?.totalWeightGrams ?: calculatedLots.sumOf { it.totalWeightGrams }
+        val gross = ledger?.grossPaisa ?: calculatedLots.sumOf { it.grossPaisa }
 
         if (isKhaate) {
             return SellAggregateResult(
@@ -340,6 +394,22 @@ class SellEntryFormState(
                 commissionPaisa = 0L, labourPaisa = 0L, mandiShulkPaisa = 0L, krishakCessPaisa = 0L,
                 tulakPaisa = 0L, totalReceivablePaisa = gross, advanceReceivedPaisa = 0L,
                 balanceDuePaisa = gross, lots = calculatedLots,
+            )
+        }
+
+        // Same rates and bill type as saved: keep the saved charges, so an old rounding is not rewritten.
+        if (ledger != null && unparsedHeader?.sameRates(commissionPercent, labourPerQuintal) == true &&
+            billMode == ledger.billMode && partyKind == ledger.partyKind
+        ) {
+            val advanceSame = advanceReceived == unparsedHeader?.advance
+            val received = if (advanceSame) ledger.receivedPaisa else MandiMathEngine.parseRupeesToPaisa(advanceReceived.ifBlank { "0" })
+            return SellAggregateResult(
+                totalBags = totalBags, totalWeightGrams = totalWeight, grossPaisa = gross,
+                commissionPaisa = ledger.aratPaisa, labourPaisa = sellSlipAmounts(ledger).labourPaisa,
+                mandiShulkPaisa = ledger.mandiShulkPaisa, krishakCessPaisa = 0L, tulakPaisa = ledger.tulakPaisa,
+                totalReceivablePaisa = ledger.totalReceivablePaisa, advanceReceivedPaisa = received,
+                balanceDuePaisa = if (advanceSame) ledger.balanceDuePaisa else (ledger.totalReceivablePaisa - received).coerceAtLeast(0L),
+                lots = calculatedLots,
             )
         }
 
@@ -355,23 +425,27 @@ class SellEntryFormState(
 
         // Labour on every sell slip is per quintal (farmer, customer and trader). 0 = rate not set.
         val labourRatePaisa = MandiMathEngine.parseRupeesToPaisa(labourPerQuintal.ifBlank { "0" })
+        val nominalLabour = if (labourRatePaisa > 0L) MandiMathEngine.grossAmountPaisa(totalWeight, labourRatePaisa) else 0L
 
-        if (labourRatePaisa > 0L) {
-            val nominalLabour = MandiMathEngine.grossAmountPaisa(totalWeight, labourRatePaisa)
-            val raw = gross + commissionPaisa + mandiShulkPaisa + nominalLabour
+        if (isBos) {
+            // Bill of Supply keeps exact 2-decimal paisa amounts with no rounding corrections.
+            labourPaisa = nominalLabour
+            totalReceivable = gross + commissionPaisa + mandiShulkPaisa + labourPaisa
+        } else if (labourRatePaisa > 0L) {
+            val raw = gross + commissionPaisa + nominalLabour
             totalReceivable = (raw + 50L).floorDiv(100L) * 100L
             labourPaisa = nominalLabour + (totalReceivable - raw)
-        } else if (isBos) {
-            val raw = gross + commissionPaisa + mandiShulkPaisa
-            totalReceivable = (raw + 50L).floorDiv(100L) * 100L
-            labourPaisa = totalReceivable - raw
         } else {
             val raw = gross + commissionPaisa
             totalReceivable = (raw + 50L).floorDiv(100L) * 100L
             labourPaisa = totalReceivable - raw
         }
 
-        val advancePaisa = MandiMathEngine.parseRupeesToPaisa(advanceReceived.ifBlank { "0" })
+        val advancePaisa = if (ledger != null && advanceReceived == unparsedHeader?.advance) {
+            ledger.receivedPaisa
+        } else {
+            MandiMathEngine.parseRupeesToPaisa(advanceReceived.ifBlank { "0" })
+        }
         val balanceDue = (totalReceivable - advancePaisa).coerceAtLeast(0L)
 
         return SellAggregateResult(
@@ -415,7 +489,11 @@ class SellEntryFormState(
             isRequired = (billMode == BillMode.BILL_OF_SUPPLY && partyKind == SellPartyKind.MERCHANT)
         )
 
-    fun validateLots(): List<SellLotValidation> = lots.map { it.validate() }
+    /** Bill of Supply allows decimal rates up to 2 decimal places; Normal and Khaate slips require whole rupees. */
+    val allowDecimalRate: Boolean
+        get() = !isKhaate && billMode == BillMode.BILL_OF_SUPPLY && partyKind == SellPartyKind.MERCHANT
+
+    fun validateLots(): List<SellLotValidation> = lots.map { it.validate(allowDecimalRate = allowDecimalRate) }
 
     fun validationReason(
         clock: Clock = Clock.System,
@@ -485,7 +563,9 @@ class SellEntryFormState(
         val firstLot = preview.lots.firstOrNull()
         val singleBags = preview.totalBags
         val singleWeightPerBag = if (preview.totalBags > 0) preview.totalWeightGrams / preview.totalBags else 50_000L
-        val effectiveRate = if (preview.totalWeightGrams > 0) {
+        val effectiveRate = if (preview.lots.size == 1 && firstLot != null) {
+            firstLot.ratePaisaPerQuintal
+        } else if (preview.totalWeightGrams > 0) {
             (preview.grossPaisa * 100_000L) / preview.totalWeightGrams
         } else {
             firstLot?.ratePaisaPerQuintal ?: 0L
@@ -529,6 +609,29 @@ class SellEntryFormState(
             updatedAt = now,
             revision = 1L,
             isKhaate = isKhaate,
+        ).let { built -> if (ledgerLotsUntouched()) keepUnparsedLedger(built) else built }
+    }
+
+    private fun lotFingerprint(): List<String> = lots.map { lot ->
+        listOf(lot.cropName, lot.bags, lot.weightPerBagKg, lot.extraWeightKg, lot.ratePerQuintal).joinToString("\u0000")
+    }
+
+    private fun ledgerLotsUntouched(): Boolean {
+        val fingerprint = unparsedLotFingerprint ?: return false
+        return unparsedLedger != null && fingerprint == lotFingerprint()
+    }
+
+    /**
+     * The flat fallback lot is only for display. Until a lot field changes, saving keeps the ledger lot line
+     * and its saved lot detail. Header edits (village, rates, advance) are already in [built].
+     */
+    private fun keepUnparsedLedger(built: SellEntry): SellEntry {
+        val ledger = unparsedLedger ?: return built
+        return built.copy(
+            commodityId = ledger.commodityId,
+            weightPerBagGrams = ledger.weightPerBagGrams,
+            ratePaisaPerQuintal = ledger.ratePaisaPerQuintal,
+            remarks = headerOverLedgerRemarks(built.remarks, ledger.remarks),
         )
     }
 
@@ -566,25 +669,18 @@ class SellEntryFormState(
         }
 
         lots.clear()
-        val savedLots = try {
-            val jsonStr = if (rem != null && rem.contains("DATA: ")) {
-                rem.substringAfter("DATA: ").trim()
-            } else {
-                rem
-            }
-            jsonStr?.let { Json.decodeFromString<List<SellCropLot>>(it) }
-        } catch (_: Exception) {
-            null
-        }
+        val savedLots = ReceiptLotParser.readSell(rem, entry.grossPaisa, entry.totalWeightGrams).lots
 
-        if (!savedLots.isNullOrEmpty()) {
+        if (savedLots.isNotEmpty()) {
+            unparsedLedger = null
+            unparsedLotFingerprint = null
             savedLots.forEach { lot ->
                 lots.add(
                     SellLotItemState(
                         id = lot.id,
                         initialCropName = lot.cropName,
                         initialBags = if (lot.bags > 0) lot.bags.toString() else "",
-                        initialWeightPerBagKg = if (lot.weightPerBagGrams > 0) (lot.weightPerBagGrams / 1000.0).toString() else "50",
+                        initialWeightPerBagKg = if (lot.weightPerBagGrams > 0) MandiMathEngine.paisaToInputString(lot.weightPerBagGrams / 10) else "50",
                         initialExtraWeightKg = if (lot.extraWeightGrams > 0) (lot.extraWeightGrams / 1000.0).toString() else "",
                         initialRatePerQuintal = if (lot.ratePaisaPerQuintal > 0) MandiMathEngine.paisaToInputString(lot.ratePaisaPerQuintal) else "",
                     )
@@ -595,10 +691,13 @@ class SellEntryFormState(
                 SellLotItemState(
                     initialCropName = entry.commodityId,
                     initialBags = if (entry.bagsCount > 0) entry.bagsCount.toString() else "",
-                    initialWeightPerBagKg = if (entry.weightPerBagGrams > 0) (entry.weightPerBagGrams / 1000.0).toString() else "50",
+                    initialWeightPerBagKg = if (entry.weightPerBagGrams > 0) MandiMathEngine.paisaToInputString(entry.weightPerBagGrams / 10) else "50",
                     initialRatePerQuintal = if (entry.ratePaisaPerQuintal > 0) MandiMathEngine.paisaToInputString(entry.ratePaisaPerQuintal) else "",
                 )
             )
+            unparsedLedger = entry
+            unparsedLotFingerprint = lotFingerprint()
+            unparsedHeader = UnparsedHeader(commissionPercent, labourPerQuintal, advanceReceived)
         }
     }
 
@@ -624,9 +723,16 @@ class SellEntryFormState(
                 invoiceDate.isNotBlank() ||
                 lots.any { it.bags.isNotBlank() || it.ratePerQuintal.isNotBlank() || (it.weightPerBagKg.isNotBlank() && it.weightPerBagKg != "50") || it.extraWeightKg.isNotBlank() || it.cropName != "गेहूं" }
         }
-        return buyerName != originalEntry.buyerId ||
-            phone != (originalEntry.vehicleNumber ?: "") ||
-            aggregatePreview().grossPaisa != originalEntry.grossPaisa
+        val headerChanged = buyerName != originalEntry.buyerId ||
+            phone != (originalEntry.vehicleNumber ?: "")
+        if (ledgerLotsUntouched()) {
+            val now = aggregatePreview()
+            return headerChanged ||
+                village != extractVillage(originalEntry.remarks).orEmpty() ||
+                now.totalReceivablePaisa != originalEntry.totalReceivablePaisa ||
+                now.advanceReceivedPaisa != originalEntry.receivedPaisa
+        }
+        return headerChanged || aggregatePreview().grossPaisa != originalEntry.grossPaisa
     }
 }
 

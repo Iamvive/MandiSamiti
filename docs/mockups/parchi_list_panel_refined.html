@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MandiSamiti - Parchi List Panel Refined</title>
+    <style>
+        /* NGDL Design Language Tokens */
+        :root {
+            --ngdl-bg: #F8F9FA;
+            --ngdl-card: #FFFFFF;
+            --ngdl-elevated: #F1F3F5;
+            --ngdl-border: rgba(0, 0, 0, 0.08);
+            --ngdl-border-subtle: rgba(0, 0, 0, 0.04);
+            --ngdl-text: #090A0C;
+            --ngdl-muted: #585E6B;
+            --ngdl-success: #16A34A;
+            --ngdl-success-bg: rgba(22, 163, 74, 0.1);
+            --ngdl-warning: #CA8A04;
+            --ngdl-warning-bg: rgba(202, 138, 4, 0.1);
+            --ngdl-danger: #DC2626;
+            --ngdl-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            --ngdl-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        [data-theme="dark"] {
+            --ngdl-bg: #08090A;
+            --ngdl-card: #121316;
+            --ngdl-elevated: #1A1C20;
+            --ngdl-border: rgba(255, 255, 255, 0.08);
+            --ngdl-border-subtle: rgba(255, 255, 255, 0.04);
+            --ngdl-text: #FFFFFF;
+            --ngdl-muted: #A0A5AE;
+            --ngdl-success: #22C55E;
+            --ngdl-success-bg: rgba(34, 197, 94, 0.15);
+            --ngdl-warning: #EAB308;
+            --ngdl-warning-bg: rgba(234, 179, 8, 0.15);
+            --ngdl-danger: #EF4444;
+            --ngdl-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--ngdl-font);
+        }
+
+        body {
+            background-color: var(--ngdl-bg);
+            color: var(--ngdl-text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100vh;
+            padding: 24px 12px;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        /* Top Theme Toggle Bar */
+        .top-bar {
+            width: 100%;
+            max-width: 390px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding: 0 4px;
+        }
+
+        .brand-title {
+            font-size: 14px;
+            font-weight: 650;
+            color: var(--ngdl-muted);
+            letter-spacing: -0.01em;
+        }
+
+        .theme-toggle {
+            background: var(--ngdl-elevated);
+            border: 1px solid var(--ngdl-border);
+            color: var(--ngdl-text);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--ngdl-muted);
+        }
+
+        /* Mobile Phone Frame (390px) */
+        .phone-frame {
+            width: 100%;
+            max-width: 390px;
+            background-color: var(--ngdl-card);
+            border: 1px solid var(--ngdl-border);
+            border-radius: 36px;
+            overflow: hidden;
+            box-shadow: var(--ngdl-card-shadow);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            height: 820px;
+        }
+
+        /* Pinned Top Section */
+        .pinned-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: var(--ngdl-card);
+            border-bottom: 1px solid var(--ngdl-border);
+            padding: 16px 16px 12px 16px;
+        }
+
+        /* Party Switcher Tabs */
+        .party-tabs {
+            display: flex;
+            background: var(--ngdl-elevated);
+            padding: 4px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border: 1px solid var(--ngdl-border);
+        }
+
+        .party-tab {
+            flex: 1;
+            text-align: center;
+            padding: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ngdl-muted);
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .party-tab.active {
+            background: var(--ngdl-card);
+            color: var(--ngdl-text);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        /* Search Box */
+        .search-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-box svg {
+            position: absolute;
+            left: 12px;
+            width: 16px;
+            height: 16px;
+            color: var(--ngdl-muted);
+        }
+
+        .search-input {
+            width: 100%;
+            background: var(--ngdl-elevated);
+            border: 1px solid var(--ngdl-border);
+            padding: 9px 12px 9px 36px;
+            border-radius: 10px;
+            font-size: 13px;
+            color: var(--ngdl-text);
+            outline: none;
+            transition: border-color 0.15s ease;
+        }
+
+        .search-input:focus {
+            border-color: var(--ngdl-success);
+        }
+
+        .search-input::placeholder {
+            color: var(--ngdl-muted);
+        }
+
+        /* Scrollable Body */
+        .scrollable-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Scrollbar styling */
+        .scrollable-body::-webkit-scrollbar {
+            width: 4px;
+        }
+        .scrollable-body::-webkit-scrollbar-thumb {
+            background: var(--ngdl-border);
+            border-radius: 4px;
+        }
+
+        /* Card 1 — Dates + Totals Card */
+        .totals-card {
+            background: var(--ngdl-card);
+            border: 1px solid var(--ngdl-border);
+            border-radius: 16px;
+            padding: 14px;
+            box-shadow: var(--ngdl-card-shadow);
+        }
+
+        /* Segmented Pill inside Totals Card */
+        .segmented-pills {
+            display: flex;
+            background: var(--ngdl-elevated);
+            padding: 3px;
+            border-radius: 10px;
+            gap: 2px;
+            margin-bottom: 12px;
+        }
+
+        .seg-pill {
+            flex: 1;
+            text-align: center;
+            padding: 6px 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--ngdl-muted);
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .seg-pill.active {
+            background: var(--ngdl-text);
+            color: var(--ngdl-bg);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        .divider {
+            height: 1px;
+            background: var(--ngdl-border-subtle);
+            margin: 10px 0;
+        }
+
+        /* Totals Card Bottom Row */
+        .totals-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .totals-left .label {
+            font-size: 11px;
+            color: var(--ngdl-muted);
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+
+        .totals-left .amount {
+            font-size: 18px;
+            font-weight: 700;
+            font-family: ui-monospace, monospace;
+            letter-spacing: -0.02em;
+        }
+
+        .totals-right {
+            text-align: right;
+            font-size: 11px;
+            color: var(--ngdl-muted);
+            font-weight: 500;
+        }
+
+        /* Filter Row (Status Filter Pills) */
+        .filter-row {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+        }
+
+        .filter-row::-webkit-scrollbar {
+            display: none;
+        }
+
+        .filter-pill {
+            background: var(--ngdl-elevated);
+            border: 1px solid var(--ngdl-border);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--ngdl-muted);
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .filter-pill.active {
+            background: var(--ngdl-success-bg);
+            border-color: var(--ngdl-success);
+            color: var(--ngdl-success);
+        }
+
+        /* Date Section Headers */
+        .date-section-header {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--ngdl-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .date-section-header::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--ngdl-border);
+        }
+
+        /* Parchi Item Cards */
+        .parchi-card {
+            background: var(--ngdl-card);
+            border: 1px solid var(--ngdl-border);
+            border-radius: 14px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+            transition: transform 0.1s ease;
+        }
+
+        .parchi-card:hover {
+            border-color: var(--ngdl-muted);
+        }
+
+        .parchi-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .parchi-party-name {
+            font-size: 13px;
+            font-weight: 650;
+            color: var(--ngdl-text);
+        }
+
+        .parchi-meta {
+            font-size: 11px;
+            color: var(--ngdl-muted);
+            margin-top: 2px;
+        }
+
+        .parchi-amount-block {
+            text-align: right;
+        }
+
+        .parchi-total-amt {
+            font-size: 14px;
+            font-weight: 700;
+            font-family: ui-monospace, monospace;
+        }
+
+        .parchi-due-amt {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--ngdl-warning);
+            background: var(--ngdl-warning-bg);
+            padding: 2px 6px;
+            border-radius: 6px;
+            display: inline-block;
+            margin-top: 2px;
+        }
+
+        .parchi-due-amt.zero {
+            color: var(--ngdl-success);
+            background: var(--ngdl-success-bg);
+        }
+
+        .parchi-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 8px;
+            border-top: 1px solid var(--ngdl-border-subtle);
+        }
+
+        .parchi-details-text {
+            font-size: 11px;
+            color: var(--ngdl-muted);
+        }
+
+        .action-btn {
+            background: var(--ngdl-success-bg);
+            border: 1px solid rgba(22, 163, 74, 0.2);
+            color: var(--ngdl-success);
+            font-size: 11px;
+            font-weight: 650;
+            padding: 5px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: background 0.15s ease;
+        }
+
+        .action-btn:hover {
+            background: var(--ngdl-success);
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <!-- Top Theme Toggle Bar -->
+    <div class="top-bar">
+        <div class="brand-title">MandiSamiti • ParchiListScreen</div>
+        <button class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()">
+            <svg id="themeIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+            <span id="themeToggleText">Light Mode</span>
+        </button>
+    </div>
+
+    <!-- Mobile Phone Frame -->
+    <div class="phone-frame">
+        <!-- Pinned Top Section -->
+        <div class="pinned-header">
+            <!-- Party Switcher Tabs -->
+            <div class="party-tabs">
+                <button class="party-tab active" id="tabBuy" onclick="switchParty('buy')">किसान पर्ची (Buy)</button>
+                <button class="party-tab" id="tabSell" onclick="switchParty('sell')">व्यापारी पर्ची (Sell)</button>
+            </div>
+
+            <!-- Search Box -->
+            <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" class="search-input" placeholder="नाम, गाँव या फ़ोन खोजें..." id="searchInput" oninput="filterParchis()">
+            </div>
+        </div>
+
+        <!-- Scrollable Body -->
+        <div class="scrollable-body" id="scrollableBody">
+            <!-- Card 1 — Dates + Totals Card -->
+            <div class="totals-card">
+                <div class="segmented-pills">
+                    <button class="seg-pill active" id="segToday" onclick="switchSegment('today')">आज</button>
+                    <button class="seg-pill" id="segWeek" onclick="switchSegment('week')">हफ्ता</button>
+                    <button class="seg-pill" id="segTotal" onclick="switchSegment('total')">कुल</button>
+                </div>
+                <div class="divider"></div>
+                <div class="totals-row">
+                    <div class="totals-left">
+                        <div class="label" id="totalsLabel">कुल खरीद (Total Buy)</div>
+                        <div class="amount" id="totalsAmount">₹4,82,500</div>
+                    </div>
+                    <div class="totals-right" id="totalsStats">
+                        18 सौदे • 142.50 Qtl
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter Row -->
+            <div class="filter-row">
+                <button class="filter-pill active" id="filterAll" onclick="setStatusFilter('all')">सभी (3)</button>
+                <button class="filter-pill" id="filterDue" onclick="setStatusFilter('due')">बाकी: ₹88,700 (3)</button>
+                <button class="filter-pill" id="filterPaid" onclick="setStatusFilter('paid')">चुकता: ₹0 (0)</button>
+            </div>
+
+            <!-- Date Group 1 -->
+            <div class="date-section-header">29 नवंबर 2026</div>
+
+            <div class="parchi-card" data-status="due" data-party="buy" data-search="vivek #3 रामनगर">
+                <div class="parchi-top">
+                    <div>
+                        <div class="parchi-party-name">Vivek #3</div>
+                        <div class="parchi-meta">रामनगर • गेहूँ (Lokwan)</div>
+                    </div>
+                    <div class="parchi-amount-block">
+                        <div class="parchi-total-amt">₹36,460</div>
+                        <div class="parchi-due-amt">बाकी ₹36,000</div>
+                    </div>
+                </div>
+                <div class="parchi-bottom">
+                    <div class="parchi-details-text">12.50 Qtl • ₹2,916/Qtl</div>
+                    <button class="action-btn">
+                        नकद दें
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="parchi-card" data-status="due" data-party="buy" data-search="ramesh #12 सुल्तानपुर">
+                <div class="parchi-top">
+                    <div>
+                        <div class="parchi-party-name">Ramesh Kumar #12</div>
+                        <div class="parchi-meta">सुल्तानपुर • धान (Basmati)</div>
+                    </div>
+                    <div class="parchi-amount-block">
+                        <div class="parchi-total-amt">₹52,200</div>
+                        <div class="parchi-due-amt">बाकी ₹52,700</div>
+                    </div>
+                </div>
+                <div class="parchi-bottom">
+                    <div class="parchi-details-text">18.00 Qtl • ₹2,900/Qtl</div>
+                    <button class="action-btn">
+                        नकद दें
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Date Group 2 -->
+            <div class="date-section-header">25 नवंबर 2026</div>
+
+            <div class="parchi-card" data-status="due" data-party="buy" data-search="suresh #7 बेला">
+                <div class="parchi-top">
+                    <div>
+                        <div class="parchi-party-name">Suresh Traders #7</div>
+                        <div class="parchi-meta">बेला • बाजरा</div>
+                    </div>
+                    <div class="parchi-amount-block">
+                        <div class="parchi-total-amt">₹18,500</div>
+                        <div class="parchi-due-amt">बाकी ₹0</div>
+                    </div>
+                </div>
+                <div class="parchi-bottom">
+                    <div class="parchi-details-text">10.00 Qtl • ₹1,850/Qtl</div>
+                    <button class="action-btn" style="background: var(--ngdl-elevated); border-color: var(--ngdl-border); color: var(--ngdl-muted);">
+                        विवरण
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State data
+        const state = {
+            theme: 'dark',
+            party: 'buy', // 'buy' or 'sell'
+            segment: 'today', // 'today', 'week', 'total'
+            statusFilter: 'all', // 'all', 'due', 'paid'
+            searchQuery: ''
+        };
+
+        const metricsData = {
+            buy: {
+                today: { label: 'कुल खरीद (Total Buy)', amount: '₹4,82,500', stats: '18 सौदे • 142.50 Qtl' },
+                week: { label: 'कुल खरीद (Total Buy)', amount: '₹24,10,000', stats: '86 सौदे • 710.00 Qtl' },
+                total: { label: 'कुल खरीद (Total Buy)', amount: '₹89,160', stats: '3 सौदे • 73.69 Qtl' }
+            },
+            sell: {
+                today: { label: 'कुल बिक्री (Total Sell)', amount: '₹4,15,200', stats: '11 बिल • 118.20 Qtl' },
+                week: { label: 'कुल बिक्री (Total Sell)', amount: '₹22,40,000', stats: '54 बिल • 665.00 Qtl' },
+                total: { label: 'कुल बिक्री (Total Sell)', amount: '₹62,726', stats: '1 बिल • 50.00 Qtl' }
+            }
+        };
+
+        function toggleTheme() {
+            const body = document.body;
+            const icon = document.getElementById('themeIcon');
+            const text = document.getElementById('themeToggleText');
+            
+            if (body.getAttribute('data-theme') === 'dark') {
+                body.setAttribute('data-theme', 'light');
+                text.textContent = 'Dark Mode';
+                icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+            } else {
+                body.setAttribute('data-theme', 'dark');
+                text.textContent = 'Light Mode';
+                icon.innerHTML = '<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>';
+            }
+        }
+
+        function switchParty(party) {
+            state.party = party;
+            document.getElementById('tabBuy').classList.toggle('active', party === 'buy');
+            document.getElementById('tabSell').classList.toggle('active', party === 'sell');
+            updateMetricsDisplay();
+            filterParchis();
+        }
+
+        function switchSegment(seg) {
+            state.segment = seg;
+            document.getElementById('segToday').classList.toggle('active', seg === 'today');
+            document.getElementById('segWeek').classList.toggle('active', seg === 'week');
+            document.getElementById('segTotal').classList.toggle('active', seg === 'total');
+            updateMetricsDisplay();
+        }
+
+        function setStatusFilter(status) {
+            state.statusFilter = status;
+            document.getElementById('filterAll').classList.toggle('active', status === 'all');
+            document.getElementById('filterDue').classList.toggle('active', status === 'due');
+            document.getElementById('filterPaid').classList.toggle('active', status === 'paid');
+            filterParchis();
+        }
+
+        function updateMetricsDisplay() {
+            const data = metricsData[state.party][state.segment];
+            document.getElementById('totalsLabel').textContent = data.label;
+            document.getElementById('totalsAmount').textContent = data.amount;
+            document.getElementById('totalsStats').textContent = data.stats;
+        }
+
+        function filterParchis() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const cards = document.querySelectorAll('.parchi-card');
+
+            cards.forEach(card => {
+                const party = card.getAttribute('data-party');
+                const searchStr = card.getAttribute('data-search').toLowerCase();
+                const status = card.getAttribute('data-status');
+
+                let matchParty = (party === state.party);
+                let matchSearch = searchStr.includes(query);
+                let matchStatus = (state.statusFilter === 'all') || (status === state.statusFilter);
+
+                if (matchParty && matchSearch && matchStatus) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

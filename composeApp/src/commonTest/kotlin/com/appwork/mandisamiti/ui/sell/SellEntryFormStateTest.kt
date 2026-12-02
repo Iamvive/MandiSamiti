@@ -3,6 +3,7 @@ package com.appwork.mandisamiti.ui.sell
 import com.appwork.mandisamiti.domain.model.BillMode
 import com.appwork.mandisamiti.domain.model.SellPartyKind
 import com.appwork.mandisamiti.domain.model.TradeSettings
+import com.appwork.mandisamiti.ui.slip.ReceiptLotParser
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -11,6 +12,57 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SellEntryFormStateTest {
+
+    @Test
+    fun tamperedMultiLotSaveIsANoOpUntilLotsAreEdited() {
+        val form = SellEntryFormState().apply {
+            buyerName = "सुरेश"
+            phone = "9876543210"
+            lots[0].cropName = "गेहूं"
+            lots[0].bags = "10"
+            lots[0].weightPerBagKg = "50"
+            lots[0].ratePerQuintal = "2000"
+            addLot("सरसों")
+            lots[1].bags = "4"
+            lots[1].weightPerBagKg = "40"
+            lots[1].ratePerQuintal = "3000"
+        }
+        val entry = form.toSellEntry(shopId = "shop-1")
+        val tampered = entry.copy(remarks = "DATA: [{}]")
+        val restored = SellEntryFormState().apply { populateFrom(tampered) }
+        assertEquals(1, restored.lots.size)
+        assertFalse(restored.hasUnsavedChanges(tampered))
+        val saved = restored.toSellEntry(shopId = "shop-1", existingId = entry.id)
+        assertEquals(tampered.grossPaisa, saved.grossPaisa)
+        assertEquals(tampered.totalReceivablePaisa, saved.totalReceivablePaisa)
+        assertEquals(tampered.bagsCount, saved.bagsCount)
+        assertEquals(tampered.totalWeightGrams, saved.totalWeightGrams)
+        assertEquals(tampered.remarks, saved.remarks)
+
+        restored.lots[0].bags = "1"
+        assertTrue(restored.hasUnsavedChanges(tampered))
+    }
+
+    @Test
+    fun bagWeightWithTwoDecimalsGivesExactGrams() {
+        val form = SellEntryFormState().apply {
+            lots[0].cropName = "गेहूं"
+            lots[0].bags = "10"
+            lots[0].weightPerBagKg = "50.25"
+            lots[0].ratePerQuintal = "2500"
+        }
+        assertEquals(502_500L, form.aggregatePreview().totalWeightGrams)
+        val entry = form.toSellEntry(shopId = "shop-1")
+        val restored = SellEntryFormState().apply { populateFrom(entry) }
+        assertEquals("50.25", restored.lots[0].weightPerBagKg)
+    }
+
+    @Test
+    fun addLotStopsAtTheParserCap() {
+        val form = SellEntryFormState()
+        repeat(80) { form.addLot() }
+        assertEquals(ReceiptLotParser.MAX_LOTS, form.lots.size)
+    }
 
     @Test
     fun customerCannotSelectBillOfSupply() {
@@ -327,5 +379,66 @@ class SellEntryFormStateTest {
             preview.totalReceivablePaisa,
             preview.grossPaisa + preview.commissionPaisa + preview.tulakPaisa + preview.mandiShulkPaisa + preview.labourPaisa
         )
+    }
+
+    @Test
+    fun filterDecimalRateInputCapsAtTwoDecimalsAndSixIntegerDigits() {
+        assertEquals("2500.75", filterDecimalRateInput("2500.75"))
+        assertEquals("2500.5", filterDecimalRateInput("2500.5"))
+        assertEquals("2500.", filterDecimalRateInput("2500."))
+        assertEquals(".50", filterDecimalRateInput(".50"))
+        assertEquals("2500.50", filterDecimalRateInput("2500.509"))
+        assertEquals("2500.5", filterDecimalRateInput("2500..5"))
+        assertEquals("123456.89", filterDecimalRateInput("1234567.89"))
+        assertEquals("2500.75", filterDecimalRateInput("₹2,500.75abc"))
+    }
+
+    @Test
+    fun billOfSupplyAllowsTwoDecimalRateAndRoundTripsAccurately() {
+        val state = SellEntryFormState()
+        state.buyerName = "Kisan Seeds Corp"
+        state.updatePhone("9876543210")
+        state.village = "सीहोर"
+        state.setParty(SellPartyKind.MERCHANT)
+        state.setMode(BillMode.BILL_OF_SUPPLY)
+        state.gstin = "23AAAAA0000A1Z5"
+        state.stateCode = "23"
+        state.commissionPercent = "1.5"
+
+        // 10 bags x 50 kg + 13 kg = 513 kg (5.13 Qtl) @ ₹2,500.75/qtl
+        state.lots[0].bags = "10"
+        state.lots[0].weightPerBagKg = "50"
+        state.lots[0].extraWeightKg = "13"
+        state.lots[0].ratePerQuintal = "2500.75"
+
+        assertTrue(state.canSave(), "BOS must accept 2-decimal rate: ${state.validationReason()}")
+        val preview = state.aggregatePreview()
+        // Gross: (513_000 * 250_075 + 50_000) / 100_000 = 1_282_885 paisa (₹12,828.85)
+        assertEquals(1_282_885L, preview.grossPaisa)
+        // Commission 1.5%: (1_282_885 * 150 + 5_000) / 10_000 = 19_243 paisa
+        assertEquals(19_243L, preview.commissionPaisa)
+        // Mandi Shulk 1.5%: 19_243 paisa
+        assertEquals(19_243L, preview.mandiShulkPaisa)
+        // Exact 2-decimal total on BOS: 1_282_885 + 19_243 + 19_243 = 1_321_371 paisa
+        assertEquals(1_321_371L, preview.totalReceivablePaisa)
+
+        val entry = state.toSellEntry(shopId = "shop-bos")
+        assertEquals(250_075L, entry.ratePaisaPerQuintal)
+        assertEquals(1_282_885L, entry.grossPaisa)
+
+        val restored = SellEntryFormState().apply { populateFrom(entry) }
+        assertEquals("2500.75", restored.lots[0].ratePerQuintal)
+        assertTrue(restored.canSave())
+
+        // > 2 decimals rejected on BOS
+        state.lots[0].ratePerQuintal = "2500.755"
+        assertFalse(state.canSave())
+        assertTrue(state.validationReason()?.contains("2 दशमलव") == true)
+
+        // Switching back to NORMAL rejects decimal rate
+        state.lots[0].ratePerQuintal = "2500.75"
+        state.setMode(BillMode.NORMAL)
+        assertFalse(state.canSave())
+        assertTrue(state.validationReason()?.contains("पूरे रुपये") == true)
     }
 }

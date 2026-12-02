@@ -50,7 +50,7 @@ class StockInventoryUseCase(
             val audit = audits[baseCommodity] ?: rawKeysForBase.firstNotNullOfOrNull { audits[it] }
 
             val physicalAdjustmentGrams = audit?.diffGrams ?: 0L
-            val farmerCustodyGrams = audit?.let { (it.farmerCustodyBags * (it.bagWeightKg * 1000.0)).toLong() } ?: 0L
+            val farmerCustodyGrams = audit?.let { (it.farmerCustodyBags * kotlin.math.round(it.bagWeightKg * 1000.0).toLong()) } ?: 0L
             val bagWeightKg = audit?.bagWeightKg ?: defaultBagKg
 
             StockLine(

@@ -248,6 +248,7 @@ fun SellEntryScreen(
 
     val preview = formState.aggregatePreview()
     val isBos = formState.billMode == BillMode.BILL_OF_SUPPLY && formState.partyKind == SellPartyKind.MERCHANT
+    val allowDecimalRate = formState.allowDecimalRate
     val lotErrors = formState.validateLots()
     val canSave = formState.canSave()
     val validationReason = formState.validationReason()
@@ -654,11 +655,11 @@ fun SellEntryScreen(
                         )
                         MandiFlatTextField(
                             value = lot.weightPerBagKg,
-                            onValueChange = { lot.weightPerBagKg = it.filter { ch -> ch.isDigit() }.take(3) },
+                            onValueChange = { lot.weightPerBagKg = filterDecimalRateInput(it, maxIntDigits = 3) },
                             label = if (isEnglish) "Kg/bag" else "वजन/बोरी (किग्रा)",
                             isError = lot.weightPerBagKg.errorIfFilled(v?.weightError) != null,
                             errorMessage = lot.weightPerBagKg.errorIfFilled(v?.weightError),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                             isTall = true,
                             modifier = Modifier.weight(1f)
                         )
@@ -678,17 +679,27 @@ fun SellEntryScreen(
                     // Line 2: Rate on next line
                     MandiFlatTextField(
                         value = lot.ratePerQuintal,
-                        onValueChange = { lot.ratePerQuintal = it.filter { ch -> ch.isDigit() }.take(6) },
+                        onValueChange = {
+                            lot.ratePerQuintal = if (allowDecimalRate) {
+                                filterDecimalRateInput(it)
+                            } else {
+                                it.filter { ch -> ch.isDigit() }.take(6)
+                            }
+                        },
                         label = if (isEnglish) "Rate (₹/qtl)" else "भाव (रु/क्विंटल)",
                         isError = lot.ratePerQuintal.errorIfFilled(v?.rateError) != null,
                         errorMessage = lot.ratePerQuintal.errorIfFilled(v?.rateError),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = if (allowDecimalRate) KeyboardType.Decimal else KeyboardType.Number,
+                            imeAction = ImeAction.Next
+                        ),
                         isTall = true,
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     // Line 3: Subtotal row
                     val lotCrop = lot.toCropLot()
+                    val lotWeightText = MandiMathEngine.formatQuintals(lotCrop.totalWeightGrams)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -696,9 +707,9 @@ fun SellEntryScreen(
                     ) {
                         Text(
                             text = if (isEnglish) {
-                                "Weight: ${MandiMathEngine.gramsToQuintals(lotCrop.totalWeightGrams)} qtl"
+                                "Weight: $lotWeightText qtl"
                             } else {
-                                "वजन: ${MandiMathEngine.gramsToQuintals(lotCrop.totalWeightGrams)} क्विंटल"
+                                "वजन: $lotWeightText क्विंटल"
                             },
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
@@ -802,10 +813,10 @@ fun SellEntryScreen(
                         )
                     }
                 }
-                val kharchaPaisa = preview.commissionPaisa + preview.labourPaisa
+                val kharchaPaisa = preview.commissionPaisa + preview.labourPaisa + preview.mandiShulkPaisa
                 if (kharchaPaisa > 0) {
                     Line(
-                        label = if (isEnglish) "Total kharcha (arat + labour)" else "कुल खर्चा (आढ़त + मजदूरी)",
+                        label = if (preview.mandiShulkPaisa > 0L) { if (isEnglish) "Total kharcha (arat + labour + mandi shulk)" else "कुल खर्चा (आढ़त + मजदूरी + मंडी शुल्क)" } else { if (isEnglish) "Total kharcha (arat + labour)" else "कुल खर्चा (आढ़त + मजदूरी)" },
                         amountText = "₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}"
                     )
                 }
@@ -1004,8 +1015,8 @@ fun SellEntryScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     stockWarningDetails.forEach { (crop, pair) ->
                         val (stockGrams, saleGrams) = pair
-                        val stockQtl = MandiMathEngine.gramsToQuintals(stockGrams)
-                        val saleQtl = MandiMathEngine.gramsToQuintals(saleGrams)
+                        val stockQtl = MandiMathEngine.formatQuintals(stockGrams)
+                        val saleQtl = MandiMathEngine.formatQuintals(saleGrams)
                         Text(
                             text = if (isEnglish) {
                                 "Crop $crop: Stock ${stockQtl} qtl, Sale ${saleQtl} qtl."

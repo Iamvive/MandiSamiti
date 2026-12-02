@@ -1,0 +1,1 @@
+ALTER TABLE sixREntity ADD COLUMN other_serials TEXT NOT NULL DEFAULT '';

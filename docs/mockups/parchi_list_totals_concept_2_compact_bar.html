@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="hi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MandiSamiti - Parchi List Concept 2 (Compact Totals Bar)</title>
+    <style>
+        /* NGDL Design System Tokens */
+        :root {
+            --ngdl-bg: #F8F9FA;
+            --ngdl-card: #FFFFFF;
+            --ngdl-elevated: #F1F3F5;
+            --ngdl-border: rgba(0, 0, 0, 0.08);
+            --ngdl-text: #090A0C;
+            --ngdl-muted: #585E6B;
+            --ngdl-success: #16A34A;
+            --ngdl-warning: #CA8A04;
+            --ngdl-danger: #DC2626;
+            --ngdl-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            --ngdl-primary: #2563EB;
+            --ngdl-primary-bg: rgba(37, 99, 235, 0.1);
+        }
+
+        html.dark {
+            --ngdl-bg: #08090A;
+            --ngdl-card: #121316;
+            --ngdl-elevated: #1A1C20;
+            --ngdl-border: rgba(255, 255, 255, 0.08);
+            --ngdl-text: #FFFFFF;
+            --ngdl-muted: #A0A5AE;
+            --ngdl-success: #22C55E;
+            --ngdl-warning: #EAB308;
+            --ngdl-danger: #EF4444;
+            --ngdl-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+            --ngdl-primary: #3B82F6;
+            --ngdl-primary-bg: rgba(59, 130, 246, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background-color: var(--ngdl-bg);
+            color: var(--ngdl-text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100vh;
+            padding: 16px;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        /* Top Theme Toggle Bar */
+        .top-bar {
+            width: 100%;
+            max-width: 390px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding: 0 4px;
+        }
+
+        .concept-badge {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--ngdl-muted);
+            background: var(--ngdl-elevated);
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid var(--ngdl-border);
+        }
+
+        .theme-toggle {
+            background: var(--ngdl-card);
+            border: 1px solid var(--ngdl-border);
+            color: var(--ngdl-text);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: var(--ngdl-card-shadow);
+            transition: transform 0.1s ease;
+        }
+
+        .theme-toggle:active {
+            transform: scale(0.96);
+        }
+
+        /* 390px Mobile Frame */
+        .mobile-frame {
+            width: 390px;
+            background-color: var(--ngdl-card);
+            border-radius: 36px;
+            box-shadow: var(--ngdl-card-shadow), 0 0 0 1px var(--ngdl-border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            height: 800px;
+        }
+
+        /* App Header */
+        .app-header {
+            padding: 16px 16px 12px 16px;
+            background-color: var(--ngdl-card);
+            border-bottom: 1px solid var(--ngdl-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .app-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--ngdl-text);
+            letter-spacing: -0.3px;
+        }
+
+        /* Timeframe Pill Switcher */
+        .timeframe-pill-group {
+            display: flex;
+            background: var(--ngdl-elevated);
+            padding: 2px;
+            border-radius: 20px;
+            border: 1px solid var(--ngdl-border);
+        }
+
+        .tf-btn {
+            background: transparent;
+            border: none;
+            color: var(--ngdl-muted);
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tf-btn.active {
+            background: var(--ngdl-card);
+            color: var(--ngdl-text);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        }
+
+        /* Main Tabs Switcher (किसान खरीद | व्यापारी बिक्री) */
+        .main-tabs {
+            display: flex;
+            padding: 10px 16px;
+            background: var(--ngdl-card);
+            gap: 8px;
+            border-bottom: 1px solid var(--ngdl-border);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            background: var(--ngdl-elevated);
+            border: 1px solid var(--ngdl-border);
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ngdl-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background: var(--ngdl-primary-bg);
+            border-color: var(--ngdl-primary);
+            color: var(--ngdl-primary);
+        }
+
+        /* Compact Totals Strip */
+        .compact-totals-strip {
+            background: var(--ngdl-elevated);
+            margin: 12px 16px 8px 16px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--ngdl-border);
+            box-shadow: var(--ngdl-card-shadow);
+        }
+
+        .totals-row-1 {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--ngdl-border);
+        }
+
+        .total-amount-main {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--ngdl-text);
+        }
+
+        .total-meta-stats {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ngdl-muted);
+        }
+
+        /* Status Filter Pills Row */
+        .totals-row-2 {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .totals-row-2::-webkit-scrollbar {
+            display: none;
+        }
+
+        .filter-pill {
+            background: var(--ngdl-card);
+            border: 1px solid var(--ngdl-border);
+            color: var(--ngdl-muted);
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 16px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .filter-pill.active {
+            background: var(--ngdl-text);
+            color: var(--ngdl-bg);
+            border-color: var(--ngdl-text);
+        }
+
+        /* Search Bar */
+        .search-container {
+            padding: 0 16px 8px 16px;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            background: var(--ngdl-elevated);
+            border: 1px solid var(--ngdl-border);
+            border-radius: 10px;
+            padding: 8px 12px;
+            gap: 8px;
+        }
+
+        .search-box svg {
+            color: var(--ngdl-muted);
+            flex-shrink: 0;
+        }
+
+        .search-input {
+            background: transparent;
+            border: none;
+            color: var(--ngdl-text);
+            font-size: 13px;
+            width: 100%;
+            outline: none;
+        }
+
+        .search-input::placeholder {
+            color: var(--ngdl-muted);
+        }
+
+        /* Parchi List Scroll Area */
+        .parchi-list-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 4px 16px 16px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .parchi-card {
+            background: var(--ngdl-card);
+            border: 1px solid var(--ngdl-border);
+            border-radius: 12px;
+            padding: 12px;
+            box-shadow: var(--ngdl-card-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: transform 0.1s;
+        }
+
+        .parchi-card:active {
+            transform: scale(0.99);
+        }
+
+        .card-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .party-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .party-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--ngdl-text);
+        }
+
+        .parchi-meta {
+            font-size: 11px;
+            color: var(--ngdl-muted);
+        }
+
+        .status-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .status-badge.pending {
+            background: rgba(234, 179, 8, 0.15);
+            color: var(--ngdl-warning);
+            border: 1px solid rgba(234, 179, 8, 0.3);
+        }
+
+        .status-badge.paid {
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--ngdl-success);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .card-bottom-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 6px;
+            border-top: 1px solid var(--ngdl-border);
+        }
+
+        .item-details {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ngdl-muted);
+        }
+
+        .card-amount {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--ngdl-text);
+        }
+
+        /* Bottom Navigation Bar */
+        .bottom-nav {
+            height: 60px;
+            background: var(--ngdl-card);
+            border-top: 1px solid var(--ngdl-border);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 0 8px;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            color: var(--ngdl-muted);
+            text-decoration: none;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .nav-item.active {
+            color: var(--ngdl-primary);
+        }
+
+        .nav-item svg {
+            width: 20px;
+            height: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Bar with Theme Toggle -->
+    <div class="top-bar">
+        <div class="concept-badge">Concept 2: Compact Bar</div>
+        <button class="theme-toggle" onclick="toggleTheme()">
+            <svg id="theme-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+            <span id="theme-text">Light Mode</span>
+        </button>
+    </div>
+
+    <!-- 390px Mobile Frame -->
+    <div class="mobile-frame">
+        
+        <!-- App Header -->
+        <div class="app-header">
+            <div class="app-title">पर्चियाँ</div>
+            <div class="timeframe-pill-group">
+                <button class="tf-btn active" onclick="setTimeframe(this)">आज</button>
+                <button class="tf-btn" onclick="setTimeframe(this)">हफ्ता</button>
+                <button class="tf-btn" onclick="setTimeframe(this)">कुल</button>
+            </div>
+        </div>
+
+        <!-- 2-Tab Switcher -->
+        <div class="main-tabs">
+            <button class="tab-btn active" id="tab-buy" onclick="switchTab('buy')">किसान खरीद (18)</button>
+            <button class="tab-btn" id="tab-sell" onclick="switchTab('sell')">व्यापारी बिक्री (12)</button>
+        </div>
+
+        <!-- Compact Totals Strip -->
+        <div class="compact-totals-strip">
+            <div class="totals-row-1">
+                <div class="total-amount-main" id="total-revenue-label">कुल खरीद: ₹4,82,500</div>
+                <div class="total-meta-stats" id="total-meta-label">18 सौदे • 142.50 Qtl</div>
+            </div>
+            <div class="totals-row-2">
+                <button class="filter-pill active" onclick="filterStatus('all', this)">सभी (18)</button>
+                <button class="filter-pill" onclick="filterStatus('pending', this)">बाकी: ₹1,72,500 (7)</button>
+                <button class="filter-pill" onclick="filterStatus('paid', this)">चुकता: ₹3,10,000 (11)</button>
+            </div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="search-container">
+            <div class="search-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                <input type="text" class="search-input" placeholder="नाम, पर्ची नंबर या मोबाइल से खोजें..." oninput="filterSearch(this)">
+            </div>
+        </div>
+
+        <!-- Parchi List Container (Showing 3+ realistic sample cards above fold) -->
+        <div class="parchi-list-container" id="parchi-list">
+            
+            <!-- Card 1: Pending -->
+            <div class="parchi-card" data-status="pending" data-search="रामशरण वर्मा गेहूं 24500">
+                <div class="card-top-row">
+                    <div class="party-info">
+                        <div class="party-name">रामशरण वर्मा</div>
+                        <div class="parchi-meta">पर्ची #108 • गेहूँ (FAQ) • 10.00 Qtl</div>
+                    </div>
+                    <span class="status-badge pending">बाकी</span>
+                </div>
+                <div class="card-bottom-row">
+                    <div class="item-details">रेट: ₹2,450 / Qtl</div>
+                    <div class="card-amount">₹24,500</div>
+                </div>
+            </div>
+
+            <!-- Card 2: Paid -->
+            <div class="parchi-card" data-status="paid" data-search="सुभाषचन्द्र धान 48000">
+                <div class="card-top-row">
+                    <div class="party-info">
+                        <div class="party-name">सुभाषचन्द्र ट्रेडर्स</div>
+                        <div class="parchi-meta">पर्ची #107 • धान (PR126) • 16.00 Qtl</div>
+                    </div>
+                    <span class="status-badge paid">चुकता</span>
+                </div>
+                <div class="card-bottom-row">
+                    <div class="item-details">रेट: ₹3,000 / Qtl</div>
+                    <div class="card-amount">₹48,000</div>
+                </div>
+            </div>
+
+            <!-- Card 3: Pending -->
+            <div class="parchi-card" data-status="pending" data-search="मोहन लाल बाजरा 18500">
+                <div class="card-top-row">
+                    <div class="party-info">
+                        <div class="party-name">मोहन लाल यादव</div>
+                        <div class="parchi-meta">पर्ची #106 • बाजरा • 8.50 Qtl</div>
+                    </div>
+                    <span class="status-badge pending">बाकी</span>
+                </div>
+                <div class="card-bottom-row">
+                    <div class="item-details">रेट: ₹2,176 / Qtl</div>
+                    <div class="card-amount">₹18,500</div>
+                </div>
+            </div>
+
+            <!-- Card 4: Paid -->
+            <div class="parchi-card" data-status="paid" data-search="जय बजरंग सरसों 72000">
+                <div class="card-top-row">
+                    <div class="party-info">
+                        <div class="party-name">जय बजरंग ऑयल मिल</div>
+                        <div class="parchi-meta">पर्ची #105 • सरसों • 12.00 Qtl</div>
+                    </div>
+                    <span class="status-badge paid">चुकता</span>
+                </div>
+                <div class="card-bottom-row">
+                    <div class="item-details">रेट: ₹6,000 / Qtl</div>
+                    <div class="card-amount">₹72,000</div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Bottom Navigation Bar -->
+        <div class="bottom-nav">
+            <a href="#" class="nav-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span>डैशबोर्ड</span>
+            </a>
+            <a href="#" class="nav-item active">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                <span>पर्चियाँ</span>
+            </a>
+            <a href="#" class="nav-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>पार्टी</span>
+            </a>
+            <a href="#" class="nav-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2.02 2.02 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2.02 2.02 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>सेटिंग्स</span>
+            </a>
+        </div>
+
+    </div>
+
+    <script>
+        // Theme Toggle
+        function toggleTheme() {
+            const html = document.documentElement;
+            const themeText = document.getElementById('theme-text');
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                themeText.textContent = 'Dark Mode';
+                themeIcon.innerHTML = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>';
+            } else {
+                html.classList.add('dark');
+                themeText.textContent = 'Light Mode';
+                themeIcon.innerHTML = '<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>';
+            }
+        }
+
+        // Timeframe Pill Switcher
+        function setTimeframe(btn) {
+            document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        // 2-Tab Switcher State & Data
+        let currentTab = 'buy';
+        let currentStatusFilter = 'all';
+
+        const mockData = {
+            buy: {
+                revenueLabel: 'कुल खरीद: ₹4,82,500',
+                metaLabel: '18 सौदे • 142.50 Qtl',
+                pills: ['सभी (18)', 'बाकी: ₹1,72,500 (7)', 'चुकता: ₹3,10,000 (11)'],
+                cards: [
+                    { status: 'pending', name: 'रामशरण वर्मा', meta: 'पर्ची #108 • गेहूँ (FAQ) • 10.00 Qtl', rate: '₹2,450 / Qtl', amount: '₹24,500', search: 'रामशरण वर्मा गेहूं 24500' },
+                    { status: 'paid', name: 'सुभाषचन्द्र ट्रेडर्स', meta: 'पर्ची #107 • धान (PR126) • 16.00 Qtl', rate: '₹3,000 / Qtl', amount: '₹48,000', search: 'सुभाषचन्द्र धान 48000' },
+                    { status: 'pending', name: 'मोहन लाल यादव', meta: 'पर्ची #106 • बाजरा • 8.50 Qtl', rate: '₹2,176 / Qtl', amount: '₹18,500', search: 'मोहन लाल बाजरा 18500' },
+                    { status: 'paid', name: 'जय बजरंग ऑयल मिल', meta: 'पर्ची #105 • सरसों • 12.00 Qtl', rate: '₹6,000 / Qtl', amount: '₹72,000', search: 'जय बजरंग सरसों 72000' }
+                ]
+            },
+            sell: {
+                revenueLabel: 'कुल बिक्री: ₹4,15,200',
+                metaLabel: '12 सौदे • 110.00 Qtl',
+                pills: ['सभी (12)', 'बाकी: ₹95,200 (4)', 'चुकता: ₹3,20,000 (8)'],
+                cards: [
+                    { status: 'paid', name: 'आदर्श फ्लोर मिल', meta: 'पर्ची #204 • गेहूँ मैदा • 25.00 Qtl', rate: '₹2,800 / Qtl', amount: '₹70,000', search: 'आदर्श फ्लोर मिल गेहूं 70000' },
+                    { status: 'pending', name: 'श्री बालाजी ग्रेन्स', meta: 'पर्ची #203 • धान बासमती • 20.00 Qtl', rate: '₹4,200 / Qtl', amount: '₹84,000', search: 'श्री बालाजी धान 84000' },
+                    { status: 'paid', name: 'किसान एग्रो ट्रेडर्स', meta: 'पर्ची #202 • मक्का • 18.00 Qtl', rate: '₹2,200 / Qtl', amount: '₹39,600', search: 'किसान एग्रो मक्का 39600' }
+                ]
+            }
+        };
+
+        function switchTab(tab) {
+            currentTab = tab;
+            currentStatusFilter = 'all';
+            
+            document.getElementById('tab-buy').classList.toggle('active', tab === 'buy');
+            document.getElementById('tab-sell').classList.toggle('active', tab === 'sell');
+
+            const data = mockData[tab];
+            document.getElementById('total-revenue-label').textContent = data.revenueLabel;
+            document.getElementById('total-meta-label').textContent = data.metaLabel;
+
+            // Rebuild pills
+            const pillsRow = document.querySelector('.totals-row-2');
+            pillsRow.innerHTML = `
+                <button class="filter-pill active" onclick="filterStatus('all', this)">${data.pills[0]}</button>
+                <button class="filter-pill" onclick="filterStatus('pending', this)">${data.pills[1]}</button>
+                <button class="filter-pill" onclick="filterStatus('paid', this)">${data.pills[2]}</button>
+            `;
+
+            renderCards();
+        }
+
+        function filterStatus(status, btn) {
+            currentStatusFilter = status;
+            document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            renderCards();
+        }
+
+        function renderCards() {
+            const listEl = document.getElementById('parchi-list');
+            const data = mockData[currentTab].cards;
+            
+            const filtered = data.filter(card => {
+                if (currentStatusFilter !== 'all' && card.status !== currentStatusFilter) return false;
+                return true;
+            });
+
+            listEl.innerHTML = filtered.map(card => `
+                <div class="parchi-card" data-status="${card.status}" data-search="${card.search}">
+                    <div class="card-top-row">
+                        <div class="party-info">
+                            <div class="party-name">${card.name}</div>
+                            <div class="parchi-meta">${card.meta}</div>
+                        </div>
+                        <span class="status-badge ${card.status}">${card.status === 'pending' ? 'बाकी' : 'चुकता'}</span>
+                    </div>
+                    <div class="card-bottom-row">
+                        <div class="item-details">रेट: ${card.rate}</div>
+                        <div class="card-amount">${card.amount}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterSearch(input) {
+            const query = input.value.toLowerCase();
+            const cards = document.querySelectorAll('.parchi-card');
+            cards.forEach(card => {
+                const text = card.getAttribute('data-search').toLowerCase();
+                const name = card.querySelector('.party-name').textContent.toLowerCase();
+                const meta = card.querySelector('.parchi-meta').textContent.toLowerCase();
+                if (text.includes(query) || name.includes(query) || meta.includes(query)) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

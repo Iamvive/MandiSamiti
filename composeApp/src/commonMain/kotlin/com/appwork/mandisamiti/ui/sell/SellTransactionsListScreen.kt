@@ -50,8 +50,20 @@ import com.appwork.mandisamiti.domain.model.slipLabel
 import com.appwork.mandisamiti.domain.model.VoidReason
 import com.appwork.mandisamiti.domain.search.BilingualSearchEngine
 import com.appwork.mandisamiti.ui.components.VoidEntryDialog
+import com.appwork.mandisamiti.ui.parchi.ParchiStatusFilter
+import com.appwork.mandisamiti.ui.parchi.ParchiTimeframe
+import com.appwork.mandisamiti.ui.parchi.ParchiTimeframeSelector
+import com.appwork.mandisamiti.ui.parchi.ParchiTotalsAndFilterBar
+import com.appwork.mandisamiti.ui.parchi.formatQtl
 import com.appwork.mandisamiti.ui.theme.MandiBorder
 import com.appwork.mandisamiti.ui.theme.MandiSurface
+import kotlinx.datetime.Clock
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,23 +78,62 @@ fun SellTransactionsListScreen(
     modifier: Modifier = Modifier
 ) {
     var searchQuery by remember { mutableStateOf("") }
-    var filterOnlyDue by remember { mutableStateOf(false) }
     var voidTarget by remember { mutableStateOf<SellEntry?>(null) }
+    var selectedTimeframe by remember { mutableStateOf(ParchiTimeframe.TODAY) }
+    var statusFilter by remember { mutableStateOf(ParchiStatusFilter.ALL) }
 
-    val filteredEntries = entries
-        .filter { !it.isVoid }
-        .filter { !filterOnlyDue || (!it.isKhaate && it.balanceDuePaisa > 0) }
-        .filter {
-            if (searchQuery.isBlank()) return@filter true
-            val buyer = if (it.isKhaate) "खाते" else (partyNamesById[it.buyerId] ?: it.buyerId)
-            BilingualSearchEngine.matchesAny(
-                searchQuery,
-                buyer,
-                it.slipNo?.toString(),
-                it.invoiceNumber,
-            )
+    val tz = TimeZone.currentSystemDefault()
+    val today = Clock.System.now().toLocalDateTime(tz).date
+    val todayStartMs = remember(today, tz) { today.atStartOfDayIn(tz).toEpochMilliseconds() }
+    val tomorrowStartMs = remember(today, tz) { today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz).toEpochMilliseconds() }
+    val weekStartMs = remember(today, tz) { today.minus(6, DateTimeUnit.DAY).atStartOfDayIn(tz).toEpochMilliseconds() }
+
+    val nonVoidEntries = remember(entries) { entries.filter { !it.isVoid } }
+    val timeframeEntries = remember(nonVoidEntries, selectedTimeframe, todayStartMs, weekStartMs, tomorrowStartMs) {
+        when (selectedTimeframe) {
+            ParchiTimeframe.TODAY -> nonVoidEntries.filter { it.entryDate in todayStartMs until tomorrowStartMs }
+            ParchiTimeframe.WEEK -> nonVoidEntries.filter { it.entryDate in weekStartMs until tomorrowStartMs }
+            ParchiTimeframe.TOTAL -> nonVoidEntries
         }
-        .sortedByDescending { it.entryDate }
+    }
+
+    val totalSellPaisa = remember(timeframeEntries) { timeframeEntries.sumOf { it.totalReceivablePaisa } }
+    val totalWeightGrams = remember(timeframeEntries) { timeframeEntries.sumOf { it.totalWeightGrams } }
+    val pendingEntries = remember(timeframeEntries) {
+        timeframeEntries.filter { !it.isKhaate && it.balanceDuePaisa > 0L }
+    }
+    val paidEntries = remember(timeframeEntries) {
+        timeframeEntries.filter { it.isKhaate || it.balanceDuePaisa <= 0L }
+    }
+    val pendingPaisa = remember(pendingEntries) {
+        pendingEntries.sumOf { it.balanceDuePaisa.coerceAtLeast(0L) }
+    }
+    val paidPaisa = remember(paidEntries) {
+        paidEntries.sumOf { it.receivedPaisa.coerceAtLeast(0L) }
+    }
+
+    val statusFilteredEntries = remember(timeframeEntries, pendingEntries, paidEntries, statusFilter) {
+        when (statusFilter) {
+            ParchiStatusFilter.ALL -> timeframeEntries
+            ParchiStatusFilter.PENDING -> pendingEntries
+            ParchiStatusFilter.PAID -> paidEntries
+        }
+    }
+
+    val filteredEntries = remember(statusFilteredEntries, searchQuery, partyNamesById) {
+        statusFilteredEntries
+            .filter {
+                if (searchQuery.isBlank()) return@filter true
+                val buyer = if (it.isKhaate) "खाते" else (partyNamesById[it.buyerId] ?: it.buyerId)
+                BilingualSearchEngine.matchesAny(
+                    searchQuery,
+                    buyer,
+                    it.slipNo?.toString(),
+                    it.invoiceNumber,
+                )
+            }
+            .sortedByDescending { it.entryDate }
+    }
 
     Scaffold(
         topBar = {
@@ -110,7 +161,7 @@ fun SellTransactionsListScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Search),
                     singleLine = true,
@@ -119,12 +170,27 @@ fun SellTransactionsListScreen(
                     label = { Text("खरीदार या बिल नंबर खोजें") },
                     modifier = Modifier.fillMaxWidth()
                 )
-                FilterChip(
-                    selected = filterOnlyDue,
-                    onClick = { filterOnlyDue = !filterOnlyDue },
-                    label = { Text("केवल बकाया (Balance Due > 0)") }
-                )
             }
+
+            ParchiTimeframeSelector(
+                selected = selectedTimeframe,
+                onSelect = { selectedTimeframe = it },
+                isEnglish = false
+            )
+
+            ParchiTotalsAndFilterBar(
+                totalLabel = "कुल बिक्री",
+                totalPaisa = totalSellPaisa,
+                countUnitText = "${timeframeEntries.size} बिल • ${formatQtl(totalWeightGrams)} Qtl",
+                totalCount = timeframeEntries.size,
+                pendingCount = pendingEntries.size,
+                pendingPaisa = pendingPaisa,
+                paidCount = paidEntries.size,
+                paidPaisa = paidPaisa,
+                selectedFilter = statusFilter,
+                onSelectFilter = { statusFilter = it },
+                isEnglish = false
+            )
 
             if (filteredEntries.isEmpty()) {
                 Column(

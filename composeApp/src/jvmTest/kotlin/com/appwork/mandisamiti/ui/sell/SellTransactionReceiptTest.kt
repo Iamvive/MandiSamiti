@@ -1,9 +1,12 @@
 package com.appwork.mandisamiti.ui.sell
 
+import com.appwork.mandisamiti.domain.math.MandiMathEngine
+import com.appwork.mandisamiti.domain.math.SellSlipAmounts
 import com.appwork.mandisamiti.domain.model.BillMode
 import com.appwork.mandisamiti.domain.model.SellCropLot
 import com.appwork.mandisamiti.domain.model.SellEntry
 import com.appwork.mandisamiti.domain.model.SellPartyKind
+import com.appwork.mandisamiti.ui.slip.LOT_DETAIL_UNAVAILABLE
 import com.appwork.mandisamiti.ui.slip.ReceiptHtmlRenderer
 import com.appwork.mandisamiti.ui.slip.slipEquation
 import kotlinx.serialization.encodeToString
@@ -14,6 +17,26 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SellTransactionReceiptTest {
+
+    @Test
+    fun kharchaIncludesMandiShulkOnlyWhenPresent() {
+        val bos = SellSlipAmounts(commissionPaisa = 10_420L, mandiShulkPaisa = 15_630L, tulakPaisa = 521L, labourPaisa = 2_529L)
+        assertEquals(28_579L, bos.kharchaPaisa)
+        assertTrue(bos.kharchaLabelHi.contains("मंडी शुल्क"))
+        val normal = bos.copy(mandiShulkPaisa = 0L)
+        assertEquals(12_949L, normal.kharchaPaisa)
+        assertFalse(normal.kharchaLabelHi.contains("मंडी शुल्क"))
+    }
+
+    @Test
+    fun buildSellBillText_showsAdvanceAndBalanceDueWhenReceived() {
+        val base = aggregatedSell("")
+        val entry = base.copy(receivedPaisa = 200_000L, balanceDuePaisa = base.totalReceivablePaisa - 200_000L)
+        val text = buildSellBillText(entry, "Suresh Trader")
+        assertTrue(text.contains("प्राप्त राशि (अग्रिम): -₹2,000"), "Must show advance")
+        assertTrue(text.contains("बाकी देय: ${MandiMathEngine.formatRupees(entry.balanceDuePaisa)}"), "Must show balance due")
+        assertFalse(buildSellBillText(base, "Suresh Trader").contains("बाकी देय"), "No advance, no balance line")
+    }
 
     @Test
     fun buildSellBillText_includesSlipEquationAndCharges() {
@@ -171,6 +194,7 @@ class SellTransactionReceiptTest {
         val lotLine = slipEquation(rawLot.bags, rawLot.weightPerBagGrams, rawLot.totalWeightGrams, rawLot.ratePaisaPerQuintal)
         assertFalse(mismatchedText.contains(lotLine))
         assertTrue(mismatchedText.contains(slipEquation(mismatched.bagsCount, mismatched.weightPerBagGrams, mismatched.totalWeightGrams, mismatched.ratePaisaPerQuintal)))
+        assertTrue(mismatchedText.lineSequence().any { it == LOT_DETAIL_UNAVAILABLE })
         assertEquals(emptyList(), extractSellLots(mismatched.remarks, mismatched.grossPaisa))
     }
 
@@ -198,4 +222,114 @@ class SellTransactionReceiptTest {
         createdAt = 1731672000000L,
         updatedAt = 1731672000000L,
     )
+
+    @Test
+    fun billOfSupplyDecimalRateRendersWithTwoDecimalsInTextAndHtml() {
+        val lot = SellCropLot.create(
+            cropName = "गेहूं",
+            bags = 10,
+            weightPerBagGrams = 50_000L,
+            extraWeightGrams = 0L,
+            ratePaisaPerQuintal = 250_050L, // ₹2,500.50
+            id = "lot-bos-dec",
+        )
+        val entry = SellEntry(
+            id = "sell-bos-dec",
+            shopId = "shop-1",
+            buyerId = "Kisan Seeds Corp",
+            commodityId = "गेहूं",
+            entryDate = 1731672000000L,
+            billMode = BillMode.BILL_OF_SUPPLY,
+            partyKind = SellPartyKind.MERCHANT,
+            gstin = "23AAAAA0000A1Z5",
+            bagsCount = 10,
+            weightPerBagGrams = 50_000L,
+            totalWeightGrams = 500_000L,
+            ratePaisaPerQuintal = 250_050L,
+            aratBps = 150L,
+            tulakPaisa = 0L,
+            grossPaisa = lot.grossPaisa, // 1_250_250L (₹12,502.50)
+            aratPaisa = 18_754L,
+            mandiShulkPaisa = 18_754L,
+            totalReceivablePaisa = lot.grossPaisa + 18_754L + 18_754L,
+            receivedPaisa = 0L,
+            balanceDuePaisa = lot.grossPaisa + 18_754L + 18_754L,
+            remarks = "DATA: ${Json.encodeToString(listOf(lot))}",
+            createdAt = 1731672000000L,
+            updatedAt = 1731672000000L,
+        )
+
+        val billText = buildSellBillText(entry, "Kisan Seeds Corp")
+        assertTrue(billText.contains("कुल वजन: 5.00 क्विंटल"), billText)
+        assertTrue(billText.contains("10 × 50 + 0 = 5.00 क्विंटल × ₹2,500.50"), billText)
+
+        val html = sellReceiptPrintHtml(
+            entry = entry,
+            buyerName = "Kisan Seeds Corp",
+            shopName = "श्री गणेश आढ़त",
+            mandiName = "सीहोर मंडी",
+            shopAddress = null,
+            shopGstin = null,
+            shopLicenceNo = null,
+            shopPhone = null,
+            partyPhone = null,
+        )
+        assertTrue(html.contains("10 × 50 + 0 = 5.00 क्विंटल × ₹2,500.50"), html)
+    }
+
+    @Test
+    fun customerNormalBillShowsOnlyTotalKharchaWhileBosShowsBreakdown() {
+        val customer = SellEntry(
+            id = "sell-cust",
+            shopId = "shop-1",
+            buyerId = "Ramesh",
+            commodityId = "गेहूं",
+            entryDate = 1731672000000L,
+            billMode = BillMode.NORMAL,
+            partyKind = SellPartyKind.CUSTOMER,
+            bagsCount = 10,
+            weightPerBagGrams = 50_000L,
+            totalWeightGrams = 500_000L,
+            ratePaisaPerQuintal = 200_000L,
+            aratBps = 100L,
+            tulakPaisa = 0L,
+            grossPaisa = 1_000_000L,
+            aratPaisa = 10_000L,
+            mandiShulkPaisa = 0L,
+            totalReceivablePaisa = 1_012_500L, // gross + 10_000 arat + 2_500 labour
+            receivedPaisa = 0L,
+            balanceDuePaisa = 1_012_500L,
+            createdAt = 1731672000000L,
+            updatedAt = 1731672000000L,
+        )
+        val custText = buildSellBillText(customer, "Ramesh")
+        assertTrue(custText.contains("कुल खर्चा: +₹125"), custText)
+        assertFalse(custText.contains("कमीशन जोड़:"), custText)
+        assertFalse(custText.contains("मजदूरी:"), custText)
+
+        val custHtml = sellReceiptPrintHtml(customer, "Ramesh", "Shop", "Mandi", null, null, null, null, null)
+        assertTrue(custHtml.contains("<td>कुल खर्चा:</td>"), custHtml)
+        assertFalse(custHtml.contains("<td>कमीशन जोड़:</td>"), custHtml)
+        assertFalse(custHtml.contains("<td>मजदूरी:</td>"), custHtml)
+
+        val bos = customer.copy(
+            id = "sell-bos",
+            billMode = BillMode.BILL_OF_SUPPLY,
+            partyKind = SellPartyKind.MERCHANT,
+            mandiShulkPaisa = 15_000L,
+            totalReceivablePaisa = 1_027_500L,
+            balanceDuePaisa = 1_027_500L,
+        )
+        val bosText = buildSellBillText(bos, "Trader")
+        assertTrue(bosText.contains("कमीशन जोड़: +₹100"), bosText)
+        assertTrue(bosText.contains("मंडी शुल्क एवं उपकर: +₹150"), bosText)
+        assertTrue(bosText.contains("मजदूरी: +₹25"), bosText)
+        assertTrue(bosText.contains("कुल खर्चा (आढ़त + मजदूरी + मंडी शुल्क): ₹275"), bosText)
+
+        val bosHtml = sellReceiptPrintHtml(bos, "Trader", "Shop", "Mandi", null, null, null, null, null)
+        assertTrue(bosHtml.contains("<td>कमीशन जोड़:</td>"), bosHtml)
+        assertTrue(bosHtml.contains("<td>मंडी शुल्क एवं उपकर:</td>"), bosHtml)
+        assertTrue(bosHtml.contains("<td>मजदूरी:</td>"), bosHtml)
+        assertTrue(bosHtml.contains("<td>कुल खर्चा (आढ़त + मजदूरी + मंडी शुल्क):</td>"), bosHtml)
+    }
 }
