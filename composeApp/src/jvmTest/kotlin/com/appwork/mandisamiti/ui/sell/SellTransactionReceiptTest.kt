@@ -276,4 +276,60 @@ class SellTransactionReceiptTest {
         )
         assertTrue(html.contains("10 × 50 + 0 = 5.00 क्विंटल × ₹2,500.50"), html)
     }
+
+    @Test
+    fun customerNormalBillShowsOnlyTotalKharchaWhileBosShowsBreakdown() {
+        val customer = SellEntry(
+            id = "sell-cust",
+            shopId = "shop-1",
+            buyerId = "Ramesh",
+            commodityId = "गेहूं",
+            entryDate = 1731672000000L,
+            billMode = BillMode.NORMAL,
+            partyKind = SellPartyKind.CUSTOMER,
+            bagsCount = 10,
+            weightPerBagGrams = 50_000L,
+            totalWeightGrams = 500_000L,
+            ratePaisaPerQuintal = 200_000L,
+            aratBps = 100L,
+            tulakPaisa = 0L,
+            grossPaisa = 1_000_000L,
+            aratPaisa = 10_000L,
+            mandiShulkPaisa = 0L,
+            totalReceivablePaisa = 1_012_500L, // gross + 10_000 arat + 2_500 labour
+            receivedPaisa = 0L,
+            balanceDuePaisa = 1_012_500L,
+            createdAt = 1731672000000L,
+            updatedAt = 1731672000000L,
+        )
+        val custText = buildSellBillText(customer, "Ramesh")
+        assertTrue(custText.contains("कुल खर्चा: +₹125"), custText)
+        assertFalse(custText.contains("कमीशन जोड़:"), custText)
+        assertFalse(custText.contains("मजदूरी:"), custText)
+
+        val custHtml = sellReceiptPrintHtml(customer, "Ramesh", "Shop", "Mandi", null, null, null, null, null)
+        assertTrue(custHtml.contains("<td>कुल खर्चा:</td>"), custHtml)
+        assertFalse(custHtml.contains("<td>कमीशन जोड़:</td>"), custHtml)
+        assertFalse(custHtml.contains("<td>मजदूरी:</td>"), custHtml)
+
+        val bos = customer.copy(
+            id = "sell-bos",
+            billMode = BillMode.BILL_OF_SUPPLY,
+            partyKind = SellPartyKind.MERCHANT,
+            mandiShulkPaisa = 15_000L,
+            totalReceivablePaisa = 1_027_500L,
+            balanceDuePaisa = 1_027_500L,
+        )
+        val bosText = buildSellBillText(bos, "Trader")
+        assertTrue(bosText.contains("कमीशन जोड़: +₹100"), bosText)
+        assertTrue(bosText.contains("मंडी शुल्क एवं उपकर: +₹150"), bosText)
+        assertTrue(bosText.contains("मजदूरी: +₹25"), bosText)
+        assertTrue(bosText.contains("कुल खर्चा (आढ़त + मजदूरी + मंडी शुल्क): ₹275"), bosText)
+
+        val bosHtml = sellReceiptPrintHtml(bos, "Trader", "Shop", "Mandi", null, null, null, null, null)
+        assertTrue(bosHtml.contains("<td>कमीशन जोड़:</td>"), bosHtml)
+        assertTrue(bosHtml.contains("<td>मंडी शुल्क एवं उपकर:</td>"), bosHtml)
+        assertTrue(bosHtml.contains("<td>मजदूरी:</td>"), bosHtml)
+        assertTrue(bosHtml.contains("<td>कुल खर्चा (आढ़त + मजदूरी + मंडी शुल्क):</td>"), bosHtml)
+    }
 }

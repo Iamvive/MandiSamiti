@@ -309,9 +309,10 @@ object ReceiptHtmlRenderer {
             if (shownLots.isNotEmpty()) {
                 shownLots.forEachIndexed { idx, lot ->
                     val eq = slipEquation(lot.bags, lot.weightPerBagGrams, lot.totalWeightGrams, lot.ratePaisaPerQuintal)
+                    val labHtml = lot.labDetailLine(isEnglish = false)?.let { "<div class=\"text-muted\" style=\"font-size: 11px; margin-top: 2px;\">${escapeHtml(it)}</div>" } ?: ""
                     appendLine("<tr>")
                     appendLine("<td class=\"text-center\">${idx + 1}</td>")
-                    appendLine("<td>${escapeHtml(eq)}</td>")
+                    appendLine("<td>${escapeHtml(eq)}$labHtml</td>")
                     appendLine("<td class=\"text-right nowrap\">₹${MandiMathEngine.paisaToRupeesString(lot.grossPaisa)}</td>")
                     appendLine("</tr>")
                 }
@@ -536,40 +537,50 @@ object ReceiptHtmlRenderer {
             appendLine("<td class=\"text-right\">₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}</td>")
             appendLine("</tr>")
 
-            if (amounts.commissionPaisa > 0L) {
-                appendLine("<tr>")
-                appendLine("<td>कमीशन जोड़:</td>")
-                appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.commissionPaisa)}</td>")
-                appendLine("</tr>")
-            }
+            if (isBos) {
+                if (amounts.commissionPaisa > 0L) {
+                    appendLine("<tr>")
+                    appendLine("<td>कमीशन जोड़:</td>")
+                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.commissionPaisa)}</td>")
+                    appendLine("</tr>")
+                }
 
-            if (amounts.mandiShulkPaisa > 0L) {
-                appendLine("<tr>")
-                appendLine("<td>मंडी शुल्क एवं उपकर:</td>")
-                appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.mandiShulkPaisa)}</td>")
-                appendLine("</tr>")
-            }
+                if (amounts.mandiShulkPaisa > 0L) {
+                    appendLine("<tr>")
+                    appendLine("<td>मंडी शुल्क एवं उपकर:</td>")
+                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.mandiShulkPaisa)}</td>")
+                    appendLine("</tr>")
+                }
 
-            if (amounts.tulakPaisa > 0L) {
-                appendLine("<tr>")
-                appendLine("<td>तुलाई:</td>")
-                appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.tulakPaisa)}</td>")
-                appendLine("</tr>")
-            }
+                if (amounts.tulakPaisa > 0L) {
+                    appendLine("<tr>")
+                    appendLine("<td>तुलाई:</td>")
+                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.tulakPaisa)}</td>")
+                    appendLine("</tr>")
+                }
 
-            if (amounts.labourPaisa > 0L) {
-                appendLine("<tr>")
-                appendLine("<td>मजदूरी:</td>")
-                appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.labourPaisa)}</td>")
-                appendLine("</tr>")
-            }
+                if (amounts.labourPaisa > 0L) {
+                    appendLine("<tr>")
+                    appendLine("<td>मजदूरी:</td>")
+                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.labourPaisa)}</td>")
+                    appendLine("</tr>")
+                }
 
-            val kharchaPaisa = amounts.kharchaPaisa
-            if (kharchaPaisa > 0L) {
-                appendLine("<tr>")
-                appendLine("<td>${amounts.kharchaLabelHi}:</td>")
-                appendLine("<td class=\"text-right\">₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}</td>")
-                appendLine("</tr>")
+                val kharchaPaisa = amounts.kharchaPaisa
+                if (kharchaPaisa > 0L) {
+                    appendLine("<tr>")
+                    appendLine("<td>${amounts.kharchaLabelHi}:</td>")
+                    appendLine("<td class=\"text-right\">₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}</td>")
+                    appendLine("</tr>")
+                }
+            } else {
+                val customerKharcha = (entry.totalReceivablePaisa - entry.grossPaisa).coerceAtLeast(0L)
+                if (customerKharcha > 0L) {
+                    appendLine("<tr>")
+                    appendLine("<td>कुल खर्चा:</td>")
+                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(customerKharcha)}</td>")
+                    appendLine("</tr>")
+                }
             }
 
             appendLine("<tr class=\"grand-total\">")

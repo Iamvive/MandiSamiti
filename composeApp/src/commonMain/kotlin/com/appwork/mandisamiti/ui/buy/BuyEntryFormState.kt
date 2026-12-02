@@ -40,28 +40,29 @@ class BuyLotItemState(
     var weightPerBagKg by mutableStateOf(initialWeightPerBagKg)
     var extraWeightKg by mutableStateOf(initialExtraWeightKg)
     var ratePerQuintal by mutableStateOf(initialRatePerQuintal)
-    /** Lab slip mode: weight comes from lab value and base value (kg), no bags. */
+    /** Lab slip mode: effective rate = round((lab / base) * basePrice), bags and weights stay active. */
     var labMode by mutableStateOf(false)
     var labValueQuintals by mutableStateOf("")
     var baseValueQuintals by mutableStateOf("")
 
     fun calculateLot(): BuyCropLot {
-        if (labMode) {
-            return BuyCropLot.create(
-                id = id,
-                cropName = cropName.ifBlank { "गेहूं" },
-                bags = 0L,
-                weightPerBagGrams = 0L,
-                extraWeightGrams = 0L,
-                ratePaisaPerQuintal = MandiMathEngine.parseRupeesToPaisa(ratePerQuintal.ifBlank { "0" }),
-                labValueGrams = MandiMathEngine.parseQuintalsStringToGrams(labValueQuintals.ifBlank { "0" }),
-                baseValueGrams = MandiMathEngine.parseQuintalsStringToGrams(baseValueQuintals.ifBlank { "0" }),
-            )
-        }
         val b = bags.toLongOrNull() ?: 0L
         val wGrams = MandiMathEngine.parseKgToGrams(weightPerBagKg.ifBlank { "0" })
         val extraGrams = MandiMathEngine.parseKgToGrams(extraWeightKg.ifBlank { "0" })
         val ratePaisa = MandiMathEngine.parseRupeesToPaisa(ratePerQuintal.ifBlank { "0" })
+        if (labMode) {
+            return BuyCropLot.create(
+                id = id,
+                cropName = cropName.ifBlank { "गेहूं" },
+                bags = b,
+                weightPerBagGrams = wGrams,
+                extraWeightGrams = extraGrams,
+                ratePaisaPerQuintal = ratePaisa,
+                labValueBps = MandiMathEngine.parsePercentToBasisPoints(labValueQuintals.ifBlank { "0" }),
+                baseValueBps = MandiMathEngine.parsePercentToBasisPoints(baseValueQuintals.ifBlank { "0" }),
+                baseRatePaisaPerQuintal = ratePaisa,
+            )
+        }
         return BuyCropLot.create(
             id = id,
             cropName = cropName.ifBlank { "गेहूं" },
@@ -73,16 +74,6 @@ class BuyLotItemState(
     }
 
     fun validate(): LotValidation {
-        if (labMode) {
-            val labErr = MandiValidators.validatePositiveNumber(labValueQuintals, "लैब वैल्यू").errorOrNull
-            val baseErr = MandiValidators.validatePositiveNumber(baseValueQuintals, "बेस वैल्यू").errorOrNull
-            val rateErr = MandiValidators.validatePositiveNumber(ratePerQuintal, "भाव").errorOrNull
-            return LotValidation(
-                bagsError = null, weightError = null, rateError = rateErr, extraError = null,
-                labError = labErr, baseError = baseErr,
-                isValid = labErr == null && baseErr == null && rateErr == null,
-            )
-        }
         val bagsVal = MandiValidators.validatePositiveNumber(bags, "बोरी संख्या")
         val weightVal = MandiValidators.validatePositiveNumber(weightPerBagKg, "वजन/बोरी")
         val rateVal = MandiValidators.validatePositiveNumber(ratePerQuintal, "भाव")
@@ -98,12 +89,16 @@ class BuyLotItemState(
             ?: if (ratePaisa % 100L != 0L || ratePaisa > MAX_RATE_RUPEES * 100L) "भाव पूरे रुपये में, अधिकतम $MAX_RATE_RUPEES" else null
         val extraError = extraVal.errorOrNull
             ?: if (bagGrams > 0L && extraGrams >= bagGrams) "अतिरिक्त वजन बोरी के वजन से कम होना चाहिए" else null
+        val labErr = if (labMode) MandiValidators.validatePositiveNumber(labValueQuintals, "लैब वैल्यू").errorOrNull else null
+        val baseErr = if (labMode) MandiValidators.validatePositiveNumber(baseValueQuintals, "बेस वैल्यू").errorOrNull else null
         return LotValidation(
             bagsError = bagsError,
             weightError = weightError,
             rateError = rateError,
             extraError = extraError,
-            isValid = bagsError == null && weightError == null && rateError == null && extraError == null
+            labError = labErr,
+            baseError = baseErr,
+            isValid = bagsError == null && weightError == null && rateError == null && extraError == null && labErr == null && baseErr == null
         )
     }
 }
@@ -630,9 +625,17 @@ class BuyEntryFormState(
                         initialBags = if (lot.bags > 0) lot.bags.toString() else "",
                         initialWeightPerBagKg = if (lot.weightPerBagGrams > 0) MandiMathEngine.paisaToInputString(lot.weightPerBagGrams / 10) else "50",
                         initialExtraWeightKg = if (lot.extraWeightGrams > 0) (lot.extraWeightGrams / 1000.0).toString() else "",
-                        initialRatePerQuintal = if (lot.ratePaisaPerQuintal > 0) MandiMathEngine.paisaToInputString(lot.ratePaisaPerQuintal) else ""
+                        initialRatePerQuintal = when {
+                            lot.baseRatePaisaPerQuintal > 0L -> MandiMathEngine.paisaToInputString(lot.baseRatePaisaPerQuintal)
+                            lot.ratePaisaPerQuintal > 0L -> MandiMathEngine.paisaToInputString(lot.ratePaisaPerQuintal)
+                            else -> ""
+                        }
                     ).also {
-                        if (lot.labValueGrams > 0L && lot.baseValueGrams > 0L) {
+                        if (lot.labValueBps > 0L && lot.baseValueBps > 0L && lot.baseRatePaisaPerQuintal > 0L) {
+                            it.labMode = true
+                            it.labValueQuintals = MandiMathEngine.paisaToInputString(lot.labValueBps).let { s -> if ('.' in s) s.trimEnd('0').trimEnd('.') else s }
+                            it.baseValueQuintals = MandiMathEngine.paisaToInputString(lot.baseValueBps).let { s -> if ('.' in s) s.trimEnd('0').trimEnd('.') else s }
+                        } else if (lot.labValueGrams > 0L && lot.baseValueGrams > 0L) {
                             it.labMode = true
                             it.labValueQuintals = MandiMathEngine.gramsToQuintalsInputString(lot.labValueGrams)
                             it.baseValueQuintals = MandiMathEngine.gramsToQuintalsInputString(lot.baseValueGrams)

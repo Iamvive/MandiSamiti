@@ -94,8 +94,8 @@ class BuyReceiptPaymentHistoryTest {
             payments = payments
         )
 
-        // Kisan share slip: no commission, majoori or कुल खर्चा line (Vivek, 2026-11-24)
-        assertFalse(slipText.contains("कुल खर्चा"), "Kisan share text must NOT show कुल खर्चा")
+        // Kisan share slip: total kharcha only, no breakdown
+        assertTrue(slipText.contains("कुल खर्चा: -₹1,000"), "Kisan share text must show कुल खर्चा")
         assertFalse(slipText.contains("मजदूरी कटौती"), "Must NOT split labour in share text")
         assertFalse(slipText.contains("कमीशन कटौती"), "Must NOT split commission in share text")
 
