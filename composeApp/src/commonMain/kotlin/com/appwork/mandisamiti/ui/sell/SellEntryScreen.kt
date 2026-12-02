@@ -655,11 +655,11 @@ fun SellEntryScreen(
                         )
                         MandiFlatTextField(
                             value = lot.weightPerBagKg,
-                            onValueChange = { lot.weightPerBagKg = it.filter { ch -> ch.isDigit() }.take(3) },
+                            onValueChange = { lot.weightPerBagKg = filterDecimalRateInput(it, maxIntDigits = 3) },
                             label = if (isEnglish) "Kg/bag" else "वजन/बोरी (किग्रा)",
                             isError = lot.weightPerBagKg.errorIfFilled(v?.weightError) != null,
                             errorMessage = lot.weightPerBagKg.errorIfFilled(v?.weightError),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                             isTall = true,
                             modifier = Modifier.weight(1f)
                         )

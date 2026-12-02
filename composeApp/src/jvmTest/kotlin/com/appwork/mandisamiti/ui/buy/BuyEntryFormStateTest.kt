@@ -21,6 +21,14 @@ class BuyEntryFormStateTest {
     }
 
     @Test
+    fun bagWeightWithTwoDecimalsGivesExactGrams() {
+        val f = BuyEntryFormState().apply {
+            bags = "10"; weightPerBagKg = "50.25"; ratePerQuintal = "2500"
+        }
+        assertEquals(502_500L, f.aggregatePreview().totalWeightGrams)
+    }
+
+    @Test
     fun blankFieldsPreviewAsZeroNotCrash() {
         assertEquals(0, BuyEntryFormState().preview().grossPaisa)
     }

@@ -66,6 +66,14 @@ class MandiMathEngineTest {
     }
 
     @Test
+    fun bagWeightKgParsesToGramsWithTwoDecimals() {
+        assertEquals(50_250L, MandiMathEngine.parseKgToGrams("50.25"))
+        assertEquals("50.25", MandiMathEngine.paisaToInputString(50_250L / 10))
+        assertEquals("50.50", MandiMathEngine.paisaToInputString(50_500L / 10))
+        assertEquals("50", MandiMathEngine.paisaToInputString(50_000L / 10))
+    }
+
+    @Test
     fun paisaToInputStringRoundTrips() {
         assertEquals("2275.50", MandiMathEngine.paisaToInputString(227_550L))
         assertEquals("2275", MandiMathEngine.paisaToInputString(227_500L))
