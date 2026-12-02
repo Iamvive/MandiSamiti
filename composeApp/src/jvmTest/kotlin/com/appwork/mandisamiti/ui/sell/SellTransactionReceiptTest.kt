@@ -1,5 +1,6 @@
 package com.appwork.mandisamiti.ui.sell
 
+import com.appwork.mandisamiti.domain.math.MandiMathEngine
 import com.appwork.mandisamiti.domain.model.BillMode
 import com.appwork.mandisamiti.domain.model.SellCropLot
 import com.appwork.mandisamiti.domain.model.SellEntry
@@ -15,6 +16,16 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SellTransactionReceiptTest {
+
+    @Test
+    fun buildSellBillText_showsAdvanceAndBalanceDueWhenReceived() {
+        val base = aggregatedSell("")
+        val entry = base.copy(receivedPaisa = 200_000L, balanceDuePaisa = base.totalReceivablePaisa - 200_000L)
+        val text = buildSellBillText(entry, "Suresh Trader")
+        assertTrue(text.contains("प्राप्त राशि (अग्रिम): -₹2,000"), "Must show advance")
+        assertTrue(text.contains("बाकी देय: ${MandiMathEngine.formatRupees(entry.balanceDuePaisa)}"), "Must show balance due")
+        assertFalse(buildSellBillText(base, "Suresh Trader").contains("बाकी देय"), "No advance, no balance line")
+    }
 
     @Test
     fun buildSellBillText_includesSlipEquationAndCharges() {

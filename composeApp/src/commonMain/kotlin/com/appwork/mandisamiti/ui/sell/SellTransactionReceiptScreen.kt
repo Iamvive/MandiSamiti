@@ -167,6 +167,10 @@ fun SellTransactionReceiptScreen(
             if (kharchaPaisa > 0) ReceiptAmountRow(if (isEnglish) "Total kharcha (arat + labour)" else "कुल खर्चा (आढ़त + मजदूरी)", "₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}")
             ReceiptDivider()
             ReceiptAmountRow("कुल देय राशि", MandiMathEngine.formatRupees(entry.totalReceivablePaisa), emphasized = true)
+            if (entry.receivedPaisa > 0L) {
+                ReceiptAmountRow("प्राप्त राशि (अग्रिम)", "- ₹${MandiMathEngine.paisaToRupeesString(entry.receivedPaisa)}")
+                ReceiptAmountRow("बाकी देय", MandiMathEngine.formatRupees(entry.balanceDuePaisa), emphasized = true)
+            }
         }
 
         if (!entry.isVoid && entry.balanceDuePaisa > 0L && onSettleCash != null) {
@@ -293,6 +297,11 @@ fun buildSellBillText(
         if (kharchaPaisa > 0) appendLine("कुल खर्चा (आढ़त + मजदूरी): ₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}")
     }
 
+    val receivedLines = if (entry.receivedPaisa > 0L) {
+        "\nप्राप्त राशि (अग्रिम): -₹${MandiMathEngine.paisaToRupeesString(entry.receivedPaisa)}" +
+            "\n*बाकी देय: ${MandiMathEngine.formatRupees(entry.balanceDuePaisa)}*"
+    } else ""
+
     return """
 *$title*
 $shopLine$shopGstinLine${shopLicLine}बिल #: ${slipLabel(entry.slipNo, entry.id)}
@@ -304,7 +313,7 @@ $lotsText
 कुल वजन: ${formatQuintals2(entry.totalWeightGrams)} क्विंटल
 कुल असल राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}
 $amountLines--------------------
-*कुल देय राशि: ${MandiMathEngine.formatRupees(entry.totalReceivablePaisa)}*
+*कुल देय राशि: ${MandiMathEngine.formatRupees(entry.totalReceivablePaisa)}*$receivedLines
     """.trimIndent()
 }
 

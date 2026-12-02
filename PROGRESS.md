@@ -2094,3 +2094,8 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
   - Ran `./gradlew :composeApp:jvmTest :composeApp:installStagingDebug --console=plain`: `BUILD SUCCESSFUL in 46s` (514 `composeApp` JVM tests passed; installed `composeApp-staging-debug.apk` on `Redmi Note 7 - 10`).
   - Verified on `d93c743`: Dashboard (no `Pending 6R` card), Settings (no `eMandi 6R` group / `6R dry run` / `eMandi Username (6R & 9R)`), Buy Entry (no `Needs 6R` toggle, `वजन: 0.00 क्विंटल` shown), and Buy Receipt `#2` (no `Needs 6R` toggle or `SixRLotActions`).
   - Unverified on device: Dark mode and toggling `EMANDI_6R_9R_ENABLED=True` on live staging backend.
+
+## Session 2026-12-02 (Claude Code, cloud)
+- **Fix**: sell bill on-screen and WhatsApp text now show advance (`receivedPaisa`) and balance due when advance > 0, matching the print HTML (`ReceiptHtmlRenderer`). Files: `SellTransactionReceiptScreen.kt`, test in `SellTransactionReceiptTest.kt`.
+- **Evidence**: NOT run. Cloud container cannot resolve Gradle plugins (network blocked), so `SellTransactionReceiptTest` is unverified.
+- **Next**: run `./gradlew :composeApp:jvmTest --tests '*SellTransactionReceiptTest*'` locally, then check the bill on device.
