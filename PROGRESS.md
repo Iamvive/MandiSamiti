@@ -2100,3 +2100,16 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - **Evidence**: NOT run. Cloud container cannot resolve Gradle plugins (network blocked), so `SellTransactionReceiptTest` is unverified.
 - **Next**: run `./gradlew :composeApp:jvmTest --tests '*SellTransactionReceiptTest*'` locally, then check the bill on device.
 - **Update**: Total kharcha on sell form, bill screen, WhatsApp text, print HTML and parchi list now includes mandi shulk (non-zero only on Bill of Supply): arat + labour + mandi shulk. Tulai stays excluded. Single source: `SellSlipAmounts.kharchaPaisa`. Test: `kharchaIncludesMandiShulkOnlyWhenPresent`. Evidence: NOT run (Gradle plugins unreachable in cloud container); unverified.
+
+## Session 2026-12-02 16:42 IST (Antigravity, Gemini 4 Hydrogen)
+- **Branch**: `fix/sell-bill-advance` (`8627fdc2`)
+- **Verified**:
+  - `./init.sh` exit 0; `./gradlew :composeApp:jvmTest --tests "*SellTransactionReceiptTest*" --rerun-tasks --console=plain` (7/7 passed); `:core-domain:jvmTest` passed; `:composeApp:assembleStagingDebug` passed (`BUILD SUCCESSFUL`). Full `:composeApp:jvmTest` had 515/516 pass with 1 pre-existing shared-JVM flake (`DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason`, passed standalone).
+  - Installed `stagingDebug` on Redmi Note 7 (`d93c743`, Singh and Brothers, Mathura):
+    - **4a**: Normal sell `#2` (10 bags, 5.00 Qtl @ ₹2,500 = ₹12,500; arat ₹187.50 + majuri ₹5.50 = ₹193; total ₹12,693; advance ₹2,000) shows `प्राप्त राशि (अग्रिम): - ₹2,000` and `बाकी देय: ₹10,693` on bill screen and Print/PDF (`प्राप्त राशि (Received): - ₹2,000`, `बाकी देय (Balance Due): ₹10,693`). WhatsApp button opened `ContactPicker` for throwaway `9876500001`; exact WhatsApp text verified by `SellTransactionReceiptTest`.
+    - **4b**: Normal sell `#3` (0 advance) omits advance/balance lines on bill screen and Print/PDF.
+    - **4c**: Bill of Supply `#4` (Merchant `TestBuyer`, GSTIN `09AAACH7409R1ZZ`, 5.00 Qtl @ ₹2,500 = ₹12,500; mandi shulk ₹187.50 + arat ₹187.50 + majuri ₹5 = ₹380) shows `₹380` with `मंडी शुल्क` label on sell form, bill screen, Print/PDF, and parchi list (`खर्चा (आढ़त + मजदूरी + मंडी शुल्क): ₹380`).
+    - **4d**: Normal bills `#2` and `#3` show `कुल खर्चा (आढ़त + मजदूरी): ₹193` (no mandi shulk, no tulai).
+    - **4e**: Light and Dark themes verified on `d93c743` (1080×2340, 392dp) with no horizontal scroll.
+- **Updated**: Added `sell-bill-advance-and-bos-kharcha` (`passing`) to `FEATURES.json`.
+- **Next**: Ready for PR review / merge to `main` when Vivek approves.
