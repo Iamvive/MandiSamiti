@@ -2283,3 +2283,8 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: `./gradlew jvmTest testDebugUnitTest :composeApp:assembleStagingDebug --rerun-tasks` BUILD SUCCESSFUL, 1047 tests, 0 failures. First run had one `DayClosingSheetTest.surplusGapUnderTenRupeesClosesWithoutReason` failure that passed alone and on the clean rerun (flaky Compose UI test, untouched by this task).
 - Unverified: lock and draft behaviour on a device (Task 7).
 - Next: Task 6 staging `OTP_MODE=optional` (needs Vivek's yes), then Task 7 Redmi check.
+
+## 2026-12-02 14:30 IST, Claude Code (Sonnet 5.5): OTP Task 6 blocked, staging keys not on the server
+- Vivek said yes to the staging deploy with keys in. Step 2 key check (set/missing only, no values read): all ten missing (`OTP_MODE`, `OTP_PEPPER`, `AUTH_EVENT_PEPPER`, `WHATSAPP_SENDER`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANG`). `/opt/mandisamiti-staging/.env.staging` is 3 lines, last modified 2026-10-30.
+- Not done: backup, deploy, probe. Staging untouched.
+- Next: Vivek adds the keys to that file, then rerun Task 6 from Step 2.
