@@ -17,8 +17,6 @@ class AuthRepository(
     private val clock: Clock = Clock.System,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
-    suspend fun checkPhone(phone: String): Result<Boolean> = api.checkPhone(phone)
-
     suspend fun requestOtp(phone: String, purpose: OtpPurpose): Result<OtpSent> = api.requestOtp(phone, purpose)
 
     suspend fun verifyOtp(phone: String, purpose: OtpPurpose, code: String): Result<OtpPass> =

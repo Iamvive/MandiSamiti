@@ -70,13 +70,15 @@ class RegisterViewModelTest {
         return Fixture(RegisterViewModel(repo, SoundboxTtsManager(), backgroundScope, clock), clock, calls, db)
     }
 
+    /** Types the number and taps "नई दुकान जोड़ें", which asks for a signup code. */
     private fun Fixture.enterPhone() {
         vm.onPhoneNumberChanged("9837123456")
-        clock.tap(); vm.submitPhone()
+        clock.tap(); vm.chooseNewShop()
     }
 
-    private fun MockRequestHandleScope.checkPhone(isNew: Boolean) =
-        json(HttpStatusCode.OK, """{"is_new_user":$isNew}""")
+    /** OTP is off on the server: signup goes straight to the shop form. */
+    private fun MockRequestHandleScope.otpOff() =
+        json(HttpStatusCode.NotImplemented, """{"detail":{"code":"NOT_IMPLEMENTED"}}""")
 
     private suspend fun Fixture.toNewShop() {
         enterPhone()
@@ -84,7 +86,8 @@ class RegisterViewModelTest {
     }
 
     private suspend fun Fixture.toEnterMpin() {
-        enterPhone()
+        vm.onPhoneNumberChanged("9837123456")
+        clock.tap(); vm.chooseLogin()
         vm.uiState.first { it.step == AuthStep.ENTER_MPIN && !it.isLoading }
     }
 
@@ -94,11 +97,11 @@ class RegisterViewModelTest {
     }
 
     private val signupOk: MockRequestHandleScope.(HttpRequestData) -> HttpResponseData = { req ->
-        if (req.url.encodedPath.endsWith("signup")) json(HttpStatusCode.OK, sessionJson) else checkPhone(true)
+        if (req.url.encodedPath.endsWith("signup")) json(HttpStatusCode.OK, sessionJson) else otpOff()
     }
 
     private fun loginHandler(loginResponse: MockRequestHandleScope.() -> HttpResponseData): MockRequestHandleScope.(HttpRequestData) -> HttpResponseData = { req ->
-        if (req.url.encodedPath.endsWith("login")) loginResponse() else checkPhone(false)
+        if (req.url.encodedPath.endsWith("login")) loginResponse() else otpOff()
     }
 
     @Test
@@ -108,7 +111,7 @@ class RegisterViewModelTest {
         f.fillShop()
         f.clock.tap(); f.vm.submitNewShop()
         assertTrue(f.vm.uiState.first { it.isRegistrationComplete }.isRegistrationComplete)
-        assertEquals(1, f.count("check-phone"))
+        assertEquals(1, f.count("otp/request"))
     }
 
     @Test
@@ -138,13 +141,15 @@ class RegisterViewModelTest {
     }
 
     @Test
-    fun accountLocked_returnsToPhone_with24hMessage() = runTest {
+    fun accountLocked_staysOnMpin_withResetHint() = runTest {
         val f = fixture(loginHandler { json(HttpStatusCode.Unauthorized, """{"detail":{"code":"ACCOUNT_LOCKED"}}""") })
         f.toEnterMpin()
         f.vm.onMpinChanged("4826")
         f.clock.tap(); f.vm.submitMpin()
-        val s = f.vm.uiState.first { it.step == AuthStep.PHONE }
-        assertEquals("बहुत ज़्यादा गलत MPIN — 24 घंटे बाद कोशिश करें", s.generalErrorMessage)
+        val s = f.vm.uiState.first { it.generalErrorMessage != null }
+        assertEquals(AuthStep.ENTER_MPIN, s.step)
+        assertEquals("", s.mpin)
+        assertEquals("बहुत ज़्यादा गलत MPIN। 24 घंटे बाद कोशिश करें, या MPIN रीसेट करें।", s.generalErrorMessage)
     }
 
     @Test
@@ -163,7 +168,7 @@ class RegisterViewModelTest {
             if (req.url.encodedPath.endsWith("signup")) {
                 json(HttpStatusCode.Conflict, """{"detail":{"code":"ACCOUNT_EXISTS"}}""")
             } else {
-                checkPhone(true)
+                otpOff()
             }
         }
         f.toNewShop()
@@ -199,7 +204,7 @@ class RegisterViewModelTest {
     @Test
     fun signup_422_showsCheckDetailsMessage() = runTest {
         val f = fixture { req ->
-            if (req.url.encodedPath.endsWith("signup")) json(HttpStatusCode.UnprocessableEntity, """{"detail":[]}""") else checkPhone(true)
+            if (req.url.encodedPath.endsWith("signup")) json(HttpStatusCode.UnprocessableEntity, """{"detail":[]}""") else otpOff()
         }
         f.toNewShop()
         f.fillShop()
@@ -229,12 +234,12 @@ class RegisterViewModelTest {
 
     @Test
     fun rapidSecondTap_isThrottled() = runTest {
-        val f = fixture { checkPhone(true) }
+        val f = fixture { otpOff() }
         f.vm.onPhoneNumberChanged("9837123456")
-        f.clock.tap(); f.vm.submitPhone()
-        f.vm.submitPhone() // same instant: throttled
+        f.clock.tap(); f.vm.chooseNewShop()
+        f.vm.chooseNewShop() // same instant: throttled
         f.vm.uiState.first { it.step == AuthStep.NEW_SHOP && !it.isLoading }
-        assertEquals(1, f.count("check-phone"))
+        assertEquals(1, f.count("otp/request"))
         assertNull(f.vm.uiState.value.generalErrorMessage)
     }
 
@@ -278,18 +283,18 @@ class RegisterViewModelTest {
     }
 
     private fun phoneCase(number: String) = runTest {
-        val f = fixture { checkPhone(true) }
+        val f = fixture { otpOff() }
         f.vm.onPhoneNumberChanged(number)
-        f.clock.tap(); f.vm.submitPhone()
+        f.clock.tap(); f.vm.chooseNewShop()
         advanceUntilIdle()
-        assertEquals(0, f.count("check-phone"))
+        assertEquals(0, f.count("otp/request"))
         assertEquals(AuthStep.PHONE, f.vm.uiState.value.step)
         assertTrue(f.vm.uiState.value.generalErrorMessage != null)
     }
 
     @Test
     fun pastedPhone_normalizesCountryCodeSpacesAndOtherDigits() = runTest {
-        val f = fixture { checkPhone(true) }
+        val f = fixture { otpOff() }
         for (raw in listOf(
             "+91 98371 23456",
             "919837123456",
@@ -327,7 +332,7 @@ class RegisterViewModelTest {
     fun login_otherShopUnsynced_returnsToPhone_withSyncFirstMessage_andKeepsData() = runTest {
         val f = fixture { req ->
             val p = req.url.encodedPath
-            if (p.endsWith("login")) json(HttpStatusCode.OK, sessionJson) else checkPhone(false)
+            if (p.endsWith("login")) json(HttpStatusCode.OK, sessionJson) else otpOff()
         }
         val io = StandardTestDispatcher(testScheduler)
         com.appwork.mandisamiti.data.repository.OfflineFirstShopProfileRepository(f.db, io).saveShopProfile(
@@ -359,7 +364,7 @@ class RegisterViewModelTest {
     fun login_success_exposesSessionFromRepository() = runTest {
         val f = fixture { req ->
             val p = req.url.encodedPath
-            if (p.endsWith("login")) json(HttpStatusCode.OK, sessionJson) else checkPhone(false)
+            if (p.endsWith("login")) json(HttpStatusCode.OK, sessionJson) else otpOff()
         }
         f.toEnterMpin()
         f.vm.onMpinChanged("4826")

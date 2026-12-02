@@ -28,7 +28,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.automirrored.filled.Chat
@@ -105,7 +104,9 @@ fun RegisterScreen(
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
 
-    if (uiState.step == AuthStep.PHONE && onBack != null) {
+    if (uiState.step != AuthStep.PHONE) {
+        com.appwork.mandisamiti.platform.MandiBackHandler(onBack = viewModel::goBackToPhone)
+    } else if (onBack != null) {
         com.appwork.mandisamiti.platform.MandiBackHandler(onBack = onBack)
     }
 
@@ -212,7 +213,12 @@ fun RegisterScreen(
                     ) {
                         StepDot(number = "1", label = "फ़ोन", isActive = uiState.step == AuthStep.PHONE, isDone = uiState.step != AuthStep.PHONE)
                         StepDivider()
-                        StepDot(number = "2", label = "MPIN", isActive = uiState.step == AuthStep.NEW_SHOP || uiState.step == AuthStep.ENTER_MPIN, isDone = false)
+                        StepDot(
+                            number = "2",
+                            label = if (uiState.step == AuthStep.OTP) "कोड" else "MPIN",
+                            isActive = uiState.step != AuthStep.PHONE,
+                            isDone = false,
+                        )
                     }
                 }
             }
@@ -246,39 +252,53 @@ fun RegisterScreen(
                 }
 
                 when (uiState.step) {
-                    AuthStep.PHONE -> {
-                        PhoneSection(
-                            phoneNumber = uiState.phoneNumber,
-                            phoneError = uiState.phoneError,
-                            isValid = uiState.isPhoneValid,
-                            isLoading = uiState.isLoading,
-                            onPhoneChange = viewModel::onPhoneNumberChanged,
-                            onSubmit = viewModel::submitPhone
-                        )
-                    }
+                    AuthStep.PHONE -> PhoneSection(
+                        phoneNumber = uiState.phoneNumber,
+                        phoneError = uiState.phoneError,
+                        isValid = uiState.isPhoneValid,
+                        isLoading = uiState.isLoading,
+                        onPhoneChange = viewModel::onPhoneNumberChanged,
+                        onLogin = viewModel::chooseLogin,
+                        onNewShop = viewModel::chooseNewShop,
+                    )
 
-                    AuthStep.NEW_SHOP -> {
-                        NewShopSection(
-                            uiState = uiState,
-                            onShopChange = viewModel::onShopNameChanged,
-                            onOwnerChange = viewModel::onOwnerNameChanged,
-                            onMandiChange = viewModel::onMandiNameChanged,
-                            onMpinChange = viewModel::onMpinChanged,
-                            onConfirmMpinChange = viewModel::onConfirmMpinChanged,
-                            onSubmit = viewModel::submitNewShop
-                        )
-                    }
+                    AuthStep.ENTER_MPIN -> EnterMpinSection(
+                        mpin = uiState.mpin,
+                        isLoading = uiState.isLoading,
+                        isValid = uiState.isEnterMpinValid,
+                        errorMessage = uiState.generalErrorMessage,
+                        onMpinChange = viewModel::onMpinChanged,
+                        onSubmit = viewModel::submitMpin,
+                        onForgotMpin = viewModel::forgotMpin,
+                    )
 
-                    AuthStep.ENTER_MPIN -> {
-                        EnterMpinSection(
-                            mpin = uiState.mpin,
-                            isLoading = uiState.isLoading,
-                            isValid = uiState.isEnterMpinValid,
-                            errorMessage = uiState.generalErrorMessage,
-                            onMpinChange = viewModel::onMpinChanged,
-                            onSubmit = viewModel::submitMpin
-                        )
-                    }
+                    AuthStep.OTP -> OtpSection(
+                        phoneNumber = uiState.phoneNumber,
+                        code = uiState.otpCode,
+                        resendInS = uiState.resendInS,
+                        isValid = uiState.isOtpValid,
+                        isLoading = uiState.isLoading,
+                        onCodeChange = viewModel::onOtpChanged,
+                        onSubmit = viewModel::submitOtp,
+                        onResend = viewModel::resendCode,
+                    )
+
+                    AuthStep.NEW_SHOP -> NewShopSection(
+                        uiState = uiState,
+                        onShopChange = viewModel::onShopNameChanged,
+                        onOwnerChange = viewModel::onOwnerNameChanged,
+                        onMandiChange = viewModel::onMandiNameChanged,
+                        onMpinChange = viewModel::onMpinChanged,
+                        onConfirmMpinChange = viewModel::onConfirmMpinChanged,
+                        onSubmit = viewModel::submitNewShop,
+                    )
+
+                    AuthStep.NEW_MPIN -> NewMpinSection(
+                        uiState = uiState,
+                        onMpinChange = viewModel::onMpinChanged,
+                        onConfirmMpinChange = viewModel::onConfirmMpinChanged,
+                        onSubmit = viewModel::submitNewMpin,
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(40.dp))
@@ -419,7 +439,8 @@ private fun PhoneSection(
     isValid: Boolean,
     isLoading: Boolean,
     onPhoneChange: (String) -> Unit,
-    onSubmit: () -> Unit
+    onLogin: () -> Unit,
+    onNewShop: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -455,7 +476,7 @@ private fun PhoneSection(
                 keyboardActions = KeyboardActions(
                     onDone = {
                         focusManager.clearFocus()
-                        if (isValid && !isLoading) onSubmit()
+                        if (isValid && !isLoading) onLogin()
                     }
                 ),
                 singleLine = true,
@@ -464,11 +485,23 @@ private fun PhoneSection(
             )
 
             AuthActionButton(
-                text = "आगे बढ़ें",
+                text = "लॉगिन करें",
+                enabled = isValid && !isLoading,
+                isLoading = false,
+                onClick = onLogin,
+                leadingIcon = Icons.Default.Lock,
+                modifier = Modifier.testTag("auth-login"),
+            )
+
+            AuthActionButton(
+                text = "नई दुकान जोड़ें",
                 enabled = isValid,
                 isLoading = isLoading,
-                onClick = onSubmit,
-                trailingIcon = Icons.AutoMirrored.Filled.ArrowForward
+                onClick = onNewShop,
+                leadingIcon = Icons.Default.Store,
+                containerColor = MandiSurfaceElevated,
+                contentColor = MandiTextPrimary,
+                modifier = Modifier.testTag("auth-new-shop"),
             )
         }
     }
@@ -636,7 +669,8 @@ private fun EnterMpinSection(
     isValid: Boolean,
     errorMessage: String?,
     onMpinChange: (String) -> Unit,
-    onSubmit: () -> Unit
+    onSubmit: () -> Unit,
+    onForgotMpin: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -706,6 +740,147 @@ private fun EnterMpinSection(
                 isLoading = isLoading,
                 onClick = onSubmit,
                 leadingIcon = Icons.Default.Check
+            )
+
+            AuthActionButton(
+                text = "MPIN भूल गए?",
+                enabled = !isLoading,
+                isLoading = false,
+                onClick = onForgotMpin,
+                containerColor = MandiSurfaceElevated,
+                contentColor = MandiTextPrimary,
+                modifier = Modifier.testTag("auth-forgot-mpin"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun OtpSection(
+    phoneNumber: String,
+    code: String,
+    resendInS: Int,
+    isValid: Boolean,
+    isLoading: Boolean,
+    onCodeChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    onResend: () -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+
+    AuthCard {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(
+                text = "व्हाट्सएप कोड दर्ज करें",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = MandiTextPrimary,
+            )
+            Text(
+                text = "+91 $phoneNumber पर 6 अंकों का कोड भेजा गया है",
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+                color = MandiTextSecondary,
+            )
+            OutlinedTextField(
+                value = code,
+                onValueChange = onCodeChange,
+                label = { Text("6-अंकीय कोड *") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        focusManager.clearFocus()
+                        if (isValid && !isLoading) onSubmit()
+                    }
+                ),
+                singleLine = true,
+                textStyle = mpinTextStyle(),
+                modifier = Modifier.fillMaxWidth().testTag("auth-otp-code"),
+                colors = textFieldColors(),
+            )
+            AuthActionButton(
+                text = "कोड जाँचें",
+                enabled = isValid,
+                isLoading = isLoading,
+                onClick = onSubmit,
+                leadingIcon = Icons.Default.Check,
+                modifier = Modifier.testTag("auth-otp-submit"),
+            )
+            AuthActionButton(
+                text = if (resendInS > 0) "नया कोड $resendInS सेकंड में" else "नया कोड भेजें",
+                enabled = resendInS == 0 && !isLoading,
+                isLoading = false,
+                onClick = onResend,
+                containerColor = MandiSurfaceElevated,
+                contentColor = MandiTextPrimary,
+                modifier = Modifier.testTag("auth-otp-resend"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun NewMpinSection(
+    uiState: RegisterUiState,
+    onMpinChange: (String) -> Unit,
+    onConfirmMpinChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+) {
+    AuthCard {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(
+                text = "नया MPIN बनाएँ",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = MandiTextPrimary,
+            )
+            Text(
+                text = "बाकी सभी फ़ोन से लॉगआउट हो जाएगा",
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+                color = MandiTextSecondary,
+            )
+            OutlinedTextField(
+                value = uiState.mpin,
+                onValueChange = onMpinChange,
+                label = { Text("नया MPIN *") },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Next),
+                singleLine = true,
+                textStyle = mpinTextStyle(),
+                modifier = Modifier.fillMaxWidth().testTag("auth-new-mpin"),
+                colors = textFieldColors(),
+            )
+            OutlinedTextField(
+                value = uiState.confirmMpin,
+                onValueChange = onConfirmMpinChange,
+                label = { Text("MPIN दोबारा *") },
+                visualTransformation = PasswordVisualTransformation(),
+                isError = uiState.confirmMpinError != null,
+                supportingText = {
+                    uiState.confirmMpinError?.let { Text(it, color = MandiRedText, fontSize = 11.sp) }
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+                singleLine = true,
+                textStyle = mpinTextStyle(),
+                modifier = Modifier.fillMaxWidth().testTag("auth-confirm-mpin"),
+                colors = textFieldColors(),
+            )
+            AuthActionButton(
+                text = "MPIN सेव करें",
+                enabled = uiState.isMpinValid,
+                isLoading = uiState.isLoading,
+                onClick = onSubmit,
+                leadingIcon = Icons.Default.Check,
+                modifier = Modifier.testTag("auth-new-mpin-submit"),
             )
         }
     }

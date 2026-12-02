@@ -2269,3 +2269,11 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Changed: `SyncEngine.needsLoginNow()`, `observeNeedsLogin()`, and `noteAuthRefusal` so a `SyncAuthExpired` from `pushThenPull` or `syncFull` (user-started syncs) sets `needs_login`, not only the background worker.
 - Evidence: `./gradlew jvmTest :composeApp:assembleStagingDebug` BUILD SUCCESSFUL.
 - Next: Task 3 (`RegisterViewModel` sign-in flow), committed together with Task 4 screens.
+
+## 2026-12-02 14:00 IST, Claude Code (Sonnet 5.5): OTP app screens Tasks 3 and 4 committed
+- Changed: `RegisterViewModel` steps PHONE, ENTER_MPIN, OTP, NEW_SHOP, NEW_MPIN; phone step has "लॉगिन करें" and "नई दुकान जोड़ें"; WhatsApp code step with resend countdown; "MPIN भूल गए?" reset; pass and MPIN kept in memory only; Fix 4 (no Back or phone edit while login/signup/reset is in flight, late code replies cancelled) and Fix 5 (code step survives activity restart via `savedCodeStep`). `checkPhone` and its DTOs removed.
+- Behaviour change (as planned): `ACCOUNT_LOCKED` now stays on the MPIN step with a reset hint instead of going back to the phone step.
+- Tests: `RegisterViewModelTest` helpers now use `chooseNewShop` / `chooseLogin` with OTP off (501 `NOT_IMPLEMENTED`); `AccountExistsScreenTest` mock likewise; `AuthApiTest` checkPhone test removed, `signup_422_isInvalid` kept; locked-account test updated. New OTP flow tests are Task 8.
+- Evidence: `./gradlew jvmTest testDebugUnitTest :composeApp:assembleStagingDebug` BUILD SUCCESSFUL, 1047 tests, 0 failures.
+- Unverified: screens not yet seen on a device (Task 7).
+- Next: Task 5 (lock on a refused session in `App.kt`).

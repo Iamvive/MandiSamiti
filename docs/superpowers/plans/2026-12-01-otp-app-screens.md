@@ -559,7 +559,7 @@ Imports: `app.cash.sqldelight.coroutines.asFlow`, `app.cash.sqldelight.coroutine
 
 **Interfaces produced:** `AuthStep { PHONE, ENTER_MPIN, OTP, NEW_SHOP, NEW_MPIN }`; functions `chooseLogin()`, `chooseNewShop()`, `forgotMpin()`, `resendCode()`, `onOtpChanged(String)`, `submitOtp()`, `submitMpin()`, `submitNewShop()`, `submitNewMpin()`, `goToExistingLogin()`, `goBackToPhone()`; constructor flag `startAtMpin`.
 
-- [ ] **Step 1: Digits.** Replace `normalizePhoneDigits` with:
+- [x] **Step 1: Digits.** Replace `normalizePhoneDigits` with:
 
 ```kotlin
 /** Devanagari ०-९ and fullwidth ０-９ map to ASCII; everything else is dropped. */
@@ -581,7 +581,7 @@ internal fun normalizePhoneDigits(raw: String): String {
 }
 ```
 
-- [ ] **Step 2: State.** Set `enum class AuthStep { PHONE, ENTER_MPIN, OTP, NEW_SHOP, NEW_MPIN }`. Add to `RegisterUiState`:
+- [x] **Step 2: State.** Set `enum class AuthStep { PHONE, ENTER_MPIN, OTP, NEW_SHOP, NEW_MPIN }`. Add to `RegisterUiState`:
 
 ```kotlin
     val otpCode: String = "",
@@ -610,7 +610,7 @@ internal fun parseCodeStep(saved: String?): Pair<String, OtpPurpose>? {
 }
 ```
 
-- [ ] **Step 3: Constructor.**
+- [x] **Step 3: Constructor.**
 
 ```kotlin
 class RegisterViewModel(
@@ -649,7 +649,7 @@ class RegisterViewModel(
 
 Keep `lastClickTime` and `isClickThrottled()`. Imports: `OtpPass`, `OtpPurpose`, `kotlinx.coroutines.Job`, `kotlinx.coroutines.delay`.
 
-- [ ] **Step 4: Inputs.** Keep the shop, owner, mandi, MPIN and confirm handlers. In `onPhoneNumberChanged` add `pass = null`, `pendingMpin = null`, and `accountNotFound = false` in the `copy`. **Fix 4:** make its first lines:
+- [x] **Step 4: Inputs.** Keep the shop, owner, mandi, MPIN and confirm handlers. In `onPhoneNumberChanged` add `pass = null`, `pendingMpin = null`, and `accountNotFound = false` in the `copy`. **Fix 4:** make its first lines:
 
 ```kotlin
         if (_uiState.value.isSubmitting) return
@@ -667,7 +667,7 @@ Keep `lastClickTime` and `isClickThrottled()`. Imports: `OtpPass`, `OtpPurpose`,
     }
 ```
 
-- [ ] **Step 5: Actions.** Delete `submitPhone`, `submitNewShop`, `submitMpin`, `goToExistingLogin`, `goBackToPhone`, `resetToPhone` and `fail`, then add:
+- [x] **Step 5: Actions.** Delete `submitPhone`, `submitNewShop`, `submitMpin`, `goToExistingLogin`, `goBackToPhone`, `resetToPhone` and `fail`, then add:
 
 ```kotlin
     private fun requirePhone(): Boolean {
@@ -994,8 +994,8 @@ Keep `lastClickTime` and `isClickThrottled()`. Imports: `OtpPass`, `OtpPurpose`,
 }
 ```
 
-- [ ] **Step 6:** Remove `checkPhone` from `AuthApi` and `AuthRepository`, and delete `CheckPhoneRequest` and `CheckPhoneResponse`. Delete the test functions that use them or `submitPhone`.
-- [ ] **Step 7:** Commit together with Task 4 (the screen does not compile until then).
+- [x] **Step 6:** Remove `checkPhone` from `AuthApi` and `AuthRepository`, and delete `CheckPhoneRequest` and `CheckPhoneResponse`. Delete the test functions that use them or `submitPhone`.
+- [x] **Step 7:** Commit together with Task 4 (the screen does not compile until then).
 
 ---
 
@@ -1003,7 +1003,7 @@ Keep `lastClickTime` and `isClickThrottled()`. Imports: `OtpPass`, `OtpPurpose`,
 
 **Files:** Modify `composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/auth/RegisterScreen.kt`
 
-- [ ] **Step 1: Back handling.** Replace the `MandiBackHandler` block with:
+- [x] **Step 1: Back handling.** Replace the `MandiBackHandler` block with:
 
 ```kotlin
     if (uiState.step != AuthStep.PHONE) {
@@ -1013,7 +1013,7 @@ Keep `lastClickTime` and `isClickThrottled()`. Imports: `OtpPass`, `OtpPurpose`,
     }
 ```
 
-- [ ] **Step 2: Step dots.** Replace the second `StepDot` call with:
+- [x] **Step 2: Step dots.** Replace the second `StepDot` call with:
 
 ```kotlin
                         StepDot(
@@ -1024,8 +1024,8 @@ Keep `lastClickTime` and `isClickThrottled()`. Imports: `OtpPass`, `OtpPurpose`,
                         )
 ```
 
-- [ ] **Step 3: Error card.** The condition stays `uiState.generalErrorMessage != null && uiState.step != AuthStep.ENTER_MPIN`, so OTP, new shop and new MPIN errors show in the card.
-- [ ] **Step 4: Steps.** Replace the `when (uiState.step)` block with:
+- [x] **Step 3: Error card.** The condition stays `uiState.generalErrorMessage != null && uiState.step != AuthStep.ENTER_MPIN`, so OTP, new shop and new MPIN errors show in the card.
+- [x] **Step 4: Steps.** Replace the `when (uiState.step)` block with:
 
 ```kotlin
                 when (uiState.step) {
@@ -1079,7 +1079,7 @@ Keep `lastClickTime` and `isClickThrottled()`. Imports: `OtpPass`, `OtpPurpose`,
                 }
 ```
 
-- [ ] **Step 5: Phone section.** Change its parameters `onSubmit: () -> Unit` to `onLogin: () -> Unit, onNewShop: () -> Unit`. In `keyboardActions` call `onLogin()` instead of `onSubmit()`. Replace the "आगे बढ़ें" button with:
+- [x] **Step 5: Phone section.** Change its parameters `onSubmit: () -> Unit` to `onLogin: () -> Unit, onNewShop: () -> Unit`. In `keyboardActions` call `onLogin()` instead of `onSubmit()`. Replace the "आगे बढ़ें" button with:
 
 ```kotlin
             AuthActionButton(
@@ -1103,7 +1103,7 @@ Keep `lastClickTime` and `isClickThrottled()`. Imports: `OtpPass`, `OtpPurpose`,
             )
 ```
 
-- [ ] **Step 6: MPIN section.** Add parameter `onForgotMpin: () -> Unit` and, under the login button:
+- [x] **Step 6: MPIN section.** Add parameter `onForgotMpin: () -> Unit` and, under the login button:
 
 ```kotlin
             AuthActionButton(
@@ -1117,7 +1117,7 @@ Keep `lastClickTime` and `isClickThrottled()`. Imports: `OtpPass`, `OtpPurpose`,
             )
 ```
 
-- [ ] **Step 7: Two new sections**, below `EnterMpinSection`:
+- [x] **Step 7: Two new sections**, below `EnterMpinSection`:
 
 ```kotlin
 @Composable
@@ -1254,8 +1254,8 @@ private fun NewMpinSection(
 
 `AccountNotFound` needs no extra card: its message shows in the error card on the phone step, above the "नई दुकान जोड़ें" button.
 
-- [ ] **Step 8:** Run `./gradlew jvmTest testDebugUnitTest :composeApp:assembleStagingDebug`. Expected `BUILD SUCCESSFUL`. `AccountExistsScreenTest` may still press the old "आगे बढ़ें" button: change it to press the `auth-new-shop` node and return `501` from `otp/request` in its mock engine.
-- [ ] **Step 9: Commit** `feat(auth): OTP sign-in, signup and MPIN reset screens`.
+- [x] **Step 8:** Run `./gradlew jvmTest testDebugUnitTest :composeApp:assembleStagingDebug`. Expected `BUILD SUCCESSFUL`. `AccountExistsScreenTest` may still press the old "आगे बढ़ें" button: change it to press the `auth-new-shop` node and return `501` from `otp/request` in its mock engine.
+- [x] **Step 9: Commit** `feat(auth): OTP sign-in, signup and MPIN reset screens`.
 
 ---
 

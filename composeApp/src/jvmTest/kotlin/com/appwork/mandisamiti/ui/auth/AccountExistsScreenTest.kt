@@ -89,9 +89,9 @@ class AccountExistsScreenTest {
                 val body = if (path.endsWith("signup")) {
                     """{"detail":{"code":"ACCOUNT_EXISTS"}}"""
                 } else {
-                    """{"is_new_user":true}"""
+                    """{"detail":{"code":"NOT_IMPLEMENTED"}}"""
                 }
-                val status = if (path.endsWith("signup")) HttpStatusCode.Conflict else HttpStatusCode.OK
+                val status = if (path.endsWith("signup")) HttpStatusCode.Conflict else HttpStatusCode.NotImplemented
                 respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
             }), "https://api.test", { "test-device-01" }),
             sessionStore = InMemorySessionStore(),
@@ -106,7 +106,7 @@ class AccountExistsScreenTest {
         }
         val vm = RegisterViewModel(repo, SoundboxTtsManager(), backgroundScope, clock)
         vm.onPhoneNumberChanged("9837123456")
-        clock.tap(); vm.submitPhone()
+        clock.tap(); vm.chooseNewShop()
         vm.uiState.first { it.step == AuthStep.NEW_SHOP && !it.isLoading }
         vm.onShopNameChanged("राम आढ़त")
         vm.onOwnerNameChanged("राम")

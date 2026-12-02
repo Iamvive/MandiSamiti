@@ -62,8 +62,6 @@ sealed class AuthError(message: String) : Exception(message) {
     object PassRejected : AuthError("PASS_REJECTED")
 }
 
-@Serializable internal data class CheckPhoneRequest(val phone: String)
-@Serializable internal data class CheckPhoneResponse(@SerialName("is_new_user") val isNewUser: Boolean)
 @Serializable internal data class SignupRequest(
     val phone: String,
     @SerialName("shop_name") val shopName: String,

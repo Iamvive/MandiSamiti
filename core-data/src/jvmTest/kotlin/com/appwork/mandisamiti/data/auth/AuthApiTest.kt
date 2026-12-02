@@ -45,15 +45,6 @@ class AuthApiTest {
     private fun <T> Result<T>.error(): AuthError = exceptionOrNull() as AuthError
 
     @Test
-    fun checkPhone_parsesIsNewUser() = runTest {
-        val reqs = mutableListOf<HttpRequestData>()
-        val r = api(reqs) { json(HttpStatusCode.OK, """{"is_new_user":true}""") }.checkPhone("9876543210")
-        assertTrue(r.getOrThrow())
-        assertEquals("$base/api/v1/auth/check-phone", reqs.single().url.toString())
-        assertEquals(setOf("phone"), reqs.single().bodyJson().keys)
-    }
-
-    @Test
     fun signup_postsSnakeCaseBody_andParsesSession() = runTest {
         val reqs = mutableListOf<HttpRequestData>()
         val r = api(reqs) { json(HttpStatusCode.OK, sessionJson) }.signup("9876543210", "Shop", "Owner", "Mandi", "1234")
@@ -152,12 +143,10 @@ class AuthApiTest {
     }
 
     @Test
-    fun signup_422_isInvalid_and_checkPhone400_isInvalid() = runTest {
+    fun signup_422_isInvalid() = runTest {
         val r = api { json(HttpStatusCode.UnprocessableEntity, """{"detail":[{"loc":["body","mandi_name"]}]}""") }
             .signup("p", "s", "o", "", "1234")
         assertEquals(AuthError.Invalid, r.error())
-        val c = api { json(HttpStatusCode.BadRequest, """{"detail":"INVALID_PHONE"}""") }.checkPhone("1")
-        assertEquals(AuthError.Invalid, c.error())
     }
 
     @Test

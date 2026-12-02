@@ -31,12 +31,6 @@ fun mandiHttpClient(engine: HttpClientEngine? = null): HttpClient {
 
 class AuthApi(private val http: HttpClient, private val baseUrl: String, private val deviceId: () -> String) {
 
-    suspend fun checkPhone(phone: String): Result<Boolean> =
-        call("check-phone", CheckPhoneRequest(phone)) { resp ->
-            val r: CheckPhoneResponse = resp.body()
-            r.isNewUser
-        }
-
     suspend fun requestOtp(phone: String, purpose: OtpPurpose): Result<OtpSent> =
         call("otp/request", OtpRequestBody(phone, purpose.wire, deviceId())) {
             val r: OtpSentResponse = it.body()
