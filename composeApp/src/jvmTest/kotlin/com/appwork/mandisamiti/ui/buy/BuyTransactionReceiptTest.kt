@@ -224,8 +224,9 @@ class BuyTransactionReceiptTest {
         assertTrue(text.contains("कुल वजन: 24.97 क्विंटल"))
         assertFalse(text.contains("कुल राशि"), "Multi-lot share shows the total once, as माल की कीमत")
         assertTrue(text.contains("*पर्ची राशि: ₹1,11,560*"))
-        assertFalse(text.contains("कुल खर्चा"), "WhatsApp buy share has no charge lines")
-        assertFalse(text.contains("कमीशन कटौती"), "WhatsApp buy share has no charge lines")
+        assertTrue(text.contains("कुल खर्चा: -₹1,301"), "WhatsApp buy share shows कुल खर्चा only")
+        assertFalse(text.contains("मजदूरी कटौती"), "WhatsApp buy share has no labour breakdown")
+        assertFalse(text.contains("कमीशन कटौती"), "WhatsApp buy share has no commission breakdown")
 
         val single = singleLotEntry(lot1)
         val oneLot = buildFarmerSlipText(single, "राम लाल", listOf(lot1))

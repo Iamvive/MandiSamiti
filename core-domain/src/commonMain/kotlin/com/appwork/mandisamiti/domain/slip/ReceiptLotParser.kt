@@ -43,6 +43,9 @@ object ReceiptLotParser {
         "extraWeightGrams" to JsonPrimitive(0),
         "labValueGrams" to JsonPrimitive(0),
         "baseValueGrams" to JsonPrimitive(0),
+        "labValueBps" to JsonPrimitive(0),
+        "baseValueBps" to JsonPrimitive(0),
+        "baseRatePaisaPerQuintal" to JsonPrimitive(0),
     )
 
     fun buyLots(remarks: String?, expectedGrossPaisa: Long, expectedWeightGrams: Long? = null): List<BuyCropLot> =
@@ -215,6 +218,20 @@ object ReceiptLotParser {
 }
 
 internal fun buyFiguresMatch(lot: BuyCropLot): Boolean {
+    if (lot.labValueBps < 0L || lot.baseValueBps < 0L || lot.baseRatePaisaPerQuintal < 0L) return false
+    if (lot.labValueBps > 0L && lot.baseValueBps > 0L && lot.baseRatePaisaPerQuintal > 0L) {
+        val expectedRate = BuyCropLot.effectiveLabRatePaisa(lot.labValueBps, lot.baseValueBps, lot.baseRatePaisaPerQuintal)
+        if (expectedRate <= 0L || lot.ratePaisaPerQuintal != expectedRate) return false
+        return lotFiguresMatch(
+            bags = lot.bags,
+            weightPerBagGrams = lot.weightPerBagGrams,
+            extraWeightGrams = lot.extraWeightGrams,
+            totalWeightGrams = lot.totalWeightGrams,
+            ratePaisaPerQuintal = expectedRate,
+            grossPaisa = lot.grossPaisa,
+            wholeRupeeGross = true,
+        )
+    }
     if (lot.labValueGrams > 0L && lot.baseValueGrams > 0L) return labFiguresMatch(lot)
     if (lot.labValueGrams < 0L || lot.baseValueGrams < 0L) return false
     return lotFiguresMatch(
@@ -297,6 +314,9 @@ private data class CropLotWire(
     val grossPaisa: Long,
     val labValueGrams: Long,
     val baseValueGrams: Long,
+    val labValueBps: Long = 0L,
+    val baseValueBps: Long = 0L,
+    val baseRatePaisaPerQuintal: Long = 0L,
 ) {
     fun toBuyLot(): BuyCropLot = BuyCropLot(
         id = id,
@@ -309,6 +329,9 @@ private data class CropLotWire(
         grossPaisa = grossPaisa,
         labValueGrams = labValueGrams,
         baseValueGrams = baseValueGrams,
+        labValueBps = labValueBps,
+        baseValueBps = baseValueBps,
+        baseRatePaisaPerQuintal = baseRatePaisaPerQuintal,
     )
 
     fun toSellLot(): SellCropLot = SellCropLot(

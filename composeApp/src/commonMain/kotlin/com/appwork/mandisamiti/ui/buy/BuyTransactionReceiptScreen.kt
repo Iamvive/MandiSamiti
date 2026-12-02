@@ -387,8 +387,9 @@ fun BuyTransactionReceiptScreen(
                 if (lots.isNotEmpty()) {
                     lots.forEachIndexed { idx, lot ->
                         val prefix = if (lots.size > 1) "${if (isEnglish) "Lot" else "लॉट"} #${idx + 1}\n" else ""
+                        val labLine = lot.labDetailLine(isEnglish)?.let { "\n$it" } ?: ""
                         Line(
-                            label = "$prefix${slipEquation(lot.bags, lot.weightPerBagGrams, lot.totalWeightGrams, lot.ratePaisaPerQuintal)}",
+                            label = "$prefix${slipEquation(lot.bags, lot.weightPerBagGrams, lot.totalWeightGrams, lot.ratePaisaPerQuintal)}$labLine",
                             amountText = MandiMathEngine.formatRupees(lot.grossPaisa)
                         )
                     }
@@ -414,7 +415,7 @@ fun BuyTransactionReceiptScreen(
                     amountText = "− ₹${MandiMathEngine.paisaToRupeesString(entry.commissionPaisa)}"
                 )
                 Line(
-                    label = if (isEnglish) "Total charges" else "कुल खर्चा",
+                    label = if (isEnglish) "Total kharcha" else "कुल खर्चा",
                     amountText = "− ₹${MandiMathEngine.paisaToRupeesString(entry.labourPaisa + entry.commissionPaisa)}"
                 )
 
@@ -615,6 +616,7 @@ fun buildFarmerSlipText(
                 appendLine("${i + 1}.")
             }
             appendLine(slipEquation(lot.bags, lot.weightPerBagGrams, lot.totalWeightGrams, lot.ratePaisaPerQuintal))
+            lot.labDetailLine(isEnglish = false)?.let { appendLine(it) }
             appendLine("रकम: ₹${MandiMathEngine.paisaToRupeesString(lot.grossPaisa)}")
             appendLine()
         }
@@ -631,6 +633,10 @@ fun buildFarmerSlipText(
     appendLine("कुल वजन: ${formatQuintals2(entry.totalWeightGrams)} क्विंटल")
     if (shownLots.size <= 1) {
         appendLine("कुल राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
+    }
+    val totalKharchaPaisa = entry.labourPaisa + entry.commissionPaisa
+    if (totalKharchaPaisa > 0L) {
+        appendLine("कुल खर्चा: -₹${MandiMathEngine.paisaToRupeesString(totalKharchaPaisa)}")
     }
     appendLine("--------------------")
     appendLine("*पर्ची राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.netPayablePaisa)}*")

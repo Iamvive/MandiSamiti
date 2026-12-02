@@ -301,9 +301,10 @@ class ReceiptHtmlRendererTest {
             payments = payments
         )
 
-        // 1. Combined खर्चा (no split)
+        // 1. Combined खर्चा only (no breakdown on Buy slip)
         assertTrue(html.contains("<td>कुल खर्चा:</td>"), "Must have single 'कुल खर्चा:' line")
-        assertTrue(!html.contains("मजदूरी + आढ़त"), "Must not split labour and commission in label")
+        assertTrue(!html.contains("मजदूरी कटौती:"), "Must not split labour in Buy PDF")
+        assertTrue(!html.contains("कमीशन कटौती:"), "Must not split commission in Buy PDF")
         assertTrue(html.contains("- ₹1,000"), "Combined expense must be ₹1,000")
 
         // 2. पर्ची राशि

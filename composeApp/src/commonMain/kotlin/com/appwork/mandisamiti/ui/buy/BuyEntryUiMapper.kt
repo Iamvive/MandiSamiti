@@ -48,6 +48,7 @@ fun BuyEntryFormState.toUiState(): BuyEntryUiState {
                 baseValueQuintals = lot.baseValueQuintals,
                 labError = lot.labValueQuintals.errorIfFilled(v.labError),
                 baseError = lot.baseValueQuintals.errorIfFilled(v.baseError),
+                effectiveRatePaisaPerQuintal = calc.ratePaisaPerQuintal,
             )
         },
         rates = BuyRatesState(commissionPercent = commissionPercent, labourPerBag = labourPerBag),

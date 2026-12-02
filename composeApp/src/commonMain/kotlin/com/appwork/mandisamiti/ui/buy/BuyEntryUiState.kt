@@ -70,6 +70,7 @@ data class BuyLotUiState(
     val baseValueQuintals: String = "",
     val labError: String? = null,
     val baseError: String? = null,
+    val effectiveRatePaisaPerQuintal: Long = 0L,
 )
 
 /** Always-visible editable fields above the slip, filled from Settings. */

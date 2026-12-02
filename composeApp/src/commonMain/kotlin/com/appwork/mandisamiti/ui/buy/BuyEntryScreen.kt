@@ -617,49 +617,7 @@ fun BuyEntryScreenContent(
                         placeholder = if (isEnglish) "Enter crop name" else "फसल का नाम लिखें",
                     )
 
-                    // Lab slip: weight = (lab / base) * base, no bags
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
-                            checked = lot.labMode,
-                            onCheckedChange = { actions.onLotChange(lot.id, BuyLotField.LabMode, if (it) "1" else "") }
-                        )
-                        Text(
-                            text = if (isEnglish) "Lab slip (lab value / base value)" else "लैब पर्ची (लैब वैल्यू / बेस वैल्यू)",
-                            fontSize = 14.sp,
-                            color = MandiTextPrimary
-                        )
-                    }
-
-                    if (lot.labMode) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            MandiFlatTextField(
-                                value = lot.labValueQuintals,
-                                onValueChange = { actions.onLotChange(lot.id, BuyLotField.LabValue, it) },
-                                label = if (isEnglish) "Lab value (qtl)" else "लैब वैल्यू (क्विंटल)",
-                                isError = lot.labError != null,
-                                errorMessage = lot.labError,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                                isTall = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                            MandiFlatTextField(
-                                value = lot.baseValueQuintals,
-                                onValueChange = { actions.onLotChange(lot.id, BuyLotField.BaseValue, it) },
-                                label = if (isEnglish) "Base value (qtl)" else "बेस वैल्यू (क्विंटल)",
-                                isError = lot.baseError != null,
-                                errorMessage = lot.baseError,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                                isTall = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    } else {
+                    // Bags, Kg/bag, and Extra kg stay visible in both normal and Lab Parchi modes (used for weight & majoori)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -697,19 +655,83 @@ fun BuyEntryScreenContent(
                         )
                     }
 
+                    // Lab parchi: effective rate = round((lab / base) * baseRate); rate is clubbed with lab & base
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = lot.labMode,
+                            onCheckedChange = { actions.onLotChange(lot.id, BuyLotField.LabMode, if (it) "1" else "") }
+                        )
+                        Text(
+                            text = if (isEnglish) "Lab parchi (lab / base × base rate)" else "लैब पर्ची (लैब / बेस × बेस भाव)",
+                            fontSize = 14.sp,
+                            color = MandiTextPrimary
+                        )
                     }
 
-                    // B final Line 2: Rate on next line
-                    MandiFlatTextField(
-                        value = lot.ratePerQuintal,
-                        onValueChange = { actions.onLotChange(lot.id, BuyLotField.Rate, it) },
-                        label = if (isEnglish) "Rate (₹/qtl)" else "भाव (रु/क्विंटल)",
-                        isError = lot.rateError != null,
-                        errorMessage = lot.rateError,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                        isTall = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    if (lot.labMode) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            MandiFlatTextField(
+                                value = lot.labValueQuintals,
+                                onValueChange = { actions.onLotChange(lot.id, BuyLotField.LabValue, it) },
+                                label = if (isEnglish) "Lab value" else "लैब वैल्यू",
+                                isError = lot.labError != null,
+                                errorMessage = lot.labError,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                                isTall = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            MandiFlatTextField(
+                                value = lot.baseValueQuintals,
+                                onValueChange = { actions.onLotChange(lot.id, BuyLotField.BaseValue, it) },
+                                label = if (isEnglish) "Base value" else "बेस वैल्यू",
+                                isError = lot.baseError != null,
+                                errorMessage = lot.baseError,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                                isTall = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            MandiFlatTextField(
+                                value = lot.ratePerQuintal,
+                                onValueChange = { actions.onLotChange(lot.id, BuyLotField.Rate, it) },
+                                label = if (isEnglish) "Base rate (₹/qtl)" else "बेस भाव (रु/क्विं.)",
+                                isError = lot.rateError != null,
+                                errorMessage = lot.rateError,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                                isTall = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (lot.effectiveRatePaisaPerQuintal > 0L) {
+                            val effText = MandiMathEngine.paisaToRupeesString(lot.effectiveRatePaisaPerQuintal)
+                            Text(
+                                text = if (isEnglish) {
+                                    "Effective rate: ₹$effText/qtl"
+                                } else {
+                                    "लागू भाव: ₹$effText/क्विंटल"
+                                },
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MandiTextPrimary
+                            )
+                        }
+                    } else {
+                        MandiFlatTextField(
+                            value = lot.ratePerQuintal,
+                            onValueChange = { actions.onLotChange(lot.id, BuyLotField.Rate, it) },
+                            label = if (isEnglish) "Rate (₹/qtl)" else "भाव (रु/क्विंटल)",
+                            isError = lot.rateError != null,
+                            errorMessage = lot.rateError,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                            isTall = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
 
                     // B final Line 3: Subtotal row
                     Row(
