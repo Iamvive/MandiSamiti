@@ -813,10 +813,10 @@ fun SellEntryScreen(
                         )
                     }
                 }
-                val kharchaPaisa = preview.commissionPaisa + preview.labourPaisa
+                val kharchaPaisa = preview.commissionPaisa + preview.labourPaisa + preview.mandiShulkPaisa
                 if (kharchaPaisa > 0) {
                     Line(
-                        label = if (isEnglish) "Total kharcha (arat + labour)" else "कुल खर्चा (आढ़त + मजदूरी)",
+                        label = if (preview.mandiShulkPaisa > 0L) { if (isEnglish) "Total kharcha (arat + labour + mandi shulk)" else "कुल खर्चा (आढ़त + मजदूरी + मंडी शुल्क)" } else { if (isEnglish) "Total kharcha (arat + labour)" else "कुल खर्चा (आढ़त + मजदूरी)" },
                         amountText = "₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}"
                     )
                 }

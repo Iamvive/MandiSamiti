@@ -564,10 +564,10 @@ object ReceiptHtmlRenderer {
                 appendLine("</tr>")
             }
 
-            val kharchaPaisa = amounts.commissionPaisa + amounts.labourPaisa
+            val kharchaPaisa = amounts.kharchaPaisa
             if (kharchaPaisa > 0L) {
                 appendLine("<tr>")
-                appendLine("<td>कुल खर्चा (आढ़त + मजदूरी):</td>")
+                appendLine("<td>${amounts.kharchaLabelHi}:</td>")
                 appendLine("<td class=\"text-right\">₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}</td>")
                 appendLine("</tr>")
             }
