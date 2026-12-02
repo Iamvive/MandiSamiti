@@ -680,7 +680,7 @@ fun BuyEntryScreenContent(
                             label = if (isEnglish) "Kg/bag" else "वजन/बोरी (किग्रा)",
                             isError = lot.weightError != null,
                             errorMessage = lot.weightError,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                             isTall = true,
                             modifier = Modifier.weight(1f)
                         )

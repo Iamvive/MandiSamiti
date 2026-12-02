@@ -2121,3 +2121,18 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - **Evidence**: `./gradlew :composeApp:jvmTest -q` exit 0, including new `BookJamaLabelTest` (3 tests).
 - **Unverified**: Redmi `d93c743` check (light + dark: a day with a same-day full-paid sell slip; one full-paid and one partial-paid buy slip) not run. No unit test, the row lives only in the composable.
 - **Next**: install `stagingDebug` on `d93c743`, open Wahi on a day with sell slips, confirm Jama column has no Mohari row and Naame still shows `मोहरी खरीद`.
+
+## Session 2026-12-02 (Claude Code, Sonnet 5.5 planning + Haiku 5.5 subagent build)
+- **Branch**: `feat/bag-weight-2dp` (uncommitted)
+- **Change**: bag weight (kg per bori) accepts and shows up to 2 decimals, max 999.99. Buy + sell parchi input use `filterDecimalRateInput(value, maxIntDigits = 3)` with Decimal keyboard; sell edit-load uses `paisaToInputString(grams / 10)` instead of Double; stock register Std Bag label, bag weight prefill and input take 2 decimals. Fixed float truncation (`(kg * 1000.0).toLong()` gave 50,249 g for 50.25) with `round` in `HomeViewModel` stock audit and `StockInventoryUseCase` custody grams. Bills (receipt screens, WhatsApp, print HTML) already print `50.25` via `slipEquation`; covered by test.
+- **Evidence**: `./gradlew :core-domain:jvmTest :composeApp:jvmTest -q` exit 0 (re-run by main session). New tests: `BagWeightInputFilterTest` (6), `MandiMathEngineTest.bagWeightKgParsesToGramsWithTwoDecimals`, `SlipEquationTest.bagWeightWithTwoDecimals`, `SellEntryFormStateTest` and `BuyEntryFormStateTest` `bagWeightWithTwoDecimalsGivesExactGrams`.
+- **Known**: edit-load shows `50.50` (not `50.5`) for 50.5 kg, same as buy side already did. `DayClosingSheetTest.shortGapOfTenRupeesOpensReasonPicker` failed once in a subagent full run, passed alone and on re-runs: possibly flaky.
+- **Unverified**: Redmi `d93c743` (light + dark): enter 50.25 on buy and sell parchi, check bill shows `× 50.25`, edit the slip and see `50.25`, stock register Std Bag.
+- **Next**: commit + PR, device check.
+
+## 2026-12-03 · Claude Code · bag weight validation fix (feat/bag-weight-2dp, PR #93)
+- Redmi run (d93c743, staging, light) found the buy form still showed "वजन/बोरी पूरे किलो में, अधिकतम 999" on 50.25 and blocked save. The input filter had changed, but `BuyEntryFormState`/`SellEntryFormState` validation still required whole kg.
+- Fix: validation allows up to 999.99 kg ("वजन/बोरी 2 दशमलव तक, अधिकतम 999.99"). Updated `BuyNewSlipRulesTest`, `SellEntryDirectionBTest`.
+- Evidence: `:core-domain:jvmTest :composeApp:jvmTest` EXIT=0 in a clean worktree of the branch head. On device, field accepts 50.25 and rejects 50.255 and 1000; live total 1.01 qtl correct.
+- Unverified: save + bill `× 50.25`, edit-load, sell slip, stock register, dark theme (Redmi re-run pending).
+- Note: uncommitted lab parchi work from another runtime sits in this checkout; it was left out of these commits.

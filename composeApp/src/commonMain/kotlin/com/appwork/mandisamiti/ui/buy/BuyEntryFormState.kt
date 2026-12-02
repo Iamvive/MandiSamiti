@@ -93,7 +93,7 @@ class BuyLotItemState(
         val bagsError = bagsVal.errorOrNull
             ?: if ((bags.toLongOrNull() ?: 0L) > MAX_BAGS) "बोरी संख्या अधिकतम $MAX_BAGS" else null
         val weightError = weightVal.errorOrNull
-            ?: if (bagGrams % 1000L != 0L || bagGrams > MAX_BAG_WEIGHT_KG * 1000L) "वजन/बोरी पूरे किलो में, अधिकतम $MAX_BAG_WEIGHT_KG" else null
+            ?: if (bagGrams % 10L != 0L || bagGrams > MAX_BAG_WEIGHT_KG * 1000L + 990L) "वजन/बोरी 2 दशमलव तक, अधिकतम $MAX_BAG_WEIGHT_KG.99" else null
         val rateError = rateVal.errorOrNull
             ?: if (ratePaisa % 100L != 0L || ratePaisa > MAX_RATE_RUPEES * 100L) "भाव पूरे रुपये में, अधिकतम $MAX_RATE_RUPEES" else null
         val extraError = extraVal.errorOrNull

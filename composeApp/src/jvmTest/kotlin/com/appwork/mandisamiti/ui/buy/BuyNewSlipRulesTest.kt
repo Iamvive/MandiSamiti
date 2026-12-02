@@ -39,10 +39,10 @@ class BuyNewSlipRulesTest {
     }
 
     @Test
-    fun bagWeightIsWholeKgUpTo999() {
-        assertTrue(valid().apply { weightPerBagKg = "999" }.canSave())
+    fun bagWeightTakesTwoDecimalsUpTo999_99() {
+        assertTrue(valid().apply { weightPerBagKg = "999.99" }.canSave())
         assertFalse(valid().apply { weightPerBagKg = "1000" }.canSave())
-        assertFalse(valid().apply { weightPerBagKg = "50.5" }.canSave())
+        assertTrue(valid().apply { weightPerBagKg = "50.25" }.canSave())
     }
 
     @Test

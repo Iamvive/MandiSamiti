@@ -44,6 +44,20 @@ class SellEntryFormStateTest {
     }
 
     @Test
+    fun bagWeightWithTwoDecimalsGivesExactGrams() {
+        val form = SellEntryFormState().apply {
+            lots[0].cropName = "गेहूं"
+            lots[0].bags = "10"
+            lots[0].weightPerBagKg = "50.25"
+            lots[0].ratePerQuintal = "2500"
+        }
+        assertEquals(502_500L, form.aggregatePreview().totalWeightGrams)
+        val entry = form.toSellEntry(shopId = "shop-1")
+        val restored = SellEntryFormState().apply { populateFrom(entry) }
+        assertEquals("50.25", restored.lots[0].weightPerBagKg)
+    }
+
+    @Test
     fun addLotStopsAtTheParserCap() {
         val form = SellEntryFormState()
         repeat(80) { form.addLot() }

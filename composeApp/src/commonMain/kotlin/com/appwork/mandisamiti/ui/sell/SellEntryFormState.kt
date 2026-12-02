@@ -109,7 +109,7 @@ class SellLotItemState(
         val bagsError = bagsVal.errorOrNull
             ?: if ((bags.toLongOrNull() ?: 0L) > MAX_BAGS) "बोरी संख्या अधिकतम $MAX_BAGS" else null
         val weightError = weightVal.errorOrNull
-            ?: if (bagGrams % 1000L != 0L || bagGrams > MAX_BAG_WEIGHT_KG * 1000L) "वजन/बोरी पूरे किलो में, अधिकतम $MAX_BAG_WEIGHT_KG" else null
+            ?: if (bagGrams % 10L != 0L || bagGrams > MAX_BAG_WEIGHT_KG * 1000L + 990L) "वजन/बोरी 2 दशमलव तक, अधिकतम $MAX_BAG_WEIGHT_KG.99" else null
         val rateError = rateVal.errorOrNull
             ?: if (allowDecimalRate) {
                 when {
@@ -680,7 +680,7 @@ class SellEntryFormState(
                         id = lot.id,
                         initialCropName = lot.cropName,
                         initialBags = if (lot.bags > 0) lot.bags.toString() else "",
-                        initialWeightPerBagKg = if (lot.weightPerBagGrams > 0) (lot.weightPerBagGrams / 1000.0).toString() else "50",
+                        initialWeightPerBagKg = if (lot.weightPerBagGrams > 0) MandiMathEngine.paisaToInputString(lot.weightPerBagGrams / 10) else "50",
                         initialExtraWeightKg = if (lot.extraWeightGrams > 0) (lot.extraWeightGrams / 1000.0).toString() else "",
                         initialRatePerQuintal = if (lot.ratePaisaPerQuintal > 0) MandiMathEngine.paisaToInputString(lot.ratePaisaPerQuintal) else "",
                     )
@@ -691,7 +691,7 @@ class SellEntryFormState(
                 SellLotItemState(
                     initialCropName = entry.commodityId,
                     initialBags = if (entry.bagsCount > 0) entry.bagsCount.toString() else "",
-                    initialWeightPerBagKg = if (entry.weightPerBagGrams > 0) (entry.weightPerBagGrams / 1000.0).toString() else "50",
+                    initialWeightPerBagKg = if (entry.weightPerBagGrams > 0) MandiMathEngine.paisaToInputString(entry.weightPerBagGrams / 10) else "50",
                     initialRatePerQuintal = if (entry.ratePaisaPerQuintal > 0) MandiMathEngine.paisaToInputString(entry.ratePaisaPerQuintal) else "",
                 )
             )

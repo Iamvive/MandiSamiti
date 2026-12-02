@@ -22,6 +22,14 @@ class SlipEquationTest {
     }
 
     @Test
+    fun bagWeightWithTwoDecimals() {
+        assertEquals(
+            "10 × 50.25 + 0 = 5.03 क्विंटल × ₹2,500",
+            slipEquation(bags = 10, weightPerBagGrams = 50_250, totalGrams = 502_500, ratePaisaPerQuintal = 250_000),
+        )
+    }
+
+    @Test
     fun extraFlooredAtZeroWhenTotalBelowBags() {
         assertEquals(
             "10 × 50 + 0 = 4.90 क्विंटल × ₹2,000",

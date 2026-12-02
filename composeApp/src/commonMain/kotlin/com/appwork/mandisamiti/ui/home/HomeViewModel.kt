@@ -499,7 +499,7 @@ class HomeViewModel(
         khaatePhysicalBags: Long = 0L
     ) {
         viewModelScope.launch {
-            val bagWeightGrams = (bagKg * 1000.0).toLong()
+            val bagWeightGrams = kotlin.math.round(bagKg * 1000.0).toLong()
             val physicalGrams = physicalBags * bagWeightGrams
             val currentLine = _uiState.value.stockLines.firstOrNull { it.commodityId == commodityId }
             val bookGrams = currentLine?.bookOnHandGrams ?: 0L
