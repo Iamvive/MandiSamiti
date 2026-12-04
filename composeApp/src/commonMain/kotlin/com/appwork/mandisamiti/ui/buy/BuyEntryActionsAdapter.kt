@@ -31,7 +31,7 @@ fun buyEntryActions(
             BuyLotField.Bags -> lot.bags = value.filter { it.isDigit() }.take(4)
             BuyLotField.WeightPerBag -> lot.weightPerBagKg = filterDecimalRateInput(value, maxIntDigits = 3)
             BuyLotField.ExtraWeight -> lot.extraWeightKg = value.take(5)
-            BuyLotField.Rate -> lot.ratePerQuintal = value.filter { it.isDigit() }.take(6)
+            BuyLotField.Rate -> lot.ratePerQuintal = filterDecimalRateInput(value)
             BuyLotField.LabMode -> lot.labMode = value == "1"
             BuyLotField.LabValue -> lot.labValueQuintals = value.take(7)
             BuyLotField.BaseValue -> lot.baseValueQuintals = value.take(7)
