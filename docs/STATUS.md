@@ -6,7 +6,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
-| 2026-12-04 17:30 IST | Antigravity (Gemini 4 Hydrogen) | Branch `feat/bill-round-off-format` (from `docs/bill-questionnaires`): built unblocked round-off and parchi format items 1–7 (`roundUpToRupee`, Sell round-up + decimal rate + Customer BoS, Advance whole-rupee check, unified rows/labels across screen/print/WhatsApp, WhatsApp `shareReceiptHtml`). `:core-domain:jvmTest :composeApp:jvmTest` and `:composeApp:compileStagingDebugKotlinAndroid` pass. No Redmi `d93c743` connected; `bill-round-off-and-parchi-format` stays `failing`. |
+| 2026-12-04 18:06 IST | Antigravity (Gemini 4 Hydrogen + flash) | Branch `feat/bill-round-off-format` (PR #97): Redmi `d93c743` staging check passed in Light + Dark themes; fixed `WhatsAppShareManager` `Activity`/`decorView` rendering and re-verified WhatsApp image+text share on Sell #8 and Buy #5. `bill-round-off-and-parchi-format` marked `passing`. |
 | 2026-12-04 IST | Claude Code (Sonnet 5.5) | Branch `docs/bill-questionnaires`: owner answers and Antigravity build brief in `docs/pilot/bill-owner-answers.md`. 3 open items (O1 to O3). No code changed. |
 | 2026-12-04 IST | Claude Code (Sonnet 5.5) | Branch `docs/bill-questionnaires`: 2 owner questionnaires added in `docs/pilot/` (bill round-off for decimal rates, parchi format per place). No code changed, no tests run. Drafts are in Vivek's Gmail, not sent. |
 | 2026-12-02 | Claude Code (Haiku 5.5) | Branch `feat/bag-weight-2dp` (not committed): bag weight takes 2 decimals on buy and sell slips, edit-load, stock register and audit save. `:core-domain:jvmTest :composeApp:jvmTest` exit 0. No device run. |
@@ -47,7 +47,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
-| `feat/bill-round-off-format` | — | Antigravity (Gemini 4 Hydrogen) | Built unblocked scope (items 1–7 from `docs/pilot/bill-owner-answers.md`). JVM tests and Android staging compile pass. Redmi `d93c743` check pending. |
+| `feat/bill-round-off-format` | [#97](https://github.com/Iamvive/MandiSamiti/pull/97) | Antigravity (Gemini 4 Hydrogen) | Built unblocked scope (items 1–7). JVM tests and Redmi `d93c743` Light/Dark + WhatsApp image share checks passed. `bill-round-off-and-parchi-format` `passing`. |
 | `feat/emandi-6r-phase3` | [#78](https://github.com/Iamvive/MandiSamiti/pull/78) | Antigravity / Claude Code | Merged to `main` via PR #78. Redmi `d93c743` dry-run checks done; `emandi-6r-autofill` stays failing until staging sync and live filing. |
 | `cursor/receipt-lot-parser-reuse-74ae` | [#71](https://github.com/Iamvive/MandiSamiti/pull/71) | Cursor cloud (Grok 4.7) | Lot checks on edit forms and stock. Unavailable-detail note. composeApp test fork. No device check. |
 | `cursor/signup-refuse-existing-account-ab14` | [#67](https://github.com/Iamvive/MandiSamiti/pull/67) | Cursor cloud (Grok 4.7) | Merged to `main` (`e00bc17`) on 2026-12-01. Signup returns `ACCOUNT_EXISTS` for a phone that already has an account and leaves the PIN hash, name, and shop unchanged. Check-phone says not new for any existing row. Phone forms are normalized. Legacy SHA-256 login still works and locks. App shows login plus WhatsApp and Call. The owner accepted the copy. Not deployed. No Redmi check. |
@@ -63,7 +63,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
-| `feat/bill-round-off-format` | — | Antigravity (Gemini 4 Hydrogen) | Built unblocked scope (items 1–7 from `docs/pilot/bill-owner-answers.md`). JVM tests and Android staging compile pass. Redmi `d93c743` check pending. |
+| `feat/bill-round-off-format` | [#97](https://github.com/Iamvive/MandiSamiti/pull/97) | Antigravity (Gemini 4 Hydrogen) | Built unblocked scope (items 1–7). JVM tests and Redmi `d93c743` Light/Dark + WhatsApp image share checks passed. `bill-round-off-and-parchi-format` `passing`. |
 | `cursor/flat-cards-dashboard-expense-4465` | [#4](https://github.com/Iamvive/MandiSamiti/pull/4) | Cursor cloud (Grok) | Merged into integration branch. Redmi evidence: `passing`. |
 | `cursor/flat-cards-lists-4465` | [#5](https://github.com/Iamvive/MandiSamiti/pull/5) | Cursor cloud (Grok) | Merged into integration branch. Redmi evidence: `passing`. |
 | `antigravity/device-audit-2026-11-19` | [#9](https://github.com/Iamvive/MandiSamiti/pull/9) | Antigravity | Merged into integration branch via PR #11 chain. |
@@ -108,7 +108,7 @@ All open device check features verified on physical Redmi Note 7 (`d93c743`) on 
 
 | Today | Link | What to tap | Status |
 | --- | --- | --- | --- |
-| Bill round-off & parchi format | `feat/bill-round-off-format` | Sell Normal/Khaate/Customer decimal rate + round-up; Customer BoS (no mandi shulk); Advance rejects paise; Buy/Sell screen + print + WhatsApp text+image share in Light + Dark. | Failing (pending Redmi `d93c743` check). |
+| Bill round-off & parchi format | [#97](https://github.com/Iamvive/MandiSamiti/pull/97) | Sell Normal/Khaate/Customer decimal rate + round-up; Customer BoS; Advance rejects paise; Buy/Sell screen + print + WhatsApp text+image share in Light + Dark. | PASSING on Redmi `d93c743` (2026-12-04). Verified Light + Dark, 0 overflow, and WhatsApp PNG + caption share. |
 | Flat cards, Home and Expenses | [#4](https://github.com/Iamvive/MandiSamiti/pull/4) | Flat surface and a 1dp border. No raised card. | Build commit `18dbde1`: PASSING on Redmi `d93c743` (2026-11-19). Home (`pr4-home-light-redmi-390.png`, `pr4-home-dark-redmi-390.png`) and Expenses (`pr4-expense-light-redmi-390.png`, `pr4-expense-dark-redmi-390.png`) verified at 392dp in Light + Dark themes with 1dp border and zero elevation shadows. |
 | Flat cards, lists and drawer | [#5](https://github.com/Iamvive/MandiSamiti/pull/5) | Same on buy, sell, parchi, stock, and the drawer. Long-press a buy row: void still opens. | Build commit `33be63c`: PASSING on Redmi `d93c743` (2026-11-19). Buy list (`pr5-buylist-light-redmi-390.png`, `pr5-buylist-dark-redmi-390.png`), Void dialog (`pr5-void-dialog-light-redmi-390.png`, `pr5-void-dialog-dark-redmi-390.png`), Sell list (`pr5-selllist-light-redmi-390.png`, `pr5-selllist-dark-redmi-390.png`), Parchi (`pr5-parchi-light-redmi-390.png`, `pr5-parchi-dark-redmi-390.png`), Stock (`pr5-stock-light-redmi-390.png`, `pr5-stock-dark-redmi-390.png`), and Drawer summary (`pr5-drawer-light-redmi-390.png`, `pr5-drawer-dark-redmi-390.png`) verified at 392dp in Light + Dark themes. Long-press on buy row opens VoidEntryDialog cleanly. |
 
@@ -190,8 +190,8 @@ Done: 2026-11-30, eMandi 6R plan on `docs/emandi-6r-spec`. Vivek approved the pl
 
 ### Antigravity
 
-Done: 2026-12-04, `feat/bill-round-off-format` (from `docs/bill-questionnaires`): built unblocked round-off and parchi format items 1–7 (`roundUpToRupee`, Sell Normal/Khaate/Customer decimal rate + round-up with majoori absorbing paise, Customer BoS no mandi shulk, Advance whole-rupee validation, unified rows/labels/₹0-hiding across app screen/print HTML/WhatsApp text, WhatsApp text+image share via `shareReceiptHtml`). Blocked O1–O3 and vikas cess split untouched.
-Verify: `./gradlew :core-domain:jvmTest :composeApp:jvmTest :composeApp:compileStagingDebugKotlinAndroid` (exit 0). Next: Redmi `d93c743` staging check (light + dark).
+Done: 2026-12-04, `feat/bill-round-off-format` (PR #97 -> `docs/bill-questionnaires`): built unblocked round-off and parchi format items 1–7, verified on Redmi `d93c743` (Light + Dark, 0 overflow), and fixed + re-verified `WhatsAppShareManager` image+text share.
+Verify: `./gradlew :core-domain:jvmTest :composeApp:jvmTest :composeApp:installStagingDebug` (exit 0) and Redmi `d93c743` device check (`bill-round-off-and-parchi-format` `passing`). Next: merge PR #96 then PR #97.
 
 Done: 2026-11-30, eMandi 6R Phase 2 (Tasks 8 to 10) on branch `feat/emandi-6r-phase2-tasks8-10`. Applied `ReceiptLotParser` check to `SixRLots.of`. Created `PortalPage.kt` and `FillStateMachine.kt` (Task 8), `engine.js` asset and `PortalHost` with WebView and session clear (Task 9), and `SixRViewModel.kt`, `SixRScreen.kt`, `SixRLotActions.kt`, `Screen.SixR` route and `BuyTransactionReceiptScreen` entry point (Task 10). Verified with `./gradlew :core-domain:jvmTest :core-data:jvmTest :composeApp:compileKotlinJvm :composeApp:compileStagingDebugKotlinAndroid :composeApp:assembleStagingDebug`. APK verified to contain `assets/emandi/engine.js`. Next: Task 11 and Phase 3 (findings 1 and 2 to be resolved before Task 11).
 

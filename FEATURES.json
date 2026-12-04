@@ -396,8 +396,8 @@
     {
       "id": "bill-round-off-and-parchi-format",
       "description": "Sell Normal/Khaate/Customer allow paise in rate and round total UP to next full rupee with majoori absorbing difference; Customer Bill of Supply has no mandi shulk and full-rupee total; Advance rejects paise; app screen, print HTML, and WhatsApp text show identical non-zero rows with Name 2 labels (पल्लेदारी, आढ़त, शुद्ध देय, बाकी देय); WhatsApp sends text + receipt image",
-      "status": "failing",
-      "evidence": "2026-12-04 17:30 IST (Antigravity, Gemini 4 Hydrogen), branch feat/bill-round-off-format: :core-domain:jvmTest and :composeApp:jvmTest exit 0 (RoundUpTest, SellEntryFormStateTest, SellTransactionReceiptTest, BuyTransactionReceiptTest, ReceiptHtmlRendererTest), :composeApp:compileStagingDebugKotlinAndroid exit 0. Stays failing until Redmi d93c743 staging check (light + dark theme) is run (no device connected during this session)."
+      "status": "passing",
+      "evidence": "2026-12-04 18:06 IST (Antigravity, Gemini 4 Hydrogen + flash device-tester), branch feat/bill-round-off-format: (1) :core-domain:jvmTest and :composeApp:jvmTest exit 0; :composeApp:installStagingDebug exit 0. (2) Physical Redmi Note 7 (d93c743, staging, logged-in account): Sell Customer Normal, Merchant Normal, and Khaate with decimal rate 2050.25 all round total UP to full rupee (₹1,042 / ₹1,026) with पल्लेदारी absorbing paise; Customer Bill of Supply keeps Normal with no मंडी शुल्क; Advance rejects '.'; Sell #8/#5 and Buy #5/#2 show Name 2 labels and hide ₹0 rows; Light + Dark themes verified with 0 horizontal overflow. (3) Fixed WhatsAppShareManager.android.kt + MainActivity.kt (Activity context + decorView offscreen WebView) and re-verified on d93c743: Sell #8 and Buy #5 created PNGs (130KB/133KB) and opened WhatsApp with receipt image + caption."
     }
   ]
 }

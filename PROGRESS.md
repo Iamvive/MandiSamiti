@@ -2156,3 +2156,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - **Evidence**: `./gradlew :core-domain:jvmTest :composeApp:jvmTest` exit 0 (`RoundUpTest`, `SellEntryFormStateTest` including `totalReceivableMod100IsZeroAcrossSellModesInScope`, `roundUpExample527762To5278WithMajoori1358`, `advanceRejectsPaise`, `SellTransactionReceiptTest`, `BuyTransactionReceiptTest`, `ReceiptHtmlRendererTest`); `:composeApp:compileStagingDebugKotlinAndroid` exit 0. (`:core-domain:allTests` iOS test compile failed on pre-existing `PilotDayMoneyInvariantTest.kt` `java.lang.Math` usage).
 - **Unverified**: Physical Redmi `d93c743` staging check (light + dark theme, WhatsApp image share intent, print HTML) — no device attached (`adb devices -l` empty).
 - **Next**: Run `installStagingDebug` on Redmi `d93c743` against staging URL in light and dark themes, verify round-up and WhatsApp text+image share, then mark `bill-round-off-and-parchi-format` passing.
+
+### Device check update (2026-12-04 18:06 IST, flash `device-tester` on Redmi `d93c743`)
+- Installed `composeApp-staging-debug.apk` on `d93c743` (soundbox muted, no audio run).
+- Verified Sell Customer Normal, Merchant Normal, and Khaate with decimal rate `2050.25`: totals rounded UP to full rupees (`₹1,042`, `₹1,026`) with `पल्लेदारी` absorbing paise; Customer BoS stayed Normal with no `मंडी शुल्क`; Advance rejected `.`; Sell/Buy receipts showed Name 2 labels and hid ₹0 rows; Light + Dark themes verified with 0 horizontal overflow.
+- Caught and fixed `WhatsAppShareManager.android.kt` + `MainActivity.kt` (`applicationContext` offscreen `WebView` did not fire `onPageFinished`; switched to `Activity` context + `decorView` attachment with 2.5s fallback). Re-tested on `d93c743`: Sell #8 and Buy #5 generated receipt PNGs (`130,362` and `133,648` bytes) and opened WhatsApp with image + caption.
+- Marked `bill-round-off-and-parchi-format` `passing` in `FEATURES.json`.

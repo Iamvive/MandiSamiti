@@ -1,7 +1,9 @@
 package com.appwork.mandisamiti.platform
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -10,6 +12,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.core.content.FileProvider
@@ -69,51 +72,82 @@ actual class WhatsAppShareManager(private val context: Context) {
         }
     }
 
+    private fun findActivity(ctx: Context): Activity? {
+        var cur: Context? = ctx
+        while (cur is ContextWrapper) {
+            if (cur is Activity) return cur
+            cur = cur.baseContext
+        }
+        return null
+    }
+
     actual fun shareReceiptHtml(
         htmlContent: String,
         caption: String,
         phoneNumber: String?,
         app: WhatsAppApp?
     ) {
-        Handler(Looper.getMainLooper()).post {
-            try {
-                val webView = WebView(context)
-                webView.settings.javaScriptEnabled = false
-                webView.setBackgroundColor(Color.WHITE)
-                val width = 800
-                webView.measure(
-                    View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(1200, View.MeasureSpec.AT_MOST)
-                )
-                webView.layout(0, 0, width, 1200)
-                webView.webViewClient = object : WebViewClient() {
-                    override fun onPageFinished(view: WebView?, url: String?) {
-                        webView.postDelayed({
-                            try {
-                                val height = (webView.contentHeight * webView.scale).toInt().coerceIn(400, 4000)
-                                webView.measure(
-                                    View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                                    View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
-                                )
-                                webView.layout(0, 0, width, height)
-                                val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                                val canvas = Canvas(bitmap)
-                                canvas.drawColor(Color.WHITE)
-                                webView.draw(canvas)
-                                val baos = ByteArrayOutputStream()
-                                bitmap.compress(Bitmap.CompressFormat.PNG, 100, baos)
-                                bitmap.recycle()
-                                shareReceiptImage(baos.toByteArray(), phoneNumber, caption, app)
-                            } catch (_: Exception) {
-                                shareText(caption, phoneNumber, app)
-                            }
-                        }, 150L)
-                    }
-                }
-                webView.loadDataWithBaseURL(null, htmlContent, "text/html", "UTF-8", null)
-            } catch (_: Exception) {
+        val mainHandler = Handler(Looper.getMainLooper())
+        mainHandler.post {
+            val activity = findActivity(context)
+            val decor = activity?.window?.decorView as? ViewGroup
+            if (activity == null || decor == null) {
                 shareText(caption, phoneNumber, app)
+                return@post
             }
+            var handled = false
+            val width = 800
+            val webView = WebView(activity).apply {
+                settings.javaScriptEnabled = false
+                setBackgroundColor(Color.WHITE)
+                visibility = View.INVISIBLE
+                layoutParams = ViewGroup.LayoutParams(width, 1200)
+            }
+            val cleanup = {
+                decor.removeView(webView)
+                webView.destroy()
+            }
+            val fallbackRunnable = Runnable {
+                if (!handled) {
+                    handled = true
+                    cleanup()
+                    shareText(caption, phoneNumber, app)
+                }
+            }
+            mainHandler.postDelayed(fallbackRunnable, 2500L)
+
+            webView.webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    webView.postDelayed({
+                        if (handled) return@postDelayed
+                        handled = true
+                        mainHandler.removeCallbacks(fallbackRunnable)
+                        try {
+                            @Suppress("DEPRECATION")
+                            val height = (webView.contentHeight * webView.scale).toInt().coerceIn(400, 4000)
+                            webView.measure(
+                                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+                            )
+                            webView.layout(0, 0, width, height)
+                            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                            val canvas = Canvas(bitmap)
+                            canvas.drawColor(Color.WHITE)
+                            webView.draw(canvas)
+                            val baos = ByteArrayOutputStream()
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, baos)
+                            bitmap.recycle()
+                            cleanup()
+                            shareReceiptImage(baos.toByteArray(), phoneNumber, caption, app)
+                        } catch (_: Exception) {
+                            cleanup()
+                            shareText(caption, phoneNumber, app)
+                        }
+                    }, 200L)
+                }
+            }
+            decor.addView(webView)
+            webView.loadDataWithBaseURL(null, htmlContent, "text/html", "UTF-8", null)
         }
     }
 
