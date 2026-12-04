@@ -10,6 +10,7 @@ import com.appwork.mandisamiti.domain.model.Deal
 import com.appwork.mandisamiti.domain.model.Party
 import com.appwork.mandisamiti.domain.model.SellCropLot
 import com.appwork.mandisamiti.domain.model.SellEntry
+import com.appwork.mandisamiti.domain.model.SellPartyKind
 import com.appwork.mandisamiti.domain.model.ShopProfile
 import com.appwork.mandisamiti.domain.model.receiptDateShort
 import com.appwork.mandisamiti.domain.util.MandiTimeFormatter
@@ -475,7 +476,7 @@ object ReceiptHtmlRenderer {
             appendLine("<td class=\"meta-label\">बिल सं.:</td>")
             appendLine("<td class=\"meta-val\">${escapeHtml(slipLabel(entry.slipNo, entry.id))}</td>")
             appendLine("<td class=\"meta-label\">दिनांक:</td>")
-            appendLine("<td class=\"meta-val text-right\">${escapeHtml(formatDateTime(entry.createdAt))}</td>")
+            appendLine("<td class=\"meta-val text-right\">${escapeHtml(formatDateTime(entry.entryDate))}</td>")
             appendLine("</tr>")
             appendLine("<tr>")
             appendLine("<td class=\"meta-label\">क्रेता (Buyer):</td>")
@@ -490,7 +491,9 @@ object ReceiptHtmlRenderer {
                 appendLine("</tr>")
             }
             val vehicle = entry.vehicleNumber
-            if (!vehicle.isNullOrBlank()) {
+            val isBuyerPhone = !vehicle.isNullOrBlank() &&
+                (vehicle.trim() == partyPhone?.trim() || vehicle.all { it.isDigit() || it == '+' || it == ' ' || it == '-' })
+            if (!vehicle.isNullOrBlank() && !isBuyerPhone) {
                 appendLine("<tr>")
                 appendLine("<td class=\"meta-label\">वाहन सं.:</td>")
                 appendLine("<td class=\"meta-val\" colspan=\"3\">${escapeHtml(vehicle)}</td>")
@@ -537,7 +540,7 @@ object ReceiptHtmlRenderer {
             appendLine("<td class=\"text-right\">₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}</td>")
             appendLine("</tr>")
 
-            if (isBos) {
+            if (isBos || entry.partyKind == SellPartyKind.MERCHANT) {
                 if (amounts.commissionPaisa > 0L) {
                     appendLine("<tr>")
                     appendLine("<td>कमीशन जोड़:</td>")

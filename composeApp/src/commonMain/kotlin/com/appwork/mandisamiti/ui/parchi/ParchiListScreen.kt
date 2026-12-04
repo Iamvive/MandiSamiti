@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Store
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.mutableStateMapOf
@@ -77,14 +78,17 @@ import androidx.compose.ui.unit.sp
 import com.appwork.mandisamiti.domain.math.MandiCurrencyFormatter
 import com.appwork.mandisamiti.domain.math.MandiMathEngine
 import com.appwork.mandisamiti.domain.math.sellSlipAmounts
+import com.appwork.mandisamiti.domain.model.BillMode
 import com.appwork.mandisamiti.domain.model.BuyEntry
 import com.appwork.mandisamiti.domain.model.SellEntry
+import com.appwork.mandisamiti.domain.model.SellPartyKind
 import com.appwork.mandisamiti.domain.model.slipLabel
 import com.appwork.mandisamiti.ui.components.DeleteConfirmDialog
 import com.appwork.mandisamiti.ui.theme.MandiAmberBorder
 import com.appwork.mandisamiti.ui.theme.MandiAmberDark
 import com.appwork.mandisamiti.ui.theme.MandiAmberLight
 import com.appwork.mandisamiti.ui.theme.MandiBackground
+import com.appwork.mandisamiti.ui.theme.MandiBlueSell
 import com.appwork.mandisamiti.ui.theme.MandiBorder
 import com.appwork.mandisamiti.ui.theme.MandiGreenBorder
 import com.appwork.mandisamiti.ui.theme.MandiGreenLight
@@ -601,6 +605,17 @@ private fun VyapariParchiView(
         }
     }
 
+    val normalSells = remember(filteredSells) {
+        filteredSells.filter { it.isKhaate || it.billMode != BillMode.BILL_OF_SUPPLY }
+    }
+    val bosSells = remember(filteredSells) {
+        filteredSells.filter { !it.isKhaate && it.billMode == BillMode.BILL_OF_SUPPLY }
+    }
+    val normalTotalPaisa = remember(normalSells) { normalSells.sumOf { it.totalReceivablePaisa } }
+    val normalWeightGrams = remember(normalSells) { normalSells.sumOf { it.totalWeightGrams } }
+    val bosTotalPaisa = remember(bosSells) { bosSells.sumOf { it.totalReceivablePaisa } }
+    val bosShulkPaisa = remember(bosSells) { bosSells.sumOf { it.mandiShulkPaisa } }
+
     val dateGroupedEntries = remember(filteredSells) {
         filteredSells
             .sortedByDescending { it.entryDate }
@@ -641,6 +656,92 @@ private fun VyapariParchiView(
                 onSelectFilter = { statusFilter = it },
                 isEnglish = isEnglish
             )
+        }
+        if (filteredSells.isNotEmpty()) {
+            item(key = "vyapari_bos_bifurcation") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        color = MandiSurfaceElevated,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, MandiBorder)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = if (isEnglish) "Normal" else "सामान्य बिल",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MandiTextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = MandiMathEngine.formatRupees(normalTotalPaisa),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MandiTextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (isEnglish) {
+                                    "${normalSells.size} bills • ${formatQtl(normalWeightGrams)} Qtl"
+                                } else {
+                                    "${normalSells.size} बिल • ${formatQtl(normalWeightGrams)} Qtl"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MandiTextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        color = MandiSurfaceElevated,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.5.dp, MandiBlueSell.copy(alpha = 0.45f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = if (isEnglish) "Bill of Supply" else "सप्लाई बिल (BoS)",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MandiTextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = MandiMathEngine.formatRupees(bosTotalPaisa),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MandiTextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (isEnglish) {
+                                    "${bosSells.size} bills • Fee ${MandiMathEngine.formatRupees(bosShulkPaisa)}"
+                                } else {
+                                    "${bosSells.size} बिल • शुल्क ${MandiMathEngine.formatRupees(bosShulkPaisa)}"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MandiTextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
         }
         if (query.isNotBlank()) {
                 if (searchGroups.isEmpty()) {
@@ -1388,6 +1489,7 @@ private fun VyapariSlipCard(
     val cropLabel = sell.commodityId.ifBlank { if (isEnglish) "Crop" else "फसल" }
     val quintals = formatQtl(sell.totalWeightGrams)
     val rateRupees = sell.ratePaisaPerQuintal / 100
+    val isBos = !sell.isKhaate && sell.billMode == BillMode.BILL_OF_SUPPLY
 
     Card(
         modifier = Modifier
@@ -1396,7 +1498,11 @@ private fun VyapariSlipCard(
             .clickable(onClick = onOpenReceipt),
         colors = CardDefaults.cardColors(containerColor = MandiSurface),
         shape = RoundedCornerShape(12.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MandiBorder),
+        border = if (isBos) {
+            BorderStroke(1.5.dp, MandiBlueSell.copy(alpha = 0.55f))
+        } else {
+            BorderStroke(1.dp, MandiBorder)
+        },
     ) {
         Column(
             modifier = Modifier
@@ -1422,6 +1528,7 @@ private fun VyapariSlipCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
+                                .weight(1f, fill = false)
                                 .clip(RoundedCornerShape(4.dp))
                                 .clickable(enabled = onOpenPartyKhata != null && party != null) {
                                     party?.let { onOpenPartyKhata?.invoke(it) }
@@ -1430,6 +1537,50 @@ private fun VyapariSlipCard(
                         )
                         if (sell.isKhaate) {
                             com.appwork.mandisamiti.ui.khaate.KhaateChip(isEnglish = isEnglish)
+                        } else if (isBos) {
+                            Surface(
+                                color = MandiBlueSell,
+                                shape = RoundedCornerShape(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Description,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Text(
+                                        text = if (isEnglish) "Bill of Supply" else "सप्लाई बिल",
+                                        color = Color.White,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        } else {
+                            Surface(
+                                color = MandiSurfaceElevated,
+                                shape = RoundedCornerShape(6.dp),
+                                border = BorderStroke(1.dp, MandiBorder)
+                            ) {
+                                Text(
+                                    text = if (sell.partyKind == SellPartyKind.MERCHANT) {
+                                        if (isEnglish) "Merchant" else "व्यापारी"
+                                    } else {
+                                        if (isEnglish) "Customer" else "ग्राहक"
+                                    },
+                                    color = MandiTextSecondary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
                         }
                     }
                     Text(
@@ -1437,6 +1588,13 @@ private fun VyapariSlipCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MandiTextMuted
                     )
+                    if (isBos && !sell.gstin.isNullOrBlank()) {
+                        Text(
+                            text = "GSTIN: ${sell.gstin}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MandiTextSecondary
+                        )
+                    }
                     party?.phone?.takeIf { it.isNotBlank() }?.let {
                         Text(text = it, style = MaterialTheme.typography.bodySmall, color = MandiTextSecondary)
                     }
