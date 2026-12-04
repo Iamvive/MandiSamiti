@@ -2200,3 +2200,5 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - **Evidence**: `SellTransactionReceiptTest.customerNormalBillShowsOnlyTotalKharchaWhileBosShowsBreakdown` now checks the customer rule (failed before the fix). `:composeApp:jvmTest` 535/535 passed. New feature `kharcha-breakup-visibility` (failing).
 - **Unverified**: device check NOT RUN. The buy in-app rows have no automated test.
 - **Next**: on Redmi `d93c743` (staging), open TEST R9 Kisan parchi #6 and check the 2 new rows in light and dark. Share TEST R2 Cust bill #9 and check that the text has only `कुल खर्चा`.
+- **Device check (2026-12-04 ~20:30 IST, Haiku agent, Redmi `d93c743`, staging)**: Check A light PASS on new kisan parchi #4 (TEST KB Kisan): मजदूरी कटौती − ₹100, कमीशन कटौती − ₹70, कुल खर्चा − ₹170. NOT RUN: dark theme, customer sale in-app, customer share text (unit test covers it). The TEST KB Cust sale was not saved. Vivek stopped the device check. Feature stays `failing`.
+- **Staging test records**: TEST KB Kisan (parchi #4).
