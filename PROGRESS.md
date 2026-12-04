@@ -2208,3 +2208,7 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Changes: Synchronized project state.
 - Evidence: PR #103 merged (12a3f9a0). composeApp jvmTest 535/535. Device: kisan in-app parchi #4 light PASS on Redmi d93c743 staging; dark theme not run.
 - Next: Continue implementation and feature verification.
+
+## 2026-12-04 21:00 IST (Claude Code, Sonnet 5.5)
+- **Fix**: the `project_update.py` sync (e0d742be) replaced the whole evidence of `kharcha-breakup-visibility`. Restored the earlier evidence and kept the sync line after it.
+- **Next**: dark-theme device check of kisan parchi #4 on Redmi `d93c743`, then set the feature to `passing`.
