@@ -2192,3 +2192,13 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Changes: Synchronized project state.
 - Evidence: PR #99 and #100 merged. composeApp jvmTest 535/535 after the Buy rate fix; all modules 917/917 before it. Vivek checked the Buy rate fix on Redmi d93c743.
 - Next: Fix the parchi list card text, old names outside receipts, the WhatsApp image fallback warning; run the dark-theme device check.
+
+## 2026-12-04 20:10 IST (Claude Code, Sonnet 5.5)
+- **Rule (Vivek)**: the in-app parchi always shows the kharcha breakup. Merchant and Bill of Supply WhatsApp and PDF bills show it too. Customer sale and kisan WhatsApp and PDF bills show only `कुल खर्चा`.
+- **Branch**: `fix/kharcha-breakup-visibility` from `main` 75baa1dd.
+- **Change**: buy in-app parchi adds `मजदूरी कटौती` and `कमीशन कटौती` rows above `कुल खर्चा` (`BuyTransactionReceiptScreen.kt`). Customer sale WhatsApp text (`buildSellBillText`) and PDF (`ReceiptHtmlRenderer`) drop the `आढ़त` and `पल्लेदारी` rows.
+- **Evidence**: `SellTransactionReceiptTest.customerNormalBillShowsOnlyTotalKharchaWhileBosShowsBreakdown` now checks the customer rule (failed before the fix). `:composeApp:jvmTest` 535/535 passed. New feature `kharcha-breakup-visibility` (failing).
+- **Unverified**: device check NOT RUN. The buy in-app rows have no automated test.
+- **Next**: on Redmi `d93c743` (staging), open TEST R9 Kisan parchi #6 and check the 2 new rows in light and dark. Share TEST R2 Cust bill #9 and check that the text has only `कुल खर्चा`.
+- **Device check (2026-12-04 ~20:30 IST, Haiku agent, Redmi `d93c743`, staging)**: Check A light PASS on new kisan parchi #4 (TEST KB Kisan): मजदूरी कटौती − ₹100, कमीशन कटौती − ₹70, कुल खर्चा − ₹170. NOT RUN: dark theme, customer sale in-app, customer share text (unit test covers it). The TEST KB Cust sale was not saved. Vivek stopped the device check. Feature stays `failing`.
+- **Staging test records**: TEST KB Kisan (parchi #4).

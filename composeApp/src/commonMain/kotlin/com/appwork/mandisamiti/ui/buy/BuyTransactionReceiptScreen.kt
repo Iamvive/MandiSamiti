@@ -412,6 +412,19 @@ fun BuyTransactionReceiptScreen(
                     )
                 }
 
+                // In-app parchi always shows the breakup; share and print show only कुल खर्चा.
+                if (entry.labourPaisa > 0L) {
+                    Line(
+                        label = if (isEnglish) "Labour" else "मजदूरी कटौती",
+                        amountText = "− ₹${MandiMathEngine.paisaToRupeesString(entry.labourPaisa)}"
+                    )
+                }
+                if (entry.commissionPaisa > 0L) {
+                    Line(
+                        label = if (isEnglish) "Commission" else "कमीशन कटौती",
+                        amountText = "− ₹${MandiMathEngine.paisaToRupeesString(entry.commissionPaisa)}"
+                    )
+                }
                 val totalKharchaPaisa = entry.labourPaisa + entry.commissionPaisa
                 if (totalKharchaPaisa > 0L) {
                     Line(

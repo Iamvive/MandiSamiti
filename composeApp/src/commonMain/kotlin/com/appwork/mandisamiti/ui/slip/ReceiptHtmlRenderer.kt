@@ -588,20 +588,7 @@ object ReceiptHtmlRenderer {
                     appendLine("</tr>")
                 }
             } else {
-                if (amounts.commissionPaisa > 0L) {
-                    appendLine("<tr>")
-                    appendLine("<td>आढ़त:</td>")
-                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.commissionPaisa)}</td>")
-                    appendLine("</tr>")
-                }
-
-                if (amounts.labourPaisa > 0L) {
-                    appendLine("<tr>")
-                    appendLine("<td>पल्लेदारी:</td>")
-                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.labourPaisa)}</td>")
-                    appendLine("</tr>")
-                }
-
+                // Customer print shows only the kharcha total; the breakup stays in-app.
                 if (amounts.kharchaPaisa > 0L) {
                     appendLine("<tr>")
                     appendLine("<td>${amounts.kharchaLabelHi}:</td>")

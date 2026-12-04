@@ -309,8 +309,7 @@ fun buildSellBillText(
             if (amounts.tulakPaisa > 0L) appendLine("तुलाई: +₹${MandiMathEngine.paisaToRupeesString(amounts.tulakPaisa)}")
             if (amounts.kharchaPaisa > 0L) appendLine("${amounts.kharchaLabelHi}: +₹${MandiMathEngine.paisaToRupeesString(amounts.kharchaPaisa)}")
         } else {
-            if (amounts.commissionPaisa > 0L) appendLine("आढ़त: +₹${MandiMathEngine.paisaToRupeesString(amounts.commissionPaisa)}")
-            if (amounts.labourPaisa > 0L) appendLine("पल्लेदारी: +₹${MandiMathEngine.paisaToRupeesString(amounts.labourPaisa)}")
+            // Customer share shows only the kharcha total; the breakup stays in-app.
             if (amounts.kharchaPaisa > 0L) appendLine("${amounts.kharchaLabelHi}: +₹${MandiMathEngine.paisaToRupeesString(amounts.kharchaPaisa)}")
         }
     }
