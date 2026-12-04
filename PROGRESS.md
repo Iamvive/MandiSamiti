@@ -2202,3 +2202,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - **Next**: on Redmi `d93c743` (staging), open TEST R9 Kisan parchi #6 and check the 2 new rows in light and dark. Share TEST R2 Cust bill #9 and check that the text has only `कुल खर्चा`.
 - **Device check (2026-12-04 ~20:30 IST, Haiku agent, Redmi `d93c743`, staging)**: Check A light PASS on new kisan parchi #4 (TEST KB Kisan): मजदूरी कटौती − ₹100, कमीशन कटौती − ₹70, कुल खर्चा − ₹170. NOT RUN: dark theme, customer sale in-app, customer share text (unit test covers it). The TEST KB Cust sale was not saved. Vivek stopped the device check. Feature stays `failing`.
 - **Staging test records**: TEST KB Kisan (parchi #4).
+
+
+## 2026-12-04 (Cross-AI Assistant): chore(sync): project update after PR 103 kharcha breakup rule
+- Changes: Synchronized project state.
+- Evidence: PR #103 merged (12a3f9a0). composeApp jvmTest 535/535. Device: kisan in-app parchi #4 light PASS on Redmi d93c743 staging; dark theme not run.
+- Next: Continue implementation and feature verification.
