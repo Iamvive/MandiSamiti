@@ -168,10 +168,10 @@
     "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "backend/app/api/v1/api.py": {
-    "mtime": 1795684302.2375135,
-    "seen": 1795698779.690887,
-    "ast_hash": "66dcfe11f5dc99530dce44909109a73f",
-    "semantic_hash": "66dcfe11f5dc99530dce44909109a73f"
+    "mtime": 1796155847.9045844,
+    "seen": 1796393262.189752,
+    "ast_hash": "1c2de1d0c5888cbd304259f1ae37b51a",
+    "semantic_hash": "1c2de1d0c5888cbd304259f1ae37b51a"
   },
   "backend/app/api/v1/endpoints/__init__.py": {
     "mtime": 1790763654.0,
@@ -180,10 +180,10 @@
     "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "backend/app/api/v1/endpoints/auth.py": {
-    "mtime": 1794554089.5467014,
-    "seen": 1794582371.610336,
-    "ast_hash": "c280593bc8eca1c8ffcfb0ef0d2f2274",
-    "semantic_hash": "c280593bc8eca1c8ffcfb0ef0d2f2274"
+    "mtime": 1796113438.8870049,
+    "seen": 1796393262.189775,
+    "ast_hash": "6b0eb405e220f2d1fef08ec3f87dc1e6",
+    "semantic_hash": "6b0eb405e220f2d1fef08ec3f87dc1e6"
   },
   "backend/app/api/v1/endpoints/soundbox.py": {
     "mtime": 1790763641.0,
@@ -192,16 +192,16 @@
     "semantic_hash": "fa1084555fd9198b0461b1ec8eb78cd2"
   },
   "backend/app/api/v1/endpoints/sync.py": {
-    "mtime": 1795023548.7460492,
-    "seen": 1795179992.847733,
-    "ast_hash": "43145185d0dfbb28b298126e2dc27b0a",
-    "semantic_hash": "43145185d0dfbb28b298126e2dc27b0a"
+    "mtime": 1796155306.9064944,
+    "seen": 1796393262.189822,
+    "ast_hash": "96753957747d3cda6a98662734217749",
+    "semantic_hash": "96753957747d3cda6a98662734217749"
   },
   "backend/app/config.py": {
-    "mtime": 1794554089.6023643,
-    "seen": 1794582371.610359,
-    "ast_hash": "06e78c2aacccd80b417a9ef7d7bd4840",
-    "semantic_hash": "06e78c2aacccd80b417a9ef7d7bd4840"
+    "mtime": 1796155847.9050436,
+    "seen": 1796393262.189822,
+    "ast_hash": "110441a83963cdb5bf1eade044c9d7e6",
+    "semantic_hash": "110441a83963cdb5bf1eade044c9d7e6"
   },
   "backend/app/core/__init__.py": {
     "mtime": 1790763654.0,
@@ -234,10 +234,10 @@
     "semantic_hash": "43b928dac25f3ed1a3d030a84cd83ef2"
   },
   "backend/app/models/__init__.py": {
-    "mtime": 1795684302.2383587,
-    "seen": 1795698779.691206,
-    "ast_hash": "db8234ce0b0223f9659e7d09f30c15d4",
-    "semantic_hash": "db8234ce0b0223f9659e7d09f30c15d4"
+    "mtime": 1796045594.6264243,
+    "seen": 1796393262.190028,
+    "ast_hash": "5b6528b305e02d27f52b790273da07e6",
+    "semantic_hash": "5b6528b305e02d27f52b790273da07e6"
   },
   "backend/app/models/deal.py": {
     "mtime": 1791633708.8817554,
@@ -288,10 +288,10 @@
     "semantic_hash": "8bf96dd5150b82c9d7001fa475ca392f"
   },
   "backend/app/schemas/sync.py": {
-    "mtime": 1793114404.360257,
-    "seen": 1793130650.6052558,
-    "ast_hash": "826e5b3ddcf8fd693e56d9a1eb0de7b5",
-    "semantic_hash": "826e5b3ddcf8fd693e56d9a1eb0de7b5"
+    "mtime": 1796045594.6294143,
+    "seen": 1796393262.1904042,
+    "ast_hash": "da9c41b8643f521604aaef3f169f8272",
+    "semantic_hash": "da9c41b8643f521604aaef3f169f8272"
   },
   "backend/app/schemas/transaction.py": {
     "mtime": 1795023548.7454624,
@@ -306,10 +306,10 @@
     "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "backend/scripts/deploy_prod.sh": {
-    "mtime": 1795688598.1089919,
-    "seen": 1795698779.691744,
-    "ast_hash": "f133020220462d2f75541ca34e1a8181",
-    "semantic_hash": "f133020220462d2f75541ca34e1a8181"
+    "mtime": 1796119436.138911,
+    "seen": 1796393262.190589,
+    "ast_hash": "b0647a5373baf23923bf3675c2c960a6",
+    "semantic_hash": "b0647a5373baf23923bf3675c2c960a6"
   },
   "backend/scripts/deploy_staging.sh": {
     "mtime": 1795688598.1093934,
@@ -342,16 +342,16 @@
     "semantic_hash": "4be6fc35510c0f85972b96f02c307eb0"
   },
   "composeApp/build.gradle.kts": {
-    "mtime": 1795691004.7738078,
-    "seen": 1795698779.692244,
-    "ast_hash": "3a02b8932edaaff27ca62f0f17262940",
-    "semantic_hash": "3a02b8932edaaff27ca62f0f17262940"
+    "mtime": 1796113438.8919897,
+    "seen": 1796393262.1911428,
+    "ast_hash": "17911f5ddbb217fff4760f505c964fbc",
+    "semantic_hash": "17911f5ddbb217fff4760f505c964fbc"
   },
   "composeApp/src/androidMain/kotlin/com/appwork/mandisamiti/MainActivity.kt": {
-    "mtime": 1795690026.686325,
-    "seen": 1795698779.692308,
-    "ast_hash": "b343a0927db57b93e5009ae0755b7eca",
-    "semantic_hash": "b343a0927db57b93e5009ae0755b7eca"
+    "mtime": 1796387935.481337,
+    "seen": 1796393262.1912,
+    "ast_hash": "31f52fada876f8970b423730560536bd",
+    "semantic_hash": "31f52fada876f8970b423730560536bd"
   },
   "composeApp/src/androidMain/kotlin/com/appwork/mandisamiti/platform/CameraSlipPicker.android.kt": {
     "mtime": 1790748097.0,
@@ -366,16 +366,16 @@
     "semantic_hash": "2a275cf0b84bf71c94ab0df8031a2c0a"
   },
   "composeApp/src/androidMain/kotlin/com/appwork/mandisamiti/platform/WhatsAppShareManager.android.kt": {
-    "mtime": 1793382609.1405234,
-    "seen": 1794582371.61143,
-    "ast_hash": "426e0c21f413bfcd2174e2428a8b0afb",
-    "semantic_hash": "426e0c21f413bfcd2174e2428a8b0afb"
+    "mtime": 1796387935.4815314,
+    "seen": 1796393262.191391,
+    "ast_hash": "f405856580e63fec69cb281facc82e4a",
+    "semantic_hash": "f405856580e63fec69cb281facc82e4a"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/App.kt": {
-    "mtime": 1795788183.8965747,
-    "seen": 1795788309.315346,
-    "ast_hash": "b1f859572fb591b7fb9d8ad61e4584a9",
-    "semantic_hash": "b1f859572fb591b7fb9d8ad61e4584a9"
+    "mtime": 1796387935.4818585,
+    "seen": 1796393262.191446,
+    "ast_hash": "34e7a697c9c5397e4e5741c1f47d4fe8",
+    "semantic_hash": "34e7a697c9c5397e4e5741c1f47d4fe8"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/platform/CameraSlipPicker.kt": {
     "mtime": 1790748097.0,
@@ -390,22 +390,22 @@
     "semantic_hash": "1777b1755ca68489d25de0cd30bf5629"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/platform/WhatsAppShareManager.kt": {
-    "mtime": 1790748097.0,
-    "seen": 1791393585.1589482,
-    "ast_hash": "a07b0e480d82e2252f842e4462582036",
-    "semantic_hash": "a07b0e480d82e2252f842e4462582036"
+    "mtime": 1796387935.4820564,
+    "seen": 1796393262.191682,
+    "ast_hash": "6566b769aa774cb0907c66cc724a496c",
+    "semantic_hash": "6566b769aa774cb0907c66cc724a496c"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/auth/RegisterScreen.kt": {
-    "mtime": 1794214393.5293903,
-    "seen": 1794582371.61165,
-    "ast_hash": "460e8d6cd7ca0efc802d95af69bd68da",
-    "semantic_hash": "460e8d6cd7ca0efc802d95af69bd68da"
+    "mtime": 1796113438.895,
+    "seen": 1796393262.191684,
+    "ast_hash": "59d9bb4b2ad4cb322d57000676a358b5",
+    "semantic_hash": "59d9bb4b2ad4cb322d57000676a358b5"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/auth/RegisterViewModel.kt": {
-    "mtime": 1793961946.986679,
-    "seen": 1794582371.6116512,
-    "ast_hash": "62effea1f8aea3543421e9a46964c9f6",
-    "semantic_hash": "62effea1f8aea3543421e9a46964c9f6"
+    "mtime": 1796113438.8958662,
+    "seen": 1796393262.191684,
+    "ast_hash": "ecc928be4c06b5568ddb7f3d841610e3",
+    "semantic_hash": "ecc928be4c06b5568ddb7f3d841610e3"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/components/MandiCalculatorKeypad.kt": {
     "mtime": 1793256921.0517776,
@@ -438,22 +438,22 @@
     "semantic_hash": "fc45d996115c9c1efdc45b9d8a494473"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/home/HomeScreen.kt": {
-    "mtime": 1795679440.7366612,
-    "seen": 1795698779.694087,
-    "ast_hash": "c171c7a16edb75e792c7a6b26704a63c",
-    "semantic_hash": "c171c7a16edb75e792c7a6b26704a63c"
+    "mtime": 1796155847.906414,
+    "seen": 1796393262.192815,
+    "ast_hash": "f918109cdfd75b8980ef1a84a721c9fe",
+    "semantic_hash": "f918109cdfd75b8980ef1a84a721c9fe"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/home/HomeViewModel.kt": {
-    "mtime": 1795779195.287988,
-    "seen": 1795788309.31699,
-    "ast_hash": "76d7525cc180402c386b52916b9b6645",
-    "semantic_hash": "76d7525cc180402c386b52916b9b6645"
+    "mtime": 1796237914.4481373,
+    "seen": 1796393262.192815,
+    "ast_hash": "1872ce31121385c0e929fa6c2fd52b33",
+    "semantic_hash": "1872ce31121385c0e929fa6c2fd52b33"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/ledger/PartyLedgerScreen.kt": {
-    "mtime": 1795776348.735086,
-    "seen": 1795776431.730241,
-    "ast_hash": "8cfd1640bcd25950c1b8d4dc05233121",
-    "semantic_hash": "8cfd1640bcd25950c1b8d4dc05233121"
+    "mtime": 1796155306.9094858,
+    "seen": 1796393262.192961,
+    "ast_hash": "9d4b4501408dd2511989cc6eecf0ed4c",
+    "semantic_hash": "9d4b4501408dd2511989cc6eecf0ed4c"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/ledger/PartyLedgerViewModel.kt": {
     "mtime": 1795717862.5379734,
@@ -462,28 +462,28 @@
     "semantic_hash": "5f85422209db981152f89692c7d433c2"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/register/DailyCashRegisterScreen.kt": {
-    "mtime": 1795779195.343454,
-    "seen": 1795788309.317496,
-    "ast_hash": "8d0c836fdb6fb668fde5065a349e1383",
-    "semantic_hash": "8d0c836fdb6fb668fde5065a349e1383"
+    "mtime": 1796231932.7314591,
+    "seen": 1796393262.193275,
+    "ast_hash": "164ce13452a60681ace572da9ddd0d3e",
+    "semantic_hash": "164ce13452a60681ace572da9ddd0d3e"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/register/DailyRegisterViewModel.kt": {
-    "mtime": 1795779195.3997529,
-    "seen": 1795788309.317497,
-    "ast_hash": "2494bb4e46667c2e8a7236c830c6fbf3",
-    "semantic_hash": "2494bb4e46667c2e8a7236c830c6fbf3"
+    "mtime": 1796155306.9119577,
+    "seen": 1796393262.193276,
+    "ast_hash": "c296e3471771ab2df643c980350854dd",
+    "semantic_hash": "c296e3471771ab2df643c980350854dd"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/slip/DigitalSlipRenderer.kt": {
-    "mtime": 1795546607.5994425,
-    "seen": 1795698779.694675,
-    "ast_hash": "604e6a572b539a13eab427b0a7fab3b1",
-    "semantic_hash": "604e6a572b539a13eab427b0a7fab3b1"
+    "mtime": 1796387935.4841168,
+    "seen": 1796393262.193428,
+    "ast_hash": "0aa059611ef0dadf6518170dbea3d26d",
+    "semantic_hash": "0aa059611ef0dadf6518170dbea3d26d"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/slip/ReceiptPreviewScreen.kt": {
-    "mtime": 1795684302.2446742,
-    "seen": 1795698779.694676,
-    "ast_hash": "7d170ca5e42f22169dd0cbeecbec7a17",
-    "semantic_hash": "7d170ca5e42f22169dd0cbeecbec7a17"
+    "mtime": 1795804195.1732893,
+    "seen": 1796393262.19343,
+    "ast_hash": "fd25961d34c17c351a8ea40b208896d7",
+    "semantic_hash": "fd25961d34c17c351a8ea40b208896d7"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/theme/Color.kt": {
     "mtime": 1793256921.0582216,
@@ -516,10 +516,10 @@
     "semantic_hash": "643eed5f7da63936d298de8ed42f6734"
   },
   "composeApp/src/iosMain/kotlin/com/appwork/mandisamiti/platform/WhatsAppShareManager.ios.kt": {
-    "mtime": 1790748097.0,
-    "seen": 1791393585.158963,
-    "ast_hash": "8c9d8da32ee68f4729d80f3d48eb5201",
-    "semantic_hash": "8c9d8da32ee68f4729d80f3d48eb5201"
+    "mtime": 1796387935.484737,
+    "seen": 1796393262.1940491,
+    "ast_hash": "1fae15eac59b1cac636ee497e7750f62",
+    "semantic_hash": "1fae15eac59b1cac636ee497e7750f62"
   },
   "composeApp/src/jvmMain/kotlin/com/appwork/mandisamiti/DemoSimulator.kt": {
     "mtime": 1794982414.5040538,
@@ -546,10 +546,10 @@
     "semantic_hash": "2c7f4002c0905928afdaa16bb3b3c900"
   },
   "composeApp/src/jvmMain/kotlin/com/appwork/mandisamiti/platform/WhatsAppShareManager.jvm.kt": {
-    "mtime": 1790748097.0,
-    "seen": 1791393585.158966,
-    "ast_hash": "ffaf81121fcf65c032daba00d282837e",
-    "semantic_hash": "ffaf81121fcf65c032daba00d282837e"
+    "mtime": 1796387935.4849002,
+    "seen": 1796393262.194258,
+    "ast_hash": "dad6c322fc2ce491e1f6bd0c7867e0fe",
+    "semantic_hash": "dad6c322fc2ce491e1f6bd0c7867e0fe"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/e2e/MandiSamitiE2ETest.kt": {
     "mtime": 1795004361.316775,
@@ -612,10 +612,10 @@
     "semantic_hash": "f90101df3e62f7f18d6bdc51f8651e16"
   },
   "core-data/src/commonMain/kotlin/com/appwork/mandisamiti/data/sync/SyncEngine.kt": {
-    "mtime": 1795684302.249549,
-    "seen": 1795698779.698348,
-    "ast_hash": "66ab05f4b01ebd98456897540bce3274",
-    "semantic_hash": "66ab05f4b01ebd98456897540bce3274"
+    "mtime": 1796113438.906282,
+    "seen": 1796393262.19662,
+    "ast_hash": "52283a25b377b618a19d0ec932ff5722",
+    "semantic_hash": "52283a25b377b618a19d0ec932ff5722"
   },
   "core-data/src/jvmTest/kotlin/com/appwork/mandisamiti/data/RepositoryTest.kt": {
     "mtime": 1794982671.337262,
@@ -672,10 +672,10 @@
     "semantic_hash": "c02ddb72afba03c3373085cc23b09c9d"
   },
   "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/math/MandiMathEngine.kt": {
-    "mtime": 1794745802.8446138,
-    "seen": 1794938569.976979,
-    "ast_hash": "e2c681d823c73b7e73e9455611b60408",
-    "semantic_hash": "e2c681d823c73b7e73e9455611b60408"
+    "mtime": 1796155306.9163368,
+    "seen": 1796393262.1979258,
+    "ast_hash": "73c6da5e318949488e00d8bc5c8cd96a",
+    "semantic_hash": "73c6da5e318949488e00d8bc5c8cd96a"
   },
   "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/math/RuralInterestEngine.kt": {
     "mtime": 1794589919.393607,
@@ -738,10 +738,10 @@
     "semantic_hash": "b5105456c39b0e825e3e0061d22ee4a2"
   },
   "core-domain/src/commonTest/kotlin/com/appwork/mandisamiti/domain/MandiMathEngineTest.kt": {
-    "mtime": 1794215521.5519838,
-    "seen": 1794582371.614791,
-    "ast_hash": "d9448815d3a6d8c188ab181e1811ac7c",
-    "semantic_hash": "d9448815d3a6d8c188ab181e1811ac7c"
+    "mtime": 1796237914.4549072,
+    "seen": 1796393262.199203,
+    "ast_hash": "4e101e4cf2eae7aeffc4cbc16ddd6bb3",
+    "semantic_hash": "4e101e4cf2eae7aeffc4cbc16ddd6bb3"
   },
   "core-domain/src/commonTest/kotlin/com/appwork/mandisamiti/domain/RuralInterestEngineTest.kt": {
     "mtime": 1794589919.3955076,
@@ -768,10 +768,10 @@
     "semantic_hash": "0a710e940899aab6a27baaaec3bb0a4d"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/dashboard/DashboardScreen.kt": {
-    "mtime": 1795179746.1939943,
-    "seen": 1795179992.850633,
-    "ast_hash": "32a35024c5bebfcdb2fd5442500a8dde",
-    "semantic_hash": "32a35024c5bebfcdb2fd5442500a8dde"
+    "mtime": 1796155306.9086154,
+    "seen": 1796393262.192673,
+    "ast_hash": "c79bb4de95150ea62d9d698d43170d92",
+    "semantic_hash": "c79bb4de95150ea62d9d698d43170d92"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/ledger/KhataLedgerTabScreen.kt": {
     "mtime": 1795546607.5902908,
@@ -792,10 +792,10 @@
     "semantic_hash": "ff785dab1e5db03449bacbabec5e1c91"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/settings/SettingsScreen.kt": {
-    "mtime": 1794751496.9436872,
-    "seen": 1794938569.9737642,
-    "ast_hash": "c18a62375242f671a1382fa473539beb",
-    "semantic_hash": "c18a62375242f671a1382fa473539beb"
+    "mtime": 1796155847.9069262,
+    "seen": 1796393262.193397,
+    "ast_hash": "457ea986178773fd565833da9bc33398",
+    "semantic_hash": "457ea986178773fd565833da9bc33398"
   },
   "composeApp/src/androidMain/kotlin/com/appwork/mandisamiti/platform/MandiBackHandler.android.kt": {
     "mtime": 1791395799.349229,
@@ -894,10 +894,10 @@
     "semantic_hash": "51103b0cb689a2f8c0a3aaa8f2e1d116"
   },
   "backend/app/schemas/entries.py": {
-    "mtime": 1795023548.7456968,
-    "seen": 1795179992.848259,
-    "ast_hash": "419987a0f4c893fcb7e578ac298e10db",
-    "semantic_hash": "419987a0f4c893fcb7e578ac298e10db"
+    "mtime": 1796113438.889629,
+    "seen": 1796393262.1903481,
+    "ast_hash": "68a25fa99379c6dcb7da36c72072e20d",
+    "semantic_hash": "68a25fa99379c6dcb7da36c72072e20d"
   },
   "backend/app/schemas/revision.py": {
     "mtime": 1791633708.8834279,
@@ -918,10 +918,10 @@
     "semantic_hash": "7f03a3c163fa33f4f219dd016fd409f7"
   },
   "backend/tests/test_auth_flow.py": {
-    "mtime": 1793961545.7164173,
-    "seen": 1794582371.61104,
-    "ast_hash": "af16bbedfdf3636f44be840c02fb9527",
-    "semantic_hash": "af16bbedfdf3636f44be840c02fb9527"
+    "mtime": 1796238715.7834492,
+    "seen": 1796393262.190727,
+    "ast_hash": "49ff76acfa86e8e01802d400f1174a97",
+    "semantic_hash": "49ff76acfa86e8e01802d400f1174a97"
   },
   "backend/tests/test_auth_security.py": {
     "mtime": 1794553867.5894716,
@@ -1026,28 +1026,28 @@
     "semantic_hash": "a4410d39bb34cd7c34bf2e69d75bd09b"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/buy/BuyEntryFormState.kt": {
-    "mtime": 1795546607.5842533,
-    "seen": 1795698779.6928902,
-    "ast_hash": "451bde65973ce3823baae8f106248a57",
-    "semantic_hash": "451bde65973ce3823baae8f106248a57"
+    "mtime": 1796387935.4824579,
+    "seen": 1796393262.191749,
+    "ast_hash": "33f57aa28dbe69a77cc10b74c4e3df30",
+    "semantic_hash": "33f57aa28dbe69a77cc10b74c4e3df30"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/buy/BuyEntryScreen.kt": {
-    "mtime": 1795785558.7862349,
-    "seen": 1795788309.315819,
-    "ast_hash": "fa5c3d6764e1c521a9b317c3049813c8",
-    "semantic_hash": "fa5c3d6764e1c521a9b317c3049813c8"
+    "mtime": 1796387935.4827306,
+    "seen": 1796393262.1917498,
+    "ast_hash": "88695767f55f12c783ca4d03b226d74e",
+    "semantic_hash": "88695767f55f12c783ca4d03b226d74e"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/buy/BuyTransactionReceiptScreen.kt": {
-    "mtime": 1795713376.6597025,
-    "seen": 1795718094.546331,
-    "ast_hash": "aff4ec3304d3a33450bed7164fc5b986",
-    "semantic_hash": "aff4ec3304d3a33450bed7164fc5b986"
+    "mtime": 1796392619.689443,
+    "seen": 1796393262.191821,
+    "ast_hash": "ff086068f767727ee1c2741d49cb8a40",
+    "semantic_hash": "ff086068f767727ee1c2741d49cb8a40"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/buy/BuyTransactionsListScreen.kt": {
-    "mtime": 1795546607.5871947,
-    "seen": 1795698779.692982,
-    "ast_hash": "3afebcc157711302e194e3e9735c264d",
-    "semantic_hash": "3afebcc157711302e194e3e9735c264d"
+    "mtime": 1796155306.9080904,
+    "seen": 1796393262.191821,
+    "ast_hash": "922c2e5b69c7d0bfbc722938c2262eb7",
+    "semantic_hash": "922c2e5b69c7d0bfbc722938c2262eb7"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/components/SpeedDialFab.kt": {
     "mtime": 1793115234.087088,
@@ -1062,10 +1062,10 @@
     "semantic_hash": "e019420f4c6e87fa816acbfa48ad7480"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/dashboard/DashboardRevampComponents.kt": {
-    "mtime": 1793370335.4615898,
-    "seen": 1793381436.57097,
-    "ast_hash": "940025044ca8f871993b912644e512f0",
-    "semantic_hash": "940025044ca8f871993b912644e512f0"
+    "mtime": 1796155306.9083157,
+    "seen": 1796393262.192672,
+    "ast_hash": "84ff49ec7c02b2cf73d169ef9eff5b6d",
+    "semantic_hash": "84ff49ec7c02b2cf73d169ef9eff5b6d"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/expense/ExpenseEntryScreen.kt": {
     "mtime": 1794751291.2059326,
@@ -1086,28 +1086,28 @@
     "semantic_hash": "f8068e3ff9e859c45de6fed1ad2e96a9"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/sell/SellEntryFormState.kt": {
-    "mtime": 1795546607.5969036,
-    "seen": 1795698779.694585,
-    "ast_hash": "33c27530a59fca92b74d5702b180a81a",
-    "semantic_hash": "33c27530a59fca92b74d5702b180a81a"
+    "mtime": 1796387935.4834805,
+    "seen": 1796393262.1933372,
+    "ast_hash": "e4c584f80432daf106082919e2fe4b79",
+    "semantic_hash": "e4c584f80432daf106082919e2fe4b79"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/sell/SellEntryScreen.kt": {
-    "mtime": 1795785558.7869928,
-    "seen": 1795788309.3175838,
-    "ast_hash": "b33e2a8de23081424f6ba1e35785c726",
-    "semantic_hash": "b33e2a8de23081424f6ba1e35785c726"
+    "mtime": 1796387935.4837384,
+    "seen": 1796393262.1933382,
+    "ast_hash": "5d318e227605d394100a39009836385b",
+    "semantic_hash": "5d318e227605d394100a39009836385b"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/sell/SellTransactionReceiptScreen.kt": {
-    "mtime": 1795713376.6618502,
-    "seen": 1795718094.548118,
-    "ast_hash": "e6ab005a674ee9ae77cddd98cd77a0f9",
-    "semantic_hash": "e6ab005a674ee9ae77cddd98cd77a0f9"
+    "mtime": 1796392619.6898742,
+    "seen": 1796393262.193367,
+    "ast_hash": "ecd5a59463c8b01a0512577df18fd6c7",
+    "semantic_hash": "ecd5a59463c8b01a0512577df18fd6c7"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/sell/SellTransactionsListScreen.kt": {
-    "mtime": 1795546607.5990236,
-    "seen": 1795698779.694588,
-    "ast_hash": "c0fad868ee256a0e12866935e9094ebb",
-    "semantic_hash": "c0fad868ee256a0e12866935e9094ebb"
+    "mtime": 1796377648.1998503,
+    "seen": 1796393262.193367,
+    "ast_hash": "4b560d5b914f1facbfb226c6b8f0dced",
+    "semantic_hash": "4b560d5b914f1facbfb226c6b8f0dced"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/settings/LogoutUseCase.kt": {
     "mtime": 1791633708.8921301,
@@ -1116,10 +1116,10 @@
     "semantic_hash": "c5c5d35261c29b0f8982cf17b8357189"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/stock/StockBreakdownSheet.kt": {
-    "mtime": 1795110534.1904213,
-    "seen": 1795179992.851607,
-    "ast_hash": "08aaf4b090f1e4ed9eabfb405c0d0bba",
-    "semantic_hash": "08aaf4b090f1e4ed9eabfb405c0d0bba"
+    "mtime": 1796155306.9139762,
+    "seen": 1796393262.193434,
+    "ast_hash": "f475a4d45d6d7f47c438c5d15c6a6a27",
+    "semantic_hash": "f475a4d45d6d7f47c438c5d15c6a6a27"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/sync/FirstSyncScreen.kt": {
     "mtime": 1791633708.8928134,
@@ -1152,10 +1152,10 @@
     "semantic_hash": "1b0eb3f49d3d6918810c1b01d1f460fb"
   },
   "composeApp/src/commonTest/kotlin/com/appwork/mandisamiti/ui/sell/SellEntryFormStateTest.kt": {
-    "mtime": 1794760689.0967355,
-    "seen": 1794938569.974176,
-    "ast_hash": "b1b849857d33697ba014b42d4fb7af62",
-    "semantic_hash": "b1b849857d33697ba014b42d4fb7af62"
+    "mtime": 1796387935.484553,
+    "seen": 1796393262.193887,
+    "ast_hash": "1f843cb724cb0b5da7f46fc82f93d0c3",
+    "semantic_hash": "1f843cb724cb0b5da7f46fc82f93d0c3"
   },
   "composeApp/src/iosMain/kotlin/com/appwork/mandisamiti/platform/ApiBaseUrl.ios.kt": {
     "mtime": 1791633708.8936162,
@@ -1182,22 +1182,22 @@
     "semantic_hash": "9e123580ed50bda62d5f0495c6949331"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/ScreenRoutingTest.kt": {
-    "mtime": 1795546607.601133,
-    "seen": 1795698779.695963,
-    "ast_hash": "307c40acd9948be6839d065938f65478",
-    "semantic_hash": "307c40acd9948be6839d065938f65478"
+    "mtime": 1796155847.9081829,
+    "seen": 1796393262.194597,
+    "ast_hash": "81be0cd71e79ab6e4c7864b37da6c990",
+    "semantic_hash": "81be0cd71e79ab6e4c7864b37da6c990"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/auth/RegisterViewModelTest.kt": {
-    "mtime": 1793961953.1181605,
-    "seen": 1794582371.612695,
-    "ast_hash": "c62e4cc5b32d1492268b90ce495f5e87",
-    "semantic_hash": "c62e4cc5b32d1492268b90ce495f5e87"
+    "mtime": 1796113438.9039168,
+    "seen": 1796393262.194599,
+    "ast_hash": "6df0fb78132285550dbbd044d178597d",
+    "semantic_hash": "6df0fb78132285550dbbd044d178597d"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/buy/BuyEntryFormStateTest.kt": {
-    "mtime": 1794746475.6851969,
-    "seen": 1794938569.974715,
-    "ast_hash": "854b355abbaa18ad8b9d8a7df9894e5a",
-    "semantic_hash": "854b355abbaa18ad8b9d8a7df9894e5a"
+    "mtime": 1796237914.4519925,
+    "seen": 1796393262.194628,
+    "ast_hash": "9899c186c772087a69667f785ac22cde",
+    "semantic_hash": "9899c186c772087a69667f785ac22cde"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/dashboard/DashboardKpisTest.kt": {
     "mtime": 1793266506.9370086,
@@ -1254,10 +1254,10 @@
     "semantic_hash": "78f197990b8f55b1ec89da069c7bb2a5"
   },
   "core-data/src/commonMain/kotlin/com/appwork/mandisamiti/data/auth/LocalDataWiper.kt": {
-    "mtime": 1795684302.2488952,
-    "seen": 1795698779.698003,
-    "ast_hash": "e592b8dcec243db2aadf289864a4a667",
-    "semantic_hash": "e592b8dcec243db2aadf289864a4a667"
+    "mtime": 1796045594.6329744,
+    "seen": 1796393262.196268,
+    "ast_hash": "6dcf9ab779a2f715829f5d625a9870a3",
+    "semantic_hash": "6dcf9ab779a2f715829f5d625a9870a3"
   },
   "core-data/src/commonMain/kotlin/com/appwork/mandisamiti/data/auth/SessionStore.kt": {
     "mtime": 1791633708.8969936,
@@ -1266,10 +1266,10 @@
     "semantic_hash": "685fdfe4d7ee91fa61901a2921271537"
   },
   "core-data/src/commonMain/kotlin/com/appwork/mandisamiti/data/repository/OfflineFirstBuyRepository.kt": {
-    "mtime": 1795022960.6861842,
-    "seen": 1795179992.854479,
-    "ast_hash": "424f92dc307645fc8759810cafbe84c9",
-    "semantic_hash": "424f92dc307645fc8759810cafbe84c9"
+    "mtime": 1795891701.204909,
+    "seen": 1796393262.1963048,
+    "ast_hash": "e98fe75faac5219ac1988415d58665f5",
+    "semantic_hash": "e98fe75faac5219ac1988415d58665f5"
   },
   "core-data/src/commonMain/kotlin/com/appwork/mandisamiti/data/repository/OfflineFirstExpenseRepository.kt": {
     "mtime": 1794937164.4097915,
@@ -1302,22 +1302,22 @@
     "semantic_hash": "b0868bd86cc02bc1ddb992884ec0be30"
   },
   "core-data/src/commonMain/kotlin/com/appwork/mandisamiti/data/sync/model/SyncDto.kt": {
-    "mtime": 1795023467.1221616,
-    "seen": 1795179992.854775,
-    "ast_hash": "69e4dd70669803096ded000d7b64ebe4",
-    "semantic_hash": "69e4dd70669803096ded000d7b64ebe4"
+    "mtime": 1796113438.9065938,
+    "seen": 1796393262.19665,
+    "ast_hash": "6519fbeabff783b1561310cf374e563b",
+    "semantic_hash": "6519fbeabff783b1561310cf374e563b"
   },
   "core-data/src/commonMain/kotlin/com/appwork/mandisamiti/data/sync/remote/KtorMandiSyncApiClient.kt": {
-    "mtime": 1795684302.250032,
-    "seen": 1795698779.6984088,
-    "ast_hash": "c167ce0ee055ba9259ce5dab7ab425cd",
-    "semantic_hash": "c167ce0ee055ba9259ce5dab7ab425cd"
+    "mtime": 1796155847.9094315,
+    "seen": 1796393262.196651,
+    "ast_hash": "35e709b65564bd4967197733fc7955f7",
+    "semantic_hash": "35e709b65564bd4967197733fc7955f7"
   },
   "core-data/src/commonMain/kotlin/com/appwork/mandisamiti/data/sync/remote/MandiSyncApiClient.kt": {
-    "mtime": 1795684302.250303,
-    "seen": 1795698779.6984088,
-    "ast_hash": "d43e7a57ecca8ab9f811034e565e7b25",
-    "semantic_hash": "d43e7a57ecca8ab9f811034e565e7b25"
+    "mtime": 1796155847.9096806,
+    "seen": 1796393262.196651,
+    "ast_hash": "1950f5aa26f73161efb03fda8246abb8",
+    "semantic_hash": "1950f5aa26f73161efb03fda8246abb8"
   },
   "core-data/src/jvmTest/kotlin/com/appwork/mandisamiti/data/BuyEntryRepositoryTest.kt": {
     "mtime": 1794982459.6379836,
@@ -1368,10 +1368,10 @@
     "semantic_hash": "fa780f2c76c6119a31ed21eb0dd89aab"
   },
   "core-data/src/jvmTest/kotlin/com/appwork/mandisamiti/data/auth/AuthApiTest.kt": {
-    "mtime": 1793960250.6744118,
-    "seen": 1794582371.6135979,
-    "ast_hash": "aa098c213dcedcbb46b0faffe10870f8",
-    "semantic_hash": "aa098c213dcedcbb46b0faffe10870f8"
+    "mtime": 1796113438.906806,
+    "seen": 1796393262.197263,
+    "ast_hash": "24b6d4fb19e3b5974103db71dd0ae84c",
+    "semantic_hash": "24b6d4fb19e3b5974103db71dd0ae84c"
   },
   "core-data/src/jvmTest/kotlin/com/appwork/mandisamiti/data/auth/AuthRepositoryTest.kt": {
     "mtime": 1794734092.7160168,
@@ -1386,10 +1386,10 @@
     "semantic_hash": "07e299eee39e214f18979c40798302fd"
   },
   "core-data/src/jvmTest/kotlin/com/appwork/mandisamiti/data/sync/remote/KtorMandiSyncApiClientTest.kt": {
-    "mtime": 1795684302.2518575,
-    "seen": 1795698779.699239,
-    "ast_hash": "40846f4782b4938e7155791f06b3b263",
-    "semantic_hash": "40846f4782b4938e7155791f06b3b263"
+    "mtime": 1796155847.9101343,
+    "seen": 1796393262.197516,
+    "ast_hash": "edc3ab33005df9437a117536a5fab8fc",
+    "semantic_hash": "edc3ab33005df9437a117536a5fab8fc"
   },
   "core-database/src/jvmTest/kotlin/com/appwork/mandisamiti/database/ServerApplyQueriesTest.kt": {
     "mtime": 1793370832.1376755,
@@ -1404,10 +1404,10 @@
     "semantic_hash": "d557b7e4590b1e13dffc1e66c62a807b"
   },
   "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/cash/CashDrawer.kt": {
-    "mtime": 1795779195.5271149,
-    "seen": 1795788309.323363,
-    "ast_hash": "312028c1ebd101f6c247f4a2bed32473",
-    "semantic_hash": "312028c1ebd101f6c247f4a2bed32473"
+    "mtime": 1796155306.9154556,
+    "seen": 1796393262.197867,
+    "ast_hash": "0c21c0dd2aae48cceba37ff3adbfb421",
+    "semantic_hash": "0c21c0dd2aae48cceba37ff3adbfb421"
   },
   "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/id/IdGenerator.kt": {
     "mtime": 1791469759.4277945,
@@ -1416,16 +1416,16 @@
     "semantic_hash": "ca8fae89dbc5e8fabb8b559d3d30cc7d"
   },
   "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/math/BuySellMath.kt": {
-    "mtime": 1794760689.09865,
-    "seen": 1794938569.9769778,
-    "ast_hash": "bf6182418275402979d5eb6ab1f4c557",
-    "semantic_hash": "bf6182418275402979d5eb6ab1f4c557"
+    "mtime": 1796155306.9161553,
+    "seen": 1796393262.197925,
+    "ast_hash": "c1511c92f57babd0e1d6e792e844eb62",
+    "semantic_hash": "c1511c92f57babd0e1d6e792e844eb62"
   },
   "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/model/BuyCropLot.kt": {
-    "mtime": 1795546607.6039698,
-    "seen": 1795698779.6998742,
-    "ast_hash": "f0e81ec0b9e9d5acd02045f15d2e19b9",
-    "semantic_hash": "f0e81ec0b9e9d5acd02045f15d2e19b9"
+    "mtime": 1796237914.4540722,
+    "seen": 1796393262.1980128,
+    "ast_hash": "ff3ac35672800630a1b4925277e32368",
+    "semantic_hash": "ff3ac35672800630a1b4925277e32368"
   },
   "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/model/BuyEntry.kt": {
     "mtime": 1794760694.5871089,
@@ -1536,10 +1536,10 @@
     "semantic_hash": "5eda384504ed0249adfe99d4b8a6c3dc"
   },
   "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/usecase/StockInventoryUseCase.kt": {
-    "mtime": 1794760694.5911036,
-    "seen": 1794938569.9777238,
-    "ast_hash": "fe7d3e7cd98e6d804c45f9ef5a0bec7c",
-    "semantic_hash": "fe7d3e7cd98e6d804c45f9ef5a0bec7c"
+    "mtime": 1796237914.4545848,
+    "seen": 1796393262.198983,
+    "ast_hash": "22eebed9c06b6d3dee2dd7c91bfafd05",
+    "semantic_hash": "22eebed9c06b6d3dee2dd7c91bfafd05"
   },
   "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/validation/ValidationResult.kt": {
     "mtime": 1793612086.0891817,
@@ -1548,16 +1548,16 @@
     "semantic_hash": "3eec3301e2ff7f10a6494b602e37a820"
   },
   "core-domain/src/commonTest/kotlin/com/appwork/mandisamiti/domain/BuySellMathTest.kt": {
-    "mtime": 1794760689.0988402,
-    "seen": 1794938569.977812,
-    "ast_hash": "9e272b32c894c3c39772f9b719113cb2",
-    "semantic_hash": "9e272b32c894c3c39772f9b719113cb2"
+    "mtime": 1796155306.9168096,
+    "seen": 1796393262.199069,
+    "ast_hash": "ea6f4794b4379bf32d3ed8a0547d86f0",
+    "semantic_hash": "ea6f4794b4379bf32d3ed8a0547d86f0"
   },
   "core-domain/src/commonTest/kotlin/com/appwork/mandisamiti/domain/CashDrawerTest.kt": {
-    "mtime": 1795778542.3528812,
-    "seen": 1795788309.3247738,
-    "ast_hash": "c0100edcabd4d2d59a5a974652e3537f",
-    "semantic_hash": "c0100edcabd4d2d59a5a974652e3537f"
+    "mtime": 1796155306.9171557,
+    "seen": 1796393262.19907,
+    "ast_hash": "bf5801bdb491ac4cd51396cec9101a5b",
+    "semantic_hash": "bf5801bdb491ac4cd51396cec9101a5b"
   },
   "core-domain/src/commonTest/kotlin/com/appwork/mandisamiti/domain/StockInventoryUseCaseTest.kt": {
     "mtime": 1794937158.7733693,
@@ -1680,10 +1680,10 @@
     "semantic_hash": "2b088b3039b05e59fd4bc3f55866d556"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/register/DayClosingPresentationTest.kt": {
-    "mtime": 1794404357.3623242,
-    "seen": 1794582371.613002,
-    "ast_hash": "5944b81d12a43abcd7bffd77ad87d755",
-    "semantic_hash": "5944b81d12a43abcd7bffd77ad87d755"
+    "mtime": 1795808542.522324,
+    "seen": 1796393262.195622,
+    "ast_hash": "c2cb13f3bf4fa84f3c2f4d7358ca3183",
+    "semantic_hash": "c2cb13f3bf4fa84f3c2f4d7358ca3183"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/register/GallaFlowTest.kt": {
     "mtime": 1794237145.3267612,
@@ -1698,10 +1698,10 @@
     "semantic_hash": "2147f2ce7cb930178bf339a5924d2788"
   },
   "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/bahi/BahiDayPageBuilder.kt": {
-    "mtime": 1795778486.7472227,
-    "seen": 1795788309.323362,
-    "ast_hash": "dfec710637559f881a8a87f362adbb17",
-    "semantic_hash": "dfec710637559f881a8a87f362adbb17"
+    "mtime": 1796136990.4769428,
+    "seen": 1796393262.197866,
+    "ast_hash": "19e107cd7091629d8ea6363d4ee3980b",
+    "semantic_hash": "19e107cd7091629d8ea6363d4ee3980b"
   },
   "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/search/BilingualSearchEngine.kt": {
     "mtime": 1793256921.0647337,
@@ -1878,10 +1878,10 @@
     "semantic_hash": "7db06223a8e22fd38ac841d3c651c07e"
   },
   "core-database/src/jvmTest/kotlin/com/appwork/mandisamiti/database/PilotSchemaMigrationTest.kt": {
-    "mtime": 1795684302.253769,
-    "seen": 1795698779.699508,
-    "ast_hash": "d261076106f0423e3ae7ff82dfc38419",
-    "semantic_hash": "d261076106f0423e3ae7ff82dfc38419"
+    "mtime": 1796113438.9083633,
+    "seen": 1796393262.197797,
+    "ast_hash": "db614e67c195b8c6acb964c3d6c1bc57",
+    "semantic_hash": "db614e67c195b8c6acb964c3d6c1bc57"
   },
   "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/model/PhoneNumber.kt": {
     "mtime": 1793341905.3950298,
@@ -1890,10 +1890,10 @@
     "semantic_hash": "3d7fc2cee81e88de54a9594851a02fda"
   },
   "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/model/ReceiptDateTime.kt": {
-    "mtime": 1795709788.4592307,
-    "seen": 1795718094.554306,
-    "ast_hash": "f3109410701ed7b47e069831404ded8c",
-    "semantic_hash": "f3109410701ed7b47e069831404ded8c"
+    "mtime": 1795793738.9129596,
+    "seen": 1796393262.198296,
+    "ast_hash": "7d52441e412773a8f205288df4bf12f7",
+    "semantic_hash": "7d52441e412773a8f205288df4bf12f7"
   },
   "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/model/SlipLabel.kt": {
     "mtime": 1793341905.3955505,
@@ -1920,10 +1920,10 @@
     "semantic_hash": "d7583c829e50a3347129d039aff1169a"
   },
   "FEATURES.json": {
-    "mtime": 1795788305.9692845,
-    "seen": 1795788309.312726,
-    "ast_hash": "6b1d953741dafae44ee84702852249d6",
-    "semantic_hash": "6b1d953741dafae44ee84702852249d6"
+    "mtime": 1796393253.1028967,
+    "seen": 1796393262.189051,
+    "ast_hash": "80265a4a3d9c3f4b1887f2f6e0dccd05",
+    "semantic_hash": "80265a4a3d9c3f4b1887f2f6e0dccd05"
   },
   "backend/app/routers/billing.py": {
     "mtime": 1794293347.9077885,
@@ -1998,28 +1998,28 @@
     "semantic_hash": "38f76fb27a3a182a8d8305b95306bc90"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/billing/SubscriptionContactScreen.kt": {
-    "mtime": 1794298095.0270386,
-    "seen": 1794582371.611653,
-    "ast_hash": "3baa6d9bcec5b908efe6d979043b919d",
-    "semantic_hash": "3baa6d9bcec5b908efe6d979043b919d"
+    "mtime": 1796113438.8960254,
+    "seen": 1796393262.1917472,
+    "ast_hash": "8d8daadc9ee01febc2e2c7682f0c73fa",
+    "semantic_hash": "8d8daadc9ee01febc2e2c7682f0c73fa"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/buy/BuyEntryActionsAdapter.kt": {
-    "mtime": 1795546607.5838685,
-    "seen": 1795698779.692889,
-    "ast_hash": "c3735a2d2a8a3f271f1f297066430921",
-    "semantic_hash": "c3735a2d2a8a3f271f1f297066430921"
+    "mtime": 1796393175.2105763,
+    "seen": 1796393262.1917481,
+    "ast_hash": "b651cb49fab024ad50169e16217750f4",
+    "semantic_hash": "b651cb49fab024ad50169e16217750f4"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/buy/BuyEntryUiMapper.kt": {
-    "mtime": 1795546607.5849755,
-    "seen": 1795698779.692891,
-    "ast_hash": "6222834a1066f38cc792eaec19e390c5",
-    "semantic_hash": "6222834a1066f38cc792eaec19e390c5"
+    "mtime": 1796237914.4468474,
+    "seen": 1796393262.1917498,
+    "ast_hash": "2a494e2d6aca886d4c10a6feaf3bdc42",
+    "semantic_hash": "2a494e2d6aca886d4c10a6feaf3bdc42"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/buy/BuyEntryUiState.kt": {
-    "mtime": 1795546607.585844,
-    "seen": 1795698779.6928918,
-    "ast_hash": "e12c46661246c2ae5c3c5083de708fa7",
-    "semantic_hash": "e12c46661246c2ae5c3c5083de708fa7"
+    "mtime": 1796237914.4473138,
+    "seen": 1796393262.191751,
+    "ast_hash": "cc8fe50f04a61404ad2a2b9d8cf27cc1",
+    "semantic_hash": "cc8fe50f04a61404ad2a2b9d8cf27cc1"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/buy/BuyPartyResolver.kt": {
     "mtime": 1793963630.8865159,
@@ -2034,10 +2034,10 @@
     "semantic_hash": "45b9cbb0cc0ad93ba9dc12cf7da3ebe0"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/buy/BuyPaymentScreen.kt": {
-    "mtime": 1795780701.4690728,
-    "seen": 1795788309.315938,
-    "ast_hash": "a12f64665ff836210950c24255bd397b",
-    "semantic_hash": "a12f64665ff836210950c24255bd397b"
+    "mtime": 1795891701.2001896,
+    "seen": 1796393262.1918201,
+    "ast_hash": "017e92a3cfe55b304e73ece9abec80d1",
+    "semantic_hash": "017e92a3cfe55b304e73ece9abec80d1"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/components/MandiButtons.kt": {
     "mtime": 1795546607.5877345,
@@ -2118,10 +2118,10 @@
     "semantic_hash": "00f9e341ce9677fab2882edea08df58a"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/components/ReceiptParts.kt": {
-    "mtime": 1795713376.66004,
-    "seen": 1795718094.547004,
-    "ast_hash": "3704d7fd650bba7cdc6bfcd58c57fe99",
-    "semantic_hash": "3704d7fd650bba7cdc6bfcd58c57fe99"
+    "mtime": 1795804195.1725786,
+    "seen": 1796393262.1925309,
+    "ast_hash": "aa97a6c0b913971310f63babc2b15433",
+    "semantic_hash": "aa97a6c0b913971310f63babc2b15433"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/deal/DealQuotaInterceptor.kt": {
     "mtime": 1794295361.479965,
@@ -2160,16 +2160,16 @@
     "semantic_hash": "b54731f749a8563693c40c21fdc6b4cd"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/parchi/FarmerSlipCashSettlementSheet.kt": {
-    "mtime": 1795778703.0823326,
-    "seen": 1795788309.31741,
-    "ast_hash": "048595fb44956c82902cc08108f991b0",
-    "semantic_hash": "048595fb44956c82902cc08108f991b0"
+    "mtime": 1796136990.468504,
+    "seen": 1796393262.193215,
+    "ast_hash": "6b9345329df57441a18b289a4b89754d",
+    "semantic_hash": "6b9345329df57441a18b289a4b89754d"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/parchi/ParchiListScreen.kt": {
-    "mtime": 1795679440.7386706,
-    "seen": 1795698779.694438,
-    "ast_hash": "93199a02438efe79131c5bc7e6100a0b",
-    "semantic_hash": "93199a02438efe79131c5bc7e6100a0b"
+    "mtime": 1796387935.483229,
+    "seen": 1796393262.193216,
+    "ast_hash": "2107bd935744825df5b96ccf3ec93c83",
+    "semantic_hash": "2107bd935744825df5b96ccf3ec93c83"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/parchi/ParchiSearch.kt": {
     "mtime": 1794405540.5272443,
@@ -2178,10 +2178,10 @@
     "semantic_hash": "53b387a6d0865191ddfa01a9cea487b2"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/register/DayClosingSheet.kt": {
-    "mtime": 1795779195.428385,
-    "seen": 1795788309.317497,
-    "ast_hash": "206da698d30d69e6a8213122e327765d",
-    "semantic_hash": "206da698d30d69e6a8213122e327765d"
+    "mtime": 1796231932.731852,
+    "seen": 1796393262.193277,
+    "ast_hash": "8dab8919c76342ea3fb95872a5fe45c5",
+    "semantic_hash": "8dab8919c76342ea3fb95872a5fe45c5"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/register/DrawerDatePickerSheet.kt": {
     "mtime": 1794332561.411445,
@@ -2190,10 +2190,10 @@
     "semantic_hash": "8a9f02eecc36c9da4e26021bf428ee5c"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/register/DrawerPresentation.kt": {
-    "mtime": 1795779195.453537,
-    "seen": 1795788309.317527,
-    "ast_hash": "3d30071add17100e5216913731320af2",
-    "semantic_hash": "3d30071add17100e5216913731320af2"
+    "mtime": 1796136990.4764514,
+    "seen": 1796393262.193307,
+    "ast_hash": "b23f3b802a06807634445a3ea5f01c54",
+    "semantic_hash": "b23f3b802a06807634445a3ea5f01c54"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/register/DrawerSummaryCard.kt": {
     "mtime": 1795110534.189542,
@@ -2208,10 +2208,10 @@
     "semantic_hash": "7b25f49cd17cea5bf5ab003b53fa9ded"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/stock/StockRegisterScreen.kt": {
-    "mtime": 1795776348.8769476,
-    "seen": 1795776431.731117,
-    "ast_hash": "13c494b9ab57babf00ccc71a30b11964",
-    "semantic_hash": "13c494b9ab57babf00ccc71a30b11964"
+    "mtime": 1796237914.4508333,
+    "seen": 1796393262.193434,
+    "ast_hash": "3b9e51978b4285e8d818cfa1d73d9af0",
+    "semantic_hash": "3b9e51978b4285e8d818cfa1d73d9af0"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/theme/Spacing.kt": {
     "mtime": 1793958491.047709,
@@ -2286,10 +2286,10 @@
     "semantic_hash": "7b59dcd5b12a5850ed6c125016e95796"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/buy/BuyNewSlipRulesTest.kt": {
-    "mtime": 1794215521.035323,
-    "seen": 1794582371.612698,
-    "ast_hash": "7f3c3012bb56c9834a2b9ef46b5f10bf",
-    "semantic_hash": "7f3c3012bb56c9834a2b9ef46b5f10bf"
+    "mtime": 1796237914.4524891,
+    "seen": 1796393262.194741,
+    "ast_hash": "3bfe134e8513ff0d51342492a20cd378",
+    "semantic_hash": "3bfe134e8513ff0d51342492a20cd378"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/buy/BuyPartyResolverTest.kt": {
     "mtime": 1793966673.8232453,
@@ -2298,10 +2298,10 @@
     "semantic_hash": "0dcf0fe6faaf0d3136bb794118354205"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/buy/BuyTransactionReceiptTest.kt": {
-    "mtime": 1795713376.6624286,
-    "seen": 1795718094.550108,
-    "ast_hash": "5a6b0b025b642da4078939ecd9d1da9f",
-    "semantic_hash": "5a6b0b025b642da4078939ecd9d1da9f"
+    "mtime": 1796392619.6904576,
+    "seen": 1796393262.1947699,
+    "ast_hash": "703479495cf3c9b0d358a954db71b341",
+    "semantic_hash": "703479495cf3c9b0d358a954db71b341"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/components/PartyNameCheckTest.kt": {
     "mtime": 1793958491.0534492,
@@ -2352,22 +2352,22 @@
     "semantic_hash": "8e20aabb03616b3135c2f69487ee0778"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/register/DayCloseCreditBuyTest.kt": {
-    "mtime": 1793958491.0542479,
-    "seen": 1794582371.6130009,
-    "ast_hash": "0749e8a42f34a3fb2911048b3960e1b9",
-    "semantic_hash": "0749e8a42f34a3fb2911048b3960e1b9"
+    "mtime": 1796155306.91492,
+    "seen": 1796393262.195621,
+    "ast_hash": "a1be8c04bb850467635e382eb60a5418",
+    "semantic_hash": "a1be8c04bb850467635e382eb60a5418"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/register/DrawerLayoutTest.kt": {
-    "mtime": 1794333832.0406153,
-    "seen": 1794582371.613002,
-    "ast_hash": "2290e2a6debd9e9edcf75867b1e62142",
-    "semantic_hash": "2290e2a6debd9e9edcf75867b1e62142"
+    "mtime": 1795807182.3578393,
+    "seen": 1796393262.1956239,
+    "ast_hash": "cfdfac5d81bbbb96a741d89b20348d68",
+    "semantic_hash": "cfdfac5d81bbbb96a741d89b20348d68"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/register/DrawerReviewTest.kt": {
-    "mtime": 1794333733.0936959,
-    "seen": 1794582371.613003,
-    "ast_hash": "04e9e18eefee1209c16b22d291aaac22",
-    "semantic_hash": "04e9e18eefee1209c16b22d291aaac22"
+    "mtime": 1795808542.5231419,
+    "seen": 1796393262.1956239,
+    "ast_hash": "9128a7bde71f4666919945a309daa99c",
+    "semantic_hash": "9128a7bde71f4666919945a309daa99c"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/register/DrawerTwoDayScenarioTest.kt": {
     "mtime": 1793430938.3552837,
@@ -2376,10 +2376,10 @@
     "semantic_hash": "71793efb58518469291561ec0622f6eb"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/sell/SellEntryDirectionBTest.kt": {
-    "mtime": 1794760689.098094,
-    "seen": 1794938569.975734,
-    "ast_hash": "50602d67bda47ece32cb47a86ff5fbb9",
-    "semantic_hash": "50602d67bda47ece32cb47a86ff5fbb9"
+    "mtime": 1796237914.453321,
+    "seen": 1796393262.1957152,
+    "ast_hash": "33c6b22c8bb024762a4c098639156b03",
+    "semantic_hash": "33c6b22c8bb024762a4c098639156b03"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/sell/SellPartyCommissionDefaultTest.kt": {
     "mtime": 1794207991.6233127,
@@ -2610,22 +2610,22 @@
     "semantic_hash": "008379d1b5fa2f2e3559cc51b61c279c"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/slip/ReceiptHtmlRenderer.kt": {
-    "mtime": 1795713376.6621091,
-    "seen": 1795718094.54827,
-    "ast_hash": "bae5de5f8db4f9c72b857e1048156ef3",
-    "semantic_hash": "bae5de5f8db4f9c72b857e1048156ef3"
+    "mtime": 1796387935.4843214,
+    "seen": 1796393262.193429,
+    "ast_hash": "b33fff19b2d561897f7a7c0237e8de00",
+    "semantic_hash": "b33fff19b2d561897f7a7c0237e8de00"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/slip/SlipEquation.kt": {
-    "mtime": 1795546607.6004918,
-    "seen": 1795698779.6946769,
-    "ast_hash": "1774f1b84493bf920231c4bd44138a4e",
-    "semantic_hash": "1774f1b84493bf920231c4bd44138a4e"
+    "mtime": 1796155306.913783,
+    "seen": 1796393262.1934311,
+    "ast_hash": "621d7592f50403d5a5fcee078778a3d5",
+    "semantic_hash": "621d7592f50403d5a5fcee078778a3d5"
   },
   "composeApp/src/commonTest/kotlin/com/appwork/mandisamiti/ui/slip/SlipEquationTest.kt": {
-    "mtime": 1795546607.6007361,
-    "seen": 1795698779.695223,
-    "ast_hash": "068dca6d83f844a90043ac01786ae976",
-    "semantic_hash": "068dca6d83f844a90043ac01786ae976"
+    "mtime": 1796237914.4517257,
+    "seen": 1796393262.193888,
+    "ast_hash": "4cb0017bbbcc75644ecd546ca0d85873",
+    "semantic_hash": "4cb0017bbbcc75644ecd546ca0d85873"
   },
   "composeApp/src/iosMain/kotlin/com/appwork/mandisamiti/platform/ReceiptPrinter.ios.kt": {
     "mtime": 1794748694.6849592,
@@ -2652,10 +2652,10 @@
     "semantic_hash": "ca60e8d9578fb4d083d14a93cfc699ad"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/buy/BuyReceiptPaymentHistoryTest.kt": {
-    "mtime": 1795546607.601935,
-    "seen": 1795698779.696245,
-    "ast_hash": "7cfa2c1294d9a9f28a2b11041232314d",
-    "semantic_hash": "7cfa2c1294d9a9f28a2b11041232314d"
+    "mtime": 1796387935.485112,
+    "seen": 1796393262.1947699,
+    "ast_hash": "05c199f7bbffa6ff997099959e6d53e1",
+    "semantic_hash": "05c199f7bbffa6ff997099959e6d53e1"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/khaate/KhaateEditVoidTest.kt": {
     "mtime": 1794937158.7672555,
@@ -2670,16 +2670,16 @@
     "semantic_hash": "fc13557d88ce0de6ceea38ebc7def895"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/print/ReceiptPrintIntegrationTest.kt": {
-    "mtime": 1795713376.6631095,
-    "seen": 1795718094.5507982,
-    "ast_hash": "706192d21af581502314ba61dea3ce82",
-    "semantic_hash": "706192d21af581502314ba61dea3ce82"
+    "mtime": 1796387935.485481,
+    "seen": 1796393262.195498,
+    "ast_hash": "2afb4c5c5d93f77bedc4ad8be7fbe9d9",
+    "semantic_hash": "2afb4c5c5d93f77bedc4ad8be7fbe9d9"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/register/DailyRegisterCreditJamaTest.kt": {
-    "mtime": 1794760689.097853,
-    "seen": 1794938569.975534,
-    "ast_hash": "19cbb80c5cdd7e6e6df48c7e98112153",
-    "semantic_hash": "19cbb80c5cdd7e6e6df48c7e98112153"
+    "mtime": 1796155306.914602,
+    "seen": 1796393262.195592,
+    "ast_hash": "e4f812f7499d8ac238a455bb4cdfc0e1",
+    "semantic_hash": "e4f812f7499d8ac238a455bb4cdfc0e1"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/sell/SellKhaateFormTest.kt": {
     "mtime": 1794760694.5823803,
@@ -2688,10 +2688,10 @@
     "semantic_hash": "50933f6119f775c530d890381af384af"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/sell/SellTransactionReceiptTest.kt": {
-    "mtime": 1795713376.6636097,
-    "seen": 1795718094.551199,
-    "ast_hash": "1b3a23e87dfa98022f4f5e9e67e72141",
-    "semantic_hash": "1b3a23e87dfa98022f4f5e9e67e72141"
+    "mtime": 1796392619.6907935,
+    "seen": 1796393262.195771,
+    "ast_hash": "6deb0b69243cd65e707eb454dfe57969",
+    "semantic_hash": "6deb0b69243cd65e707eb454dfe57969"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/settings/SettingsShopProfileEditTest.kt": {
     "mtime": 1794745535.7367635,
@@ -2700,16 +2700,16 @@
     "semantic_hash": "e4263d2a26145b3b0dff1d3ae0b83c0b"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/slip/ReceiptHtmlRendererTest.kt": {
-    "mtime": 1795713376.6640341,
-    "seen": 1795718094.5513139,
-    "ast_hash": "ef0bf5035afceb77f2fb2be8fe39c0df",
-    "semantic_hash": "ef0bf5035afceb77f2fb2be8fe39c0df"
+    "mtime": 1796387935.4859073,
+    "seen": 1796393262.195883,
+    "ast_hash": "a58c48574508297bb22ade55c74eb2fd",
+    "semantic_hash": "a58c48574508297bb22ade55c74eb2fd"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/stock/StockBillKhaateTest.kt": {
-    "mtime": 1794937158.767514,
-    "seen": 1794938569.9758232,
-    "ast_hash": "a0d54ece46ce47e94409785092da0c87",
-    "semantic_hash": "a0d54ece46ce47e94409785092da0c87"
+    "mtime": 1796113438.9055204,
+    "seen": 1796393262.195884,
+    "ast_hash": "fa06b03ecd1af712279ac011dd41fd91",
+    "semantic_hash": "fa06b03ecd1af712279ac011dd41fd91"
   },
   "core-data/src/jvmTest/kotlin/com/appwork/mandisamiti/data/KhaateStockQueriesTest.kt": {
     "mtime": 1794982459.646158,
@@ -2748,10 +2748,10 @@
     "semantic_hash": "108933e60af23067a717c3631cb61ffe"
   },
   "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/math/SellSlipAmounts.kt": {
-    "mtime": 1794751541.833248,
-    "seen": 1794938569.977036,
-    "ast_hash": "7a81123f593ccf925b2fd7c78d0b9ba7",
-    "semantic_hash": "7a81123f593ccf925b2fd7c78d0b9ba7"
+    "mtime": 1796387935.486224,
+    "seen": 1796393262.197984,
+    "ast_hash": "ad9825e24a5dfd2a60e15e580bdbaec1",
+    "semantic_hash": "ad9825e24a5dfd2a60e15e580bdbaec1"
   },
   "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/math/UdhaarAllocator.kt": {
     "mtime": 1794937164.4133894,
@@ -2766,10 +2766,10 @@
     "semantic_hash": "36dfb34d2cf49ea3056da4b78fb10f7a"
   },
   "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/usecase/UdhaarUseCase.kt": {
-    "mtime": 1795546607.6042771,
-    "seen": 1795698779.700879,
-    "ast_hash": "a4622f28e090496773e37a147d2f88d6",
-    "semantic_hash": "a4622f28e090496773e37a147d2f88d6"
+    "mtime": 1795891701.20592,
+    "seen": 1796393262.198984,
+    "ast_hash": "e8a0cbfc02f389dc4f4e324921c453b5",
+    "semantic_hash": "e8a0cbfc02f389dc4f4e324921c453b5"
   },
   "core-domain/src/commonTest/kotlin/com/appwork/mandisamiti/domain/KhaateTest.kt": {
     "mtime": 1794760694.59146,
@@ -2790,10 +2790,10 @@
     "semantic_hash": "a3d9336f5add95ece093543fa19c853f"
   },
   "core-domain/src/commonTest/kotlin/com/appwork/mandisamiti/domain/bahi/BahiDayMohariTest.kt": {
-    "mtime": 1795778520.0508153,
-    "seen": 1795788309.325122,
-    "ast_hash": "3d59f47454679226a1d2c0a6a6b91fd7",
-    "semantic_hash": "3d59f47454679226a1d2c0a6a6b91fd7"
+    "mtime": 1796136990.4807315,
+    "seen": 1796393262.199389,
+    "ast_hash": "6b74bc9c20a68a9eceff59590c66ed09",
+    "semantic_hash": "6b74bc9c20a68a9eceff59590c66ed09"
   },
   "backend/tests/test_sync_udhaar.py": {
     "mtime": 1795023511.4236946,
@@ -2802,22 +2802,22 @@
     "semantic_hash": "ea719a0f771e2ffc98f1397e399deee4"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/udhaar/UdhaarAddFormState.kt": {
-    "mtime": 1795080028.5040808,
-    "seen": 1795179992.8518999,
-    "ast_hash": "681c156dab0b66f9c8ead3274375f6cc",
-    "semantic_hash": "681c156dab0b66f9c8ead3274375f6cc"
+    "mtime": 1795795352.8431947,
+    "seen": 1796393262.1937149,
+    "ast_hash": "c12c66086aa84066c917259c8e016d57",
+    "semantic_hash": "c12c66086aa84066c917259c8e016d57"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/udhaar/UdhaarAddSheet.kt": {
-    "mtime": 1795775837.7991517,
-    "seen": 1795776431.7314298,
-    "ast_hash": "6510602d8fe179e7d49e6c58a80d891c",
-    "semantic_hash": "6510602d8fe179e7d49e6c58a80d891c"
+    "mtime": 1795795384.0621824,
+    "seen": 1796393262.193716,
+    "ast_hash": "a7ba14ea76a809979a95fded2cb68d30",
+    "semantic_hash": "a7ba14ea76a809979a95fded2cb68d30"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/udhaar/UdhaarLandingScreen.kt": {
-    "mtime": 1795684302.2454143,
-    "seen": 1795698779.6950788,
-    "ast_hash": "02998e22bcb06788285271263b6763a4",
-    "semantic_hash": "02998e22bcb06788285271263b6763a4"
+    "mtime": 1795795352.9516487,
+    "seen": 1796393262.193717,
+    "ast_hash": "7b081ffa0a6cf9446df06787e997d3f8",
+    "semantic_hash": "7b081ffa0a6cf9446df06787e997d3f8"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/udhaar/UdhaarPersonScreen.kt": {
     "mtime": 1795679440.740556,
@@ -2850,10 +2850,10 @@
     "semantic_hash": "f4392511b73b3d1456f0edbae33eb0dc"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/udhaar/UdhaarAddFormStateTest.kt": {
-    "mtime": 1795074867.8714213,
-    "seen": 1795179992.8542411,
-    "ast_hash": "f9eb03bbf0984cf11ce6a00c4cfb791f",
-    "semantic_hash": "f9eb03bbf0984cf11ce6a00c4cfb791f"
+    "mtime": 1795795412.087977,
+    "seen": 1796393262.19594,
+    "ast_hash": "13e1dc348150d1c112c3a1962996c6b4",
+    "semantic_hash": "13e1dc348150d1c112c3a1962996c6b4"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/udhaar/UdhaarRepayFormStateTest.kt": {
     "mtime": 1794994516.556682,
@@ -2868,10 +2868,10 @@
     "semantic_hash": "cb6e8626f0263bb1920d8b73d973b2b5"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/udhaar/UdhaarSaveLoanTest.kt": {
-    "mtime": 1794990291.8254843,
-    "seen": 1795179992.854243,
-    "ast_hash": "ba441b2924148291dee96fc28d54683a",
-    "semantic_hash": "ba441b2924148291dee96fc28d54683a"
+    "mtime": 1795795412.2666101,
+    "seen": 1796393262.1959958,
+    "ast_hash": "2f0150f2e09ae60c63c9c976f8abe599",
+    "semantic_hash": "2f0150f2e09ae60c63c9c976f8abe599"
   },
   "core-data/src/jvmTest/kotlin/com/appwork/mandisamiti/data/BuyLoanCutTest.kt": {
     "mtime": 1795080028.6153672,
@@ -2928,10 +2928,10 @@
     "semantic_hash": "2746dffa377c3798b96232ba117c168c"
   },
   "backend/tests/test_deploy_packaging.py": {
-    "mtime": 1795688598.1096547,
-    "seen": 1795698779.691926,
-    "ast_hash": "cefb38bf9f0b1f57831b8f7c9b083da9",
-    "semantic_hash": "cefb38bf9f0b1f57831b8f7c9b083da9"
+    "mtime": 1796119436.1390777,
+    "seen": 1796393262.190783,
+    "ast_hash": "5dac67c46eb1f2e658f0b1867a892a85",
+    "semantic_hash": "5dac67c46eb1f2e658f0b1867a892a85"
   },
   "backend/tests/test_events.py": {
     "mtime": 1795698589.129546,
@@ -2958,10 +2958,10 @@
     "semantic_hash": "71dcfe22bc6bee32729d5ba983e95c6a"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/analytics/AppAnalytics.kt": {
-    "mtime": 1795684302.2427223,
-    "seen": 1795698779.692523,
-    "ast_hash": "325cc06aa7a5fcbea58eb7d897eafda5",
-    "semantic_hash": "325cc06aa7a5fcbea58eb7d897eafda5"
+    "mtime": 1796113438.894224,
+    "seen": 1796393262.191447,
+    "ast_hash": "184726b2bc9bc4c1ee5246e3306da5a7",
+    "semantic_hash": "184726b2bc9bc4c1ee5246e3306da5a7"
   },
   "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/platform/CrashContext.kt": {
     "mtime": 1795691004.7759066,
@@ -3012,10 +3012,10 @@
     "semantic_hash": "1f0f04cb22b11ac74dcda193fae0df0a"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/buy/BuyLabSlipTest.kt": {
-    "mtime": 1795546607.6015115,
-    "seen": 1795698779.696154,
-    "ast_hash": "57a10df21b454b16841c6919c4405b9e",
-    "semantic_hash": "57a10df21b454b16841c6919c4405b9e"
+    "mtime": 1796237914.452207,
+    "seen": 1796393262.1947122,
+    "ast_hash": "6fe36ce24870c44d0f135c5c5aa3a774",
+    "semantic_hash": "6fe36ce24870c44d0f135c5c5aa3a774"
   },
   "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/register/CashEntryTargetTest.kt": {
     "mtime": 1795679440.741987,
@@ -3094,5 +3094,437 @@
     "seen": 1795788309.319646,
     "ast_hash": "6d943472130992cf19c04735f6e0f6f3",
     "semantic_hash": "6d943472130992cf19c04735f6e0f6f3"
+  },
+  ".claude/settings.local.json": {
+    "mtime": 1796284187.153568,
+    "seen": 1796393262.188971,
+    "ast_hash": "1183d73360efccd735207336f717455a",
+    "semantic_hash": "1183d73360efccd735207336f717455a"
+  },
+  "backend/app/api/v1/endpoints/emandi.py": {
+    "mtime": 1796045594.6251109,
+    "seen": 1796393262.189776,
+    "ast_hash": "8b3c0e941c2fa27344707f28e05677f4",
+    "semantic_hash": "8b3c0e941c2fa27344707f28e05677f4"
+  },
+  "backend/app/api/v1/endpoints/features.py": {
+    "mtime": 1796155847.9048188,
+    "seen": 1796393262.1897988,
+    "ast_hash": "c9c2536ad61879f3aeb50413e1a267f1",
+    "semantic_hash": "c9c2536ad61879f3aeb50413e1a267f1"
+  },
+  "backend/app/emandi_fieldmap.json": {
+    "mtime": 1796045594.6260643,
+    "seen": 1796393262.189971,
+    "ast_hash": "0c1b1c90711ea55777adccdc6e499c59",
+    "semantic_hash": "0c1b1c90711ea55777adccdc6e499c59"
+  },
+  "backend/app/models/six_r_entry.py": {
+    "mtime": 1796113438.888221,
+    "seen": 1796393262.190197,
+    "ast_hash": "52202275156f68218905e69c3067b462",
+    "semantic_hash": "52202275156f68218905e69c3067b462"
+  },
+  "backend/migrations/versions/0003_six_r_entries.py": {
+    "mtime": 1796113438.8906188,
+    "seen": 1796393262.190517,
+    "ast_hash": "202ce15853640dbf451ed265c5ff42ab",
+    "semantic_hash": "202ce15853640dbf451ed265c5ff42ab"
+  },
+  "backend/tests/test_features.py": {
+    "mtime": 1796155847.9052272,
+    "seen": 1796393262.190835,
+    "ast_hash": "81e88fcff5e705f4795718391092d0bb",
+    "semantic_hash": "81e88fcff5e705f4795718391092d0bb"
+  },
+  "backend/tests/test_sync_push_fk.py": {
+    "mtime": 1796155306.9066198,
+    "seen": 1796393262.191076,
+    "ast_hash": "4d56ce7c4ee25a7e8477860bc23a344b",
+    "semantic_hash": "4d56ce7c4ee25a7e8477860bc23a344b"
+  },
+  "backend/tests/test_sync_six_r_serials.py": {
+    "mtime": 1796113438.8910515,
+    "seen": 1796393262.191093,
+    "ast_hash": "d4dc813eb528acbf66106c9a64ef4757",
+    "semantic_hash": "d4dc813eb528acbf66106c9a64ef4757"
+  },
+  "composeApp/src/androidMain/assets/emandi/engine.js": {
+    "mtime": 1796113438.8923976,
+    "seen": 1796393262.191173,
+    "ast_hash": "6cead8f8f7fe001fd6964b6fbd19de4b",
+    "semantic_hash": "6cead8f8f7fe001fd6964b6fbd19de4b"
+  },
+  "composeApp/src/androidMain/kotlin/com/appwork/mandisamiti/platform/KeyboardHeight.android.kt": {
+    "mtime": 1795801918.6903958,
+    "seen": 1796393262.191309,
+    "ast_hash": "1e0d81a7662494b3038c778fe6b5f614",
+    "semantic_hash": "1e0d81a7662494b3038c778fe6b5f614"
+  },
+  "composeApp/src/androidMain/kotlin/com/appwork/mandisamiti/platform/PortalHost.android.kt": {
+    "mtime": 1796113438.892857,
+    "seen": 1796393262.1913369,
+    "ast_hash": "71766f92ae99335e7b70ac0b6f9e1052",
+    "semantic_hash": "71766f92ae99335e7b70ac0b6f9e1052"
+  },
+  "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/platform/KeyboardHeight.kt": {
+    "mtime": 1795800001.979819,
+    "seen": 1796393262.1915672,
+    "ast_hash": "e26b3a1ac7925355c5b850f369fe8f4d",
+    "semantic_hash": "e26b3a1ac7925355c5b850f369fe8f4d"
+  },
+  "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/platform/PortalHost.kt": {
+    "mtime": 1796113438.894615,
+    "seen": 1796393262.191624,
+    "ast_hash": "b5fe95fca855d7b2775842b382b057f9",
+    "semantic_hash": "b5fe95fca855d7b2775842b382b057f9"
+  },
+  "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/platform/WhatsAppLink.kt": {
+    "mtime": 1795804195.1709356,
+    "seen": 1796393262.191682,
+    "ast_hash": "1c52704e169ce907342fc6b369e5fc96",
+    "semantic_hash": "1c52704e169ce907342fc6b369e5fc96"
+  },
+  "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/support/MandiSupport.kt": {
+    "mtime": 1796113438.8947456,
+    "seen": 1796393262.191683,
+    "ast_hash": "0d3c9792e5619730007e5be2d74319e0",
+    "semantic_hash": "0d3c9792e5619730007e5be2d74319e0"
+  },
+  "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/dashboard/KarobarHeroCard.kt": {
+    "mtime": 1796155306.9090912,
+    "seen": 1796393262.192673,
+    "ast_hash": "cde4b169a950cccdbd8a21abf083f90e",
+    "semantic_hash": "cde4b169a950cccdbd8a21abf083f90e"
+  },
+  "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/parchi/CashDayChips.kt": {
+    "mtime": 1795891701.2009869,
+    "seen": 1796393262.193214,
+    "ast_hash": "11ea138b82fa2911cd16fd9476c771d8",
+    "semantic_hash": "11ea138b82fa2911cd16fd9476c771d8"
+  },
+  "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/parchi/ParchiDateRow.kt": {
+    "mtime": 1795891701.2013838,
+    "seen": 1796393262.193216,
+    "ast_hash": "b5629cc13074d247492efb283574489a",
+    "semantic_hash": "b5629cc13074d247492efb283574489a"
+  },
+  "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/register/DayClosingGaddiCounter.kt": {
+    "mtime": 1795808542.5202274,
+    "seen": 1796393262.193277,
+    "ast_hash": "86b853af09df248e8ffc2ab295439a97",
+    "semantic_hash": "86b853af09df248e8ffc2ab295439a97"
+  },
+  "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/register/GaddiCounter.kt": {
+    "mtime": 1795808542.521439,
+    "seen": 1796393262.193336,
+    "ast_hash": "e95c538f0e9e50e5c3c5254eb206ac7b",
+    "semantic_hash": "e95c538f0e9e50e5c3c5254eb206ac7b"
+  },
+  "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/sixr/PendingSixRScreen.kt": {
+    "mtime": 1796113438.8992343,
+    "seen": 1796393262.193425,
+    "ast_hash": "daf80e6233bd74aa7d1f4765c2c49f70",
+    "semantic_hash": "daf80e6233bd74aa7d1f4765c2c49f70"
+  },
+  "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/sixr/SixRLotActions.kt": {
+    "mtime": 1796113438.89946,
+    "seen": 1796393262.193426,
+    "ast_hash": "92eb0b508d40244870c26b3b48a10c6a",
+    "semantic_hash": "92eb0b508d40244870c26b3b48a10c6a"
+  },
+  "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/sixr/SixRScreen.kt": {
+    "mtime": 1796113438.8998768,
+    "seen": 1796393262.1934268,
+    "ast_hash": "dfd890a6119be31d4748f77cc0ae79fe",
+    "semantic_hash": "dfd890a6119be31d4748f77cc0ae79fe"
+  },
+  "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/sixr/SixRViewModel.kt": {
+    "mtime": 1796113438.9008996,
+    "seen": 1796393262.193428,
+    "ast_hash": "45d69c37c25ac00f192f869c40a4abca",
+    "semantic_hash": "45d69c37c25ac00f192f869c40a4abca"
+  },
+  "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/slip/ReceiptLotParser.kt": {
+    "mtime": 1796113438.902011,
+    "seen": 1796393262.19343,
+    "ast_hash": "e3b667343cf21268baf6dd1331ba89e2",
+    "semantic_hash": "e3b667343cf21268baf6dd1331ba89e2"
+  },
+  "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/slip/SlipRecipient.kt": {
+    "mtime": 1795804195.1735656,
+    "seen": 1796393262.193432,
+    "ast_hash": "7646422a7fd00f2e2d46393900c4f818",
+    "semantic_hash": "7646422a7fd00f2e2d46393900c4f818"
+  },
+  "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/slip/SlipSendBar.kt": {
+    "mtime": 1795804195.1741204,
+    "seen": 1796393262.193433,
+    "ast_hash": "f23a24b0841f8213c484e1e590e8a674",
+    "semantic_hash": "f23a24b0841f8213c484e1e590e8a674"
+  },
+  "composeApp/src/commonMain/kotlin/com/appwork/mandisamiti/ui/slip/UnparsedLedger.kt": {
+    "mtime": 1796113438.9028616,
+    "seen": 1796393262.193433,
+    "ast_hash": "c58001929d4502d822b0fd8d4d6e6e47",
+    "semantic_hash": "c58001929d4502d822b0fd8d4d6e6e47"
+  },
+  "composeApp/src/commonTest/kotlin/com/appwork/mandisamiti/ui/sell/BagWeightInputFilterTest.kt": {
+    "mtime": 1796237914.4510586,
+    "seen": 1796393262.193886,
+    "ast_hash": "a6493352fdecf1bbd538592e9fa62737",
+    "semantic_hash": "a6493352fdecf1bbd538592e9fa62737"
+  },
+  "composeApp/src/iosMain/kotlin/com/appwork/mandisamiti/platform/KeyboardHeight.ios.kt": {
+    "mtime": 1795800015.80747,
+    "seen": 1796393262.193968,
+    "ast_hash": "399dbc72d92c66338d1a0dd52dbed692",
+    "semantic_hash": "399dbc72d92c66338d1a0dd52dbed692"
+  },
+  "composeApp/src/iosMain/kotlin/com/appwork/mandisamiti/platform/PortalHost.ios.kt": {
+    "mtime": 1796048064.93359,
+    "seen": 1796393262.193995,
+    "ast_hash": "387167b0c167b04f392ad0ed546a73bc",
+    "semantic_hash": "387167b0c167b04f392ad0ed546a73bc"
+  },
+  "composeApp/src/jvmMain/kotlin/com/appwork/mandisamiti/platform/KeyboardHeight.jvm.kt": {
+    "mtime": 1795800015.6698904,
+    "seen": 1796393262.194178,
+    "ast_hash": "399dbc72d92c66338d1a0dd52dbed692",
+    "semantic_hash": "399dbc72d92c66338d1a0dd52dbed692"
+  },
+  "composeApp/src/jvmMain/kotlin/com/appwork/mandisamiti/platform/PortalHost.jvm.kt": {
+    "mtime": 1796048064.9337144,
+    "seen": 1796393262.1942039,
+    "ast_hash": "387167b0c167b04f392ad0ed546a73bc",
+    "semantic_hash": "387167b0c167b04f392ad0ed546a73bc"
+  },
+  "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/auth/AccountExistsCopyTest.kt": {
+    "mtime": 1796113438.9033623,
+    "seen": 1796393262.194598,
+    "ast_hash": "2e04fd365fe5a62f23ba4bc6028a4943",
+    "semantic_hash": "2e04fd365fe5a62f23ba4bc6028a4943"
+  },
+  "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/auth/AccountExistsScreenTest.kt": {
+    "mtime": 1796113438.9034593,
+    "seen": 1796393262.194598,
+    "ast_hash": "7634473a081c52fdd74e93a3e8781138",
+    "semantic_hash": "7634473a081c52fdd74e93a3e8781138"
+  },
+  "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/buy/BuyRateInputTest.kt": {
+    "mtime": 1796393175.210922,
+    "seen": 1796393262.194769,
+    "ast_hash": "69f0c7e72ebe949a2e4684eb5343cd06",
+    "semantic_hash": "69f0c7e72ebe949a2e4684eb5343cd06"
+  },
+  "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/buy/UnparsedLedgerEditTest.kt": {
+    "mtime": 1796113438.9052322,
+    "seen": 1796393262.194771,
+    "ast_hash": "1fc910ca3417081547b091c1554fd505",
+    "semantic_hash": "1fc910ca3417081547b091c1554fd505"
+  },
+  "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/parchi/ParchiDateFormStateTest.kt": {
+    "mtime": 1795891701.203564,
+    "seen": 1796393262.1954691,
+    "ast_hash": "f6618e8b3275f1a59b743c9082960946",
+    "semantic_hash": "f6618e8b3275f1a59b743c9082960946"
+  },
+  "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/register/BookJamaLabelTest.kt": {
+    "mtime": 1796231932.7321837,
+    "seen": 1796393262.195555,
+    "ast_hash": "bffafa8a2030c846978f714ca175dbec",
+    "semantic_hash": "bffafa8a2030c846978f714ca175dbec"
+  },
+  "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/register/DailyRegisterSellAdvanceTest.kt": {
+    "mtime": 1795891701.2040162,
+    "seen": 1796393262.195592,
+    "ast_hash": "36d6798fa9e38a755e692f6cb72ce091",
+    "semantic_hash": "36d6798fa9e38a755e692f6cb72ce091"
+  },
+  "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/register/DayClosingSheetTest.kt": {
+    "mtime": 1795808542.5227334,
+    "seen": 1796393262.195623,
+    "ast_hash": "8c2cb2aeb2353fd21f76fb1df9ce1914",
+    "semantic_hash": "8c2cb2aeb2353fd21f76fb1df9ce1914"
+  },
+  "composeApp/src/jvmTest/kotlin/com/appwork/mandisamiti/ui/register/GaddiCounterTest.kt": {
+    "mtime": 1795808542.5233655,
+    "seen": 1796393262.1956532,
+    "ast_hash": "d2a25d27e207d0e9d2a75be96db8b7e6",
+    "semantic_hash": "d2a25d27e207d0e9d2a75be96db8b7e6"
+  },
+  "core-data/src/commonMain/kotlin/com/appwork/mandisamiti/data/repository/FieldMapRepository.kt": {
+    "mtime": 1796045594.6332836,
+    "seen": 1796393262.1963048,
+    "ast_hash": "914cbc7e8e4a5cb422445eb1b4eb49a0",
+    "semantic_hash": "914cbc7e8e4a5cb422445eb1b4eb49a0"
+  },
+  "core-data/src/commonMain/kotlin/com/appwork/mandisamiti/data/repository/OfflineFirstFeatureFlagsRepository.kt": {
+    "mtime": 1796155847.9086037,
+    "seen": 1796393262.1964219,
+    "ast_hash": "befdde22a8bf323bc71bed215916e0c4",
+    "semantic_hash": "befdde22a8bf323bc71bed215916e0c4"
+  },
+  "core-data/src/commonMain/kotlin/com/appwork/mandisamiti/data/repository/OfflineFirstSixRRepository.kt": {
+    "mtime": 1796113438.9059527,
+    "seen": 1796393262.196536,
+    "ast_hash": "5e027424691927e2f97cc00c41eb85fd",
+    "semantic_hash": "5e027424691927e2f97cc00c41eb85fd"
+  },
+  "core-data/src/commonMain/kotlin/com/appwork/mandisamiti/data/sync/model/FeatureFlagsDto.kt": {
+    "mtime": 1796155847.909016,
+    "seen": 1796393262.196649,
+    "ast_hash": "0da12c868bcf02df8b39998e6d982bbb",
+    "semantic_hash": "0da12c868bcf02df8b39998e6d982bbb"
+  },
+  "core-data/src/jvmTest/kotlin/com/appwork/mandisamiti/data/BuyLoanCutParchiDateTest.kt": {
+    "mtime": 1795891701.2051682,
+    "seen": 1796393262.196705,
+    "ast_hash": "cc5b89b7c460ca9e5af6ccf659c4130f",
+    "semantic_hash": "cc5b89b7c460ca9e5af6ccf659c4130f"
+  },
+  "core-data/src/jvmTest/kotlin/com/appwork/mandisamiti/data/repository/FeatureFlagsRepositoryTest.kt": {
+    "mtime": 1796155847.9098513,
+    "seen": 1796393262.19732,
+    "ast_hash": "7dd0b8cbc2d98bc2bb5264dbf84ad575",
+    "semantic_hash": "7dd0b8cbc2d98bc2bb5264dbf84ad575"
+  },
+  "core-data/src/jvmTest/kotlin/com/appwork/mandisamiti/data/repository/SixRRepositoryTest.kt": {
+    "mtime": 1796113438.9069722,
+    "seen": 1796393262.197349,
+    "ast_hash": "ce556af7d0bd971ad980a8d4c834d9ee",
+    "semantic_hash": "ce556af7d0bd971ad980a8d4c834d9ee"
+  },
+  "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/math/RoundUp.kt": {
+    "mtime": 1796387935.4860518,
+    "seen": 1796393262.1979551,
+    "ast_hash": "72519187b73bb18b958206025fe9f86b",
+    "semantic_hash": "72519187b73bb18b958206025fe9f86b"
+  },
+  "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/model/FeatureFlags.kt": {
+    "mtime": 1796155847.910933,
+    "seen": 1796393262.198154,
+    "ast_hash": "ded5c51a0c7c2a17b5e3faddc52d2096",
+    "semantic_hash": "ded5c51a0c7c2a17b5e3faddc52d2096"
+  },
+  "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/parchi/ParchiDate.kt": {
+    "mtime": 1795891701.2055926,
+    "seen": 1796393262.198525,
+    "ast_hash": "b66bc77f5cb1886adde05e0da92b3157",
+    "semantic_hash": "b66bc77f5cb1886adde05e0da92b3157"
+  },
+  "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/repository/FeatureFlagsRepository.kt": {
+    "mtime": 1796155847.9111812,
+    "seen": 1796393262.198667,
+    "ast_hash": "2949f32ddf344effc451fa4681b66f4d",
+    "semantic_hash": "2949f32ddf344effc451fa4681b66f4d"
+  },
+  "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/repository/SixRRepository.kt": {
+    "mtime": 1796113438.9087214,
+    "seen": 1796393262.1987789,
+    "ast_hash": "7b8137615cfaac5f61b010c2a30cf944",
+    "semantic_hash": "7b8137615cfaac5f61b010c2a30cf944"
+  },
+  "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/sixr/BundledFieldMap.kt": {
+    "mtime": 1796045594.6405153,
+    "seen": 1796393262.198865,
+    "ast_hash": "7016fdbfb6027cc05859d274a054b9b9",
+    "semantic_hash": "7016fdbfb6027cc05859d274a054b9b9"
+  },
+  "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/sixr/FieldMap.kt": {
+    "mtime": 1796045594.6409686,
+    "seen": 1796393262.198865,
+    "ast_hash": "f72b01354c274e537a5ee3bb4e90908e",
+    "semantic_hash": "f72b01354c274e537a5ee3bb4e90908e"
+  },
+  "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/sixr/FillStateMachine.kt": {
+    "mtime": 1796113438.9090312,
+    "seen": 1796393262.198866,
+    "ast_hash": "20a2d30f579b941fe3b0fc703e898b84",
+    "semantic_hash": "20a2d30f579b941fe3b0fc703e898b84"
+  },
+  "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/sixr/Form6Draft.kt": {
+    "mtime": 1796045594.641553,
+    "seen": 1796393262.1988668,
+    "ast_hash": "63ba38c3ecb56be7b6267ac351f219e3",
+    "semantic_hash": "63ba38c3ecb56be7b6267ac351f219e3"
+  },
+  "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/sixr/Form6Fees.kt": {
+    "mtime": 1796045594.6419442,
+    "seen": 1796393262.1988668,
+    "ast_hash": "5289eea96ad6bb684c28823c0cf24f42",
+    "semantic_hash": "5289eea96ad6bb684c28823c0cf24f42"
+  },
+  "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/sixr/Form6Validator.kt": {
+    "mtime": 1796045594.64234,
+    "seen": 1796393262.198868,
+    "ast_hash": "931d6fcc0554b6c813749fa7daf99497",
+    "semantic_hash": "931d6fcc0554b6c813749fa7daf99497"
+  },
+  "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/sixr/PortalPage.kt": {
+    "mtime": 1796113438.9093144,
+    "seen": 1796393262.198869,
+    "ast_hash": "d479c45d0873f6c82b779b44a1c958fc",
+    "semantic_hash": "d479c45d0873f6c82b779b44a1c958fc"
+  },
+  "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/sixr/SixRModels.kt": {
+    "mtime": 1796113438.9095697,
+    "seen": 1796393262.198869,
+    "ast_hash": "3a53ca5fea984a6e9abce1d4a7cbf5be",
+    "semantic_hash": "3a53ca5fea984a6e9abce1d4a7cbf5be"
+  },
+  "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/slip/ReceiptLotParser.kt": {
+    "mtime": 1796237914.454297,
+    "seen": 1796393262.19887,
+    "ast_hash": "02c2ea26959df050ae4fa698618edb45",
+    "semantic_hash": "02c2ea26959df050ae4fa698618edb45"
+  },
+  "core-domain/src/commonMain/kotlin/com/appwork/mandisamiti/domain/util/MandiTimeFormatter.kt": {
+    "mtime": 1795793271.163438,
+    "seen": 1796393262.1990132,
+    "ast_hash": "500c16153af13758b59338e9178369ce",
+    "semantic_hash": "500c16153af13758b59338e9178369ce"
+  },
+  "core-domain/src/commonTest/kotlin/com/appwork/mandisamiti/domain/RoundUpTest.kt": {
+    "mtime": 1796387935.4863539,
+    "seen": 1796393262.199283,
+    "ast_hash": "7a5b6cf9155e6c9beb190f42d4c6362b",
+    "semantic_hash": "7a5b6cf9155e6c9beb190f42d4c6362b"
+  },
+  "core-domain/src/commonTest/kotlin/com/appwork/mandisamiti/domain/parchi/ParchiDateTest.kt": {
+    "mtime": 1795891701.206223,
+    "seen": 1796393262.199446,
+    "ast_hash": "516d7fb36327703027f0c379150945fd",
+    "semantic_hash": "516d7fb36327703027f0c379150945fd"
+  },
+  "core-domain/src/commonTest/kotlin/com/appwork/mandisamiti/domain/sixr/FillStateMachineTest.kt": {
+    "mtime": 1796113438.9102824,
+    "seen": 1796393262.199475,
+    "ast_hash": "af76a402ecaf4e32235305de80f3c393",
+    "semantic_hash": "af76a402ecaf4e32235305de80f3c393"
+  },
+  "core-domain/src/commonTest/kotlin/com/appwork/mandisamiti/domain/sixr/PendingSixRTest.kt": {
+    "mtime": 1796113438.9105988,
+    "seen": 1796393262.199476,
+    "ast_hash": "045d05604225101816ed8c59cba8a7ed",
+    "semantic_hash": "045d05604225101816ed8c59cba8a7ed"
+  },
+  "core-domain/src/commonTest/kotlin/com/appwork/mandisamiti/domain/slip/ReceiptLotParserTest.kt": {
+    "mtime": 1796113438.912815,
+    "seen": 1796393262.199476,
+    "ast_hash": "e0756abe5800a728894d590457413232",
+    "semantic_hash": "e0756abe5800a728894d590457413232"
+  },
+  "core-domain/src/commonTest/kotlin/com/appwork/mandisamiti/domain/usecase/UdhaarUseCaseTest.kt": {
+    "mtime": 1795795172.8653846,
+    "seen": 1796393262.199477,
+    "ast_hash": "191b472ff091534723d2f9aa898d708f",
+    "semantic_hash": "191b472ff091534723d2f9aa898d708f"
+  },
+  "core-domain/src/commonTest/kotlin/com/appwork/mandisamiti/domain/util/MandiTimeFormatterTest.kt": {
+    "mtime": 1795793306.9141846,
+    "seen": 1796393262.1995058,
+    "ast_hash": "dff45a56cb76d656633d8bd257bcbaa4",
+    "semantic_hash": "dff45a56cb76d656633d8bd257bcbaa4"
   }
 }
