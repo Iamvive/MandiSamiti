@@ -334,8 +334,7 @@ $lotsText
 --------------------
 कुल बोरी: ${entry.bagsCount}
 कुल वजन: ${formatQuintals2(entry.totalWeightGrams)} क्विंटल
-कुल असल राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}
-$amountLines--------------------
+${if (entry.grossPaisa > 0L) "कुल असल राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}\n" else ""}$amountLines--------------------
 *कुल देय राशि: ${MandiMathEngine.formatRupees(entry.totalReceivablePaisa)}*$receivedLines
     """.trimIndent()
 }

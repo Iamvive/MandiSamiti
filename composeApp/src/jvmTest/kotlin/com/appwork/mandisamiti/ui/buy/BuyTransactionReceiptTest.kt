@@ -218,6 +218,7 @@ class BuyTransactionReceiptTest {
         assertTrue(text.contains("रकम: ₹58,765"))
         val goodsLine = "माल की कीमत: ₹1,12,861"
         assertTrue(text.contains(goodsLine))
+        assertEquals(1, text.split("माल की कीमत").size - 1, "Multi-lot share shows माल की कीमत once")
         assertTrue(text.indexOf(second) < text.indexOf(goodsLine))
         assertTrue(text.indexOf(goodsLine) < text.indexOf("कुल वजन: 24.97 क्विंटल"))
         assertTrue(text.contains("कुल वजन: 24.97 क्विंटल"))

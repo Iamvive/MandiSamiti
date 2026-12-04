@@ -29,6 +29,13 @@ class SellTransactionReceiptTest {
     }
 
     @Test
+    fun buildSellBillText_hidesZeroGoodsValueRow() {
+        val base = aggregatedSell("")
+        assertTrue(buildSellBillText(base, "Suresh Trader").contains("कुल असल राशि"), "Non-zero gross shows the row")
+        assertFalse(buildSellBillText(base.copy(grossPaisa = 0L), "Suresh Trader").contains("कुल असल राशि"), "₹0 gross hides the row")
+    }
+
+    @Test
     fun buildSellBillText_showsAdvanceAndBalanceDueWhenReceived() {
         val base = aggregatedSell("")
         val entry = base.copy(receivedPaisa = 200_000L, balanceDuePaisa = base.totalReceivablePaisa - 200_000L)
