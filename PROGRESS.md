@@ -2136,3 +2136,10 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Evidence: `:core-domain:jvmTest :composeApp:jvmTest` EXIT=0 in a clean worktree of the branch head. On device, field accepts 50.25 and rejects 50.255 and 1000; live total 1.01 qtl correct.
 - Unverified: save + bill `× 50.25`, edit-load, sell slip, stock register, dark theme (Redmi re-run pending).
 - Note: uncommitted lab parchi work from another runtime sits in this checkout; it was left out of these commits.
+
+## 2026-12-04 14:55 IST (Gemini / Antigravity)
+- Audited Buy, Sell (Merchant & Customer), and Bill of Supply formats across In-app, WhatsApp, and PDF.
+- Fixed `ReceiptHtmlRenderer.kt` (`renderSellReceiptHtml`: use `entry.entryDate`, skip buyer phone stored in `vehicleNumber`, show itemized breakdown for `MERCHANT` + `BILL_OF_SUPPLY`) and `SellTransactionReceiptScreen.kt` (remove duplicate phone in `meta`, align `CUSTOMER` vs `MERCHANT`/`BILL_OF_SUPPLY` breakdown, remove hardcoded `(2%)`, add `दिनांक`/`गाँव`/`मो.:` to `buildSellBillText`).
+- Verified: 26/26 `:composeApp:jvmTest` receipt tests passed; `installStagingDebug` installed on Redmi Note 7 (`d93c743`); older bills `#10` (`व्यापारी बिल`), `#5` (`सप्लाई बिल`), and `#36` (`खरीद पर्ची`) verified on device.
+- Implemented Single-List Bill of Supply tag bifurcation in `ParchiListScreen.kt` (`SellSlipsList` + `VyapariSlipCard`): added `सामान्य बिल` vs `सप्लाई बिल (BoS)` summary tiles (respecting `filteredSells`, hidden when empty, NGDL contrast-safe `MandiTextPrimary`/`MandiTextSecondary`), solid `MandiBlueSell` `सप्लाई बिल` pill with `Icons.Outlined.Description`, `GSTIN` line, and `व्यापारी`/`ग्राहक` tags on normal cards; reverted unused `SellTransactionsListScreen.kt`.
+- Verified: 93/93 `:composeApp:jvmTest` (`*Sell*`, `*Parchi*`, `*Receipt*`) passed; 5/5 `tests/ngdl-tokens` passed; `installStagingDebug` installed and verified live on Redmi Note 7 (`d93c743`) with 0 horizontal overflow across `पर्चा #6`..`#1` (`OVERFLOW_COUNT: 0`).

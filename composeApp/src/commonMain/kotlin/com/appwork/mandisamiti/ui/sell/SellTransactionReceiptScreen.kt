@@ -65,7 +65,7 @@ fun SellTransactionReceiptScreen(
     var showDeleteConfirm by remember { mutableStateOf(false) }
     val name = buyerName.takeIf { it.isNotBlank() && it != "खरीदार" } ?: entry?.buyerId?.ifBlank { "खरीदार" } ?: "खरीदार"
     val lots = entry?.let { extractSellLots(it.remarks, it.grossPaisa) }.orEmpty()
-    val billText = entry?.let { buildSellBillText(it, buyerName, shopName, mandiName, shopAddress, shopGstin, shopLicenceNo, partyPhone) } ?: ""
+    val billText = entry?.let { buildSellBillText(it, name, shopName, mandiName, shopAddress, shopGstin, shopLicenceNo, partyPhone, shopPhone = shopPhone, partyVillage = partyVillage) } ?: ""
     val billHtml = entry?.let {
         sellReceiptPrintHtml(
             entry = it,
@@ -114,7 +114,7 @@ fun SellTransactionReceiptScreen(
             "#${slipLabel(entry.slipNo, entry.id)}",
             receiptDateTime(entry.entryDate),
             partyVillage?.takeIf { it.isNotBlank() },
-            entry.vehicleNumber?.takeIf { it.isNotBlank() }
+            entry.vehicleNumber?.takeIf { it.isNotBlank() && it != partyPhone && !it.all { c -> c.isDigit() || c == '+' || c == ' ' || c == '-' } }
         ).joinToString(" • ")
         val shop = listOfNotNull(
             shopName.takeIf { it.isNotBlank() },
@@ -159,11 +159,11 @@ fun SellTransactionReceiptScreen(
             ReceiptDivider()
             ReceiptAmountRow("कुल (${entry.bagsCount} बोरी, ${formatQuintals2(entry.totalWeightGrams)} क्विंटल)", "₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
             val amounts = sellSlipAmounts(entry)
-            if (amounts.mandiShulkPaisa > 0) ReceiptAmountRow("मंडी प्रभार एवं उपकर (2%)", "+ ₹${MandiMathEngine.paisaToRupeesString(amounts.mandiShulkPaisa)}")
-            if (amounts.commissionPaisa > 0) ReceiptAmountRow("कमीशन", "+ ₹${MandiMathEngine.paisaToRupeesString(amounts.commissionPaisa)}")
-            if (amounts.tulakPaisa > 0) ReceiptAmountRow("तुलाई", "+ ₹${MandiMathEngine.paisaToRupeesString(amounts.tulakPaisa)}")
-            if (amounts.labourPaisa > 0) ReceiptAmountRow("मजदूरी", "+ ₹${MandiMathEngine.paisaToRupeesString(amounts.labourPaisa)}")
-            if (entry.billMode == BillMode.BILL_OF_SUPPLY) {
+            if (entry.billMode == BillMode.BILL_OF_SUPPLY || entry.partyKind == SellPartyKind.MERCHANT) {
+                if (amounts.mandiShulkPaisa > 0) ReceiptAmountRow("मंडी शुल्क एवं उपकर", "+ ₹${MandiMathEngine.paisaToRupeesString(amounts.mandiShulkPaisa)}")
+                if (amounts.commissionPaisa > 0) ReceiptAmountRow("कमीशन", "+ ₹${MandiMathEngine.paisaToRupeesString(amounts.commissionPaisa)}")
+                if (amounts.tulakPaisa > 0) ReceiptAmountRow("तुलाई", "+ ₹${MandiMathEngine.paisaToRupeesString(amounts.tulakPaisa)}")
+                if (amounts.labourPaisa > 0) ReceiptAmountRow("मजदूरी", "+ ₹${MandiMathEngine.paisaToRupeesString(amounts.labourPaisa)}")
                 val kharchaPaisa = amounts.kharchaPaisa
                 if (kharchaPaisa > 0) ReceiptAmountRow(if (isEnglish) amounts.kharchaLabelEn else amounts.kharchaLabelHi, "₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}")
             } else {
@@ -265,7 +265,9 @@ fun buildSellBillText(
     shopAddress: String? = null,
     shopGstin: String? = null,
     shopLicenceNo: String? = null,
-    buyerPhone: String? = null
+    buyerPhone: String? = null,
+    shopPhone: String? = null,
+    partyVillage: String? = null
 ): String {
     val readLots = ReceiptLotParser.readSell(entry.remarks, entry.grossPaisa)
     val lots = readLots.lots
@@ -280,6 +282,7 @@ fun buildSellBillText(
     val shopLine = if (shopHeader.isNotBlank()) "विक्रेता: $shopHeader\n" else ""
     val shopGstinLine = if (!shopGstin.isNullOrBlank()) "विक्रेता GSTIN: $shopGstin\n" else ""
     val shopLicLine = if (!shopLicenceNo.isNullOrBlank()) "विक्रेता लाइसेंस: $shopLicenceNo\n" else ""
+    val shopPhoneLine = if (!shopPhone.isNullOrBlank()) "मो.: $shopPhone\n" else ""
 
     val lotsText = if (lots.isNotEmpty()) {
         lots.mapIndexed { i, lot ->
@@ -296,7 +299,7 @@ fun buildSellBillText(
 
     val amounts = sellSlipAmounts(entry)
     val amountLines = buildString {
-        if (isBos) {
+        if (isBos || entry.partyKind == SellPartyKind.MERCHANT) {
             if (amounts.commissionPaisa > 0) appendLine("कमीशन जोड़: +₹${MandiMathEngine.paisaToRupeesString(amounts.commissionPaisa)}")
             if (amounts.mandiShulkPaisa > 0) appendLine("मंडी शुल्क एवं उपकर: +₹${MandiMathEngine.paisaToRupeesString(amounts.mandiShulkPaisa)}")
             if (amounts.tulakPaisa > 0) appendLine("तुलाई: +₹${MandiMathEngine.paisaToRupeesString(amounts.tulakPaisa)}")
@@ -316,9 +319,10 @@ fun buildSellBillText(
 
     return """
 *$title*
-$shopLine$shopGstinLine${shopLicLine}बिल #: ${slipLabel(entry.slipNo, entry.id)}
+$shopLine$shopGstinLine${shopLicLine}${shopPhoneLine}बिल #: ${slipLabel(entry.slipNo, entry.id)}
+दिनांक: ${receiptDateTime(entry.entryDate)}
 क्रेता: ${buyerName.takeIf { it.isNotBlank() && it != "खरीदार" } ?: entry.buyerId.ifBlank { "खरीदार" }}
-${if (!entry.gstin.isNullOrBlank()) "GSTIN: ${entry.gstin}\n" else ""}${if (!buyerPhone.isNullOrBlank()) "मोबाइल: $buyerPhone\n" else ""}--------------------
+${if (!partyVillage.isNullOrBlank()) "गाँव: $partyVillage\n" else ""}${if (!entry.gstin.isNullOrBlank()) "GSTIN: ${entry.gstin}\n" else ""}${if (!buyerPhone.isNullOrBlank()) "मोबाइल: $buyerPhone\n" else ""}--------------------
 $lotsText
 --------------------
 कुल बोरी: ${entry.bagsCount}
