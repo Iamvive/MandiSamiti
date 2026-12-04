@@ -2186,3 +2186,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - **Unverified**: device check NOT RUN. The Haiku agent installed the staging build on `d93c743` but could not get past the Buy party step (each try opened a new-account draft; all discarded, nothing saved). Auto-rotate was turned off by the agent and restored.
 - **Next**: Vivek checks on the phone: Buy form, type 2000.50 in भाव (expect "2000.50" and the full-rupee error), then 2000 (no error). Light and dark. Then merge the PR.
 - **Device check (2026-12-04)**: Vivek checked the Buy rate fix on Redmi `d93c743` (staging): works. PR #100 merged.
+
+
+## 2026-12-04 (Claude Code (Sonnet 5.5)): chore(sync): project update after bill verification, PR 99 and PR 100
+- Changes: Synchronized project state.
+- Evidence: PR #99 and #100 merged. composeApp jvmTest 535/535 after the Buy rate fix; all modules 917/917 before it. Vivek checked the Buy rate fix on Redmi d93c743.
+- Next: Fix the parchi list card text, old names outside receipts, the WhatsApp image fallback warning; run the dark-theme device check.
