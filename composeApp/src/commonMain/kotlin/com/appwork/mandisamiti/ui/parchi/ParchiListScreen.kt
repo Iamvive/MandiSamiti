@@ -1612,7 +1612,7 @@ private fun VyapariSlipCard(
                             color = MandiPrimaryAction
                         )
                         Text(
-                            text = if (isEnglish) "Base (excl. cuts)" else "बिना आढ़त/मजदूरी",
+                            text = if (isEnglish) "Base (excl. cuts)" else "बिना आढ़त/पल्लेदारी",
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 10.sp,
                             color = MandiTextMuted
@@ -1655,7 +1655,7 @@ private fun VyapariSlipCard(
             val kharchaAmounts = sellSlipAmounts(sell)
             val kharchaPaisa = kharchaAmounts.kharchaPaisa
             Text(
-                text = (if (isEnglish) "Kharcha (arat + labour${if (kharchaAmounts.mandiShulkPaisa > 0L) " + mandi shulk" else ""}): ₹" else "खर्चा (आढ़त + मजदूरी${if (kharchaAmounts.mandiShulkPaisa > 0L) " + मंडी शुल्क" else ""}): ₹") +
+                text = (if (isEnglish) "Kharcha (arat + labour${if (kharchaAmounts.mandiShulkPaisa > 0L) " + mandi shulk" else ""}): ₹" else "खर्चा (आढ़त + पल्लेदारी${if (kharchaAmounts.mandiShulkPaisa > 0L) " + मंडी शुल्क" else ""}): ₹") +
                     MandiMathEngine.formatIndianGrouping(kharchaPaisa / 100),
                 style = MaterialTheme.typography.bodySmall,
                 color = MandiTextSecondary

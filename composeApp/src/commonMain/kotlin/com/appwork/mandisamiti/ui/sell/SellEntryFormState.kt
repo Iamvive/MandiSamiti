@@ -8,6 +8,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.appwork.mandisamiti.domain.id.IdGenerator
 import com.appwork.mandisamiti.domain.math.BuySellMath
 import com.appwork.mandisamiti.domain.math.MandiMathEngine
+import com.appwork.mandisamiti.domain.math.roundUpToRupee
 import com.appwork.mandisamiti.domain.math.sellSlipAmounts
 import com.appwork.mandisamiti.domain.model.BillMode
 import com.appwork.mandisamiti.domain.model.Khaate
@@ -389,11 +390,12 @@ class SellEntryFormState(
         val gross = ledger?.grossPaisa ?: calculatedLots.sumOf { it.grossPaisa }
 
         if (isKhaate) {
+            val rounded = roundUpToRupee(gross)
             return SellAggregateResult(
                 totalBags = totalBags, totalWeightGrams = totalWeight, grossPaisa = gross,
-                commissionPaisa = 0L, labourPaisa = 0L, mandiShulkPaisa = 0L, krishakCessPaisa = 0L,
-                tulakPaisa = 0L, totalReceivablePaisa = gross, advanceReceivedPaisa = 0L,
-                balanceDuePaisa = gross, lots = calculatedLots,
+                commissionPaisa = 0L, labourPaisa = rounded.diffPaisa, mandiShulkPaisa = 0L, krishakCessPaisa = 0L,
+                tulakPaisa = 0L, totalReceivablePaisa = rounded.roundedPaisa, advanceReceivedPaisa = 0L,
+                balanceDuePaisa = rounded.roundedPaisa, lots = calculatedLots,
             )
         }
 
@@ -428,17 +430,14 @@ class SellEntryFormState(
         val nominalLabour = if (labourRatePaisa > 0L) MandiMathEngine.grossAmountPaisa(totalWeight, labourRatePaisa) else 0L
 
         if (isBos) {
-            // Bill of Supply keeps exact 2-decimal paisa amounts with no rounding corrections.
+            // Bill of Supply to vyapari keeps exact 2-decimal paisa amounts (O1 blocked).
             labourPaisa = nominalLabour
             totalReceivable = gross + commissionPaisa + mandiShulkPaisa + labourPaisa
-        } else if (labourRatePaisa > 0L) {
-            val raw = gross + commissionPaisa + nominalLabour
-            totalReceivable = (raw + 50L).floorDiv(100L) * 100L
-            labourPaisa = nominalLabour + (totalReceivable - raw)
         } else {
-            val raw = gross + commissionPaisa
-            totalReceivable = (raw + 50L).floorDiv(100L) * 100L
-            labourPaisa = totalReceivable - raw
+            val raw = gross + commissionPaisa + nominalLabour
+            val rounded = roundUpToRupee(raw)
+            totalReceivable = rounded.roundedPaisa
+            labourPaisa = nominalLabour + rounded.diffPaisa
         }
 
         val advancePaisa = if (ledger != null && advanceReceived == unparsedHeader?.advance) {
@@ -489,9 +488,19 @@ class SellEntryFormState(
             isRequired = (billMode == BillMode.BILL_OF_SUPPLY && partyKind == SellPartyKind.MERCHANT)
         )
 
-    /** Bill of Supply allows decimal rates up to 2 decimal places; Normal and Khaate slips require whole rupees. */
+    /** All Sell modes allow decimal rates up to 2 decimal places (Normal, Khaate, Customer, and Vyapari BoS). */
     val allowDecimalRate: Boolean
-        get() = !isKhaate && billMode == BillMode.BILL_OF_SUPPLY && partyKind == SellPartyKind.MERCHANT
+        get() = true
+
+    fun advanceReceivedError(): String? {
+        val raw = advanceReceived.trim()
+        if (raw.isEmpty()) return null
+        if (unparsedLedger != null && advanceReceived == unparsedHeader?.advance) return null
+        val paisa = MandiMathEngine.parseRupeesToPaisa(raw)
+        return if (raw.contains('.') || paisa % 100L != 0L) {
+            "अग्रिम राशि पूरे रुपये में दर्ज करें"
+        } else null
+    }
 
     fun validateLots(): List<SellLotValidation> = lots.map { it.validate(allowDecimalRate = allowDecimalRate) }
 
@@ -528,6 +537,7 @@ class SellEntryFormState(
         val preview = aggregatePreview()
         if (preview.grossPaisa <= 0) return "कम से कम 1 फसल का वजन और भाव दर्ज करें"
 
+        advanceReceivedError()?.let { return it }
         cashDayError(clock, timeZone)?.let { return it }
         return null
     }

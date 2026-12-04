@@ -1,10 +1,22 @@
 package com.appwork.mandisamiti.platform
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.core.content.FileProvider
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 
@@ -13,7 +25,8 @@ actual class WhatsAppShareManager(private val context: Context) {
     actual fun shareReceiptImage(
         imageBytes: ByteArray,
         phoneNumber: String?,
-        caption: String
+        caption: String,
+        app: WhatsAppApp?
     ) {
         try {
             val cachePath = File(context.cacheDir, "receipts")
@@ -27,22 +40,114 @@ actual class WhatsAppShareManager(private val context: Context) {
                 receiptFile
             )
 
+            val target = app ?: installedApps().firstOrNull()
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, contentUri)
                 putExtra(Intent.EXTRA_TEXT, caption)
+                if (!phoneNumber.isNullOrBlank()) {
+                    val digits = phoneNumber.filter { it.isDigit() }.takeLast(10)
+                    if (digits.length == 10) {
+                        putExtra("jid", "91$digits@s.whatsapp.net")
+                    }
+                }
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                setPackage("com.whatsapp")
+                if (target != null) {
+                    setPackage(target.packageName)
+                }
             }
 
+            if (target != null) {
+                shareIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                try {
+                    context.startActivity(shareIntent)
+                    return
+                } catch (_: ActivityNotFoundException) {
+                    // Fall through to chooser
+                }
+            }
             startChooser(shareIntent, "पर्ची व्हाट्सएप पर भेजें")
         } catch (e: Exception) {
-            // Fallback to generic share sheet
-            val genericIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, caption)
+            shareText(caption, phoneNumber, app)
+        }
+    }
+
+    private fun findActivity(ctx: Context): Activity? {
+        var cur: Context? = ctx
+        while (cur is ContextWrapper) {
+            if (cur is Activity) return cur
+            cur = cur.baseContext
+        }
+        return null
+    }
+
+    actual fun shareReceiptHtml(
+        htmlContent: String,
+        caption: String,
+        phoneNumber: String?,
+        app: WhatsAppApp?
+    ) {
+        val mainHandler = Handler(Looper.getMainLooper())
+        mainHandler.post {
+            val activity = findActivity(context)
+            val decor = activity?.window?.decorView as? ViewGroup
+            if (activity == null || decor == null) {
+                shareText(caption, phoneNumber, app)
+                return@post
             }
-            startChooser(genericIntent, "शेयर करें")
+            var handled = false
+            val width = 800
+            val webView = WebView(activity).apply {
+                settings.javaScriptEnabled = false
+                setBackgroundColor(Color.WHITE)
+                visibility = View.INVISIBLE
+                layoutParams = ViewGroup.LayoutParams(width, 1200)
+            }
+            val cleanup = {
+                decor.removeView(webView)
+                webView.destroy()
+            }
+            val fallbackRunnable = Runnable {
+                if (!handled) {
+                    handled = true
+                    cleanup()
+                    shareText(caption, phoneNumber, app)
+                }
+            }
+            mainHandler.postDelayed(fallbackRunnable, 2500L)
+
+            webView.webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    webView.postDelayed({
+                        if (handled) return@postDelayed
+                        handled = true
+                        mainHandler.removeCallbacks(fallbackRunnable)
+                        try {
+                            @Suppress("DEPRECATION")
+                            val height = (webView.contentHeight * webView.scale).toInt().coerceIn(400, 4000)
+                            webView.measure(
+                                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+                            )
+                            webView.layout(0, 0, width, height)
+                            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                            val canvas = Canvas(bitmap)
+                            canvas.drawColor(Color.WHITE)
+                            webView.draw(canvas)
+                            val baos = ByteArrayOutputStream()
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, baos)
+                            bitmap.recycle()
+                            cleanup()
+                            shareReceiptImage(baos.toByteArray(), phoneNumber, caption, app)
+                        } catch (_: Exception) {
+                            cleanup()
+                            shareText(caption, phoneNumber, app)
+                        }
+                    }, 200L)
+                }
+            }
+            decor.addView(webView)
+            webView.loadDataWithBaseURL(null, htmlContent, "text/html", "UTF-8", null)
         }
     }
 

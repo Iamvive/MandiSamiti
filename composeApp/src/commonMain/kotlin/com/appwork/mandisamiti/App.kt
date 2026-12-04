@@ -1089,8 +1089,8 @@ fun App(
                             buyEntry = buyRepo.getBuyEntryById(screen.id)
                         }
                     },
-                    onShareWhatsApp = { text, phone, app ->
-                        whatsAppShareManager.shareText(text, phone, app)
+                    onShareWhatsApp = { text, html, phone, app ->
+                        whatsAppShareManager.shareReceiptHtml(html, text, phone, app)
                         coroutineScope.launch {
                             try {
                                 analytics.track(AnalyticsEventName.SLIP_SHARED)
@@ -1307,8 +1307,8 @@ fun App(
                             sellEntry = sellRepo.getSellEntryById(screen.id)
                         }
                     },
-                    onShareWhatsApp = { text, phone, app ->
-                        whatsAppShareManager.shareText(text, phone, app)
+                    onShareWhatsApp = { text, html, phone, app ->
+                        whatsAppShareManager.shareReceiptHtml(html, text, phone, app)
                         coroutineScope.launch {
                             try {
                                 analytics.track(AnalyticsEventName.SLIP_SHARED)

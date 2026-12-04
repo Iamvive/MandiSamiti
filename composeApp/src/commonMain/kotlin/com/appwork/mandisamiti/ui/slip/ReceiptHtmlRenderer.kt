@@ -339,9 +339,15 @@ object ReceiptHtmlRenderer {
             // Summary Table
             appendLine("<table class=\"summary-table\">")
             appendLine("<tr>")
-            appendLine("<td>कुल असल राशि (Gross):</td>")
-            appendLine("<td class=\"text-right\">₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}</td>")
+            appendLine("<td>कुल वजन:</td>")
+            appendLine("<td class=\"text-right\">${MandiMathEngine.formatQuintals(entry.totalWeightGrams)} क्विंटल</td>")
             appendLine("</tr>")
+            if (entry.grossPaisa > 0L) {
+                appendLine("<tr>")
+                appendLine("<td>माल की कीमत:</td>")
+                appendLine("<td class=\"text-right\">₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}</td>")
+                appendLine("</tr>")
+            }
 
             val totalDeductions = entry.labourPaisa + entry.commissionPaisa
             if (totalDeductions > 0L) {
@@ -352,13 +358,13 @@ object ReceiptHtmlRenderer {
             }
 
             appendLine("<tr class=\"parchi-rashi\">")
-            appendLine("<td>पर्ची राशि:</td>")
+            appendLine("<td>शुद्ध देय:</td>")
             appendLine("<td class=\"text-right\">₹${MandiMathEngine.paisaToRupeesString(entry.netPayablePaisa)}</td>")
             appendLine("</tr>")
 
             if (entry.advancePaidPaisa > 0L) {
                 appendLine("<tr>")
-                appendLine("<td>अग्रिम / पेशगी:</td>")
+                appendLine("<td>अग्रिम:</td>")
                 appendLine("<td class=\"text-right\">- ₹${MandiMathEngine.paisaToRupeesString(entry.advancePaidPaisa)}</td>")
                 appendLine("</tr>")
             }
@@ -372,13 +378,13 @@ object ReceiptHtmlRenderer {
 
             if (entry.advancePaidPaisa > 0L || loanCutPaisa > 0L) {
                 appendLine("<tr class=\"grand-total\">")
-                appendLine("<td>अंतिम देय राशि (Final Payable):</td>")
+                appendLine("<td>अंतिम देय राशि:</td>")
                 appendLine("<td class=\"text-right\">${MandiMathEngine.formatRupees(postDeduction)}</td>")
                 appendLine("</tr>")
             }
 
             if (payments.isNotEmpty()) {
-                payments.forEach { p ->
+                payments.filter { it.amountPaisa > 0L }.forEach { p ->
                     appendLine("<tr>")
                     appendLine("<td>• नकद भुगतान · ${receiptDateShort(p.transactionDate)}:</td>")
                     appendLine("<td class=\"text-right\">- ₹${MandiMathEngine.paisaToRupeesString(p.amountPaisa)}</td>")
@@ -394,7 +400,7 @@ object ReceiptHtmlRenderer {
             if (cashPaid > 0L || payments.isNotEmpty()) {
                 if (leftPaisa > 0L) {
                     appendLine("<tr class=\"grand-total\">")
-                    appendLine("<td>बाकी राशि (Balance Due):</td>")
+                    appendLine("<td>बाकी देय:</td>")
                     appendLine("<td class=\"text-right\">${MandiMathEngine.formatRupees(leftPaisa)}</td>")
                     appendLine("</tr>")
                 } else {
@@ -536,22 +542,35 @@ object ReceiptHtmlRenderer {
             // Summary Table
             appendLine("<table class=\"summary-table\">")
             appendLine("<tr>")
-            appendLine("<td>कुल असल राशि (Gross):</td>")
-            appendLine("<td class=\"text-right\">₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}</td>")
+            appendLine("<td>कुल वजन:</td>")
+            appendLine("<td class=\"text-right\">${MandiMathEngine.formatQuintals(entry.totalWeightGrams)} क्विंटल</td>")
             appendLine("</tr>")
+            if (entry.grossPaisa > 0L) {
+                appendLine("<tr>")
+                appendLine("<td>कुल असल राशि:</td>")
+                appendLine("<td class=\"text-right\">₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}</td>")
+                appendLine("</tr>")
+            }
 
             if (isBos || entry.partyKind == SellPartyKind.MERCHANT) {
+                if (amounts.mandiShulkPaisa > 0L) {
+                    appendLine("<tr>")
+                    appendLine("<td>मंडी शुल्क (1.5%):</td>")
+                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.mandiShulkPaisa)}</td>")
+                    appendLine("</tr>")
+                }
+
                 if (amounts.commissionPaisa > 0L) {
                     appendLine("<tr>")
-                    appendLine("<td>कमीशन जोड़:</td>")
+                    appendLine("<td>आढ़त:</td>")
                     appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.commissionPaisa)}</td>")
                     appendLine("</tr>")
                 }
 
-                if (amounts.mandiShulkPaisa > 0L) {
+                if (amounts.labourPaisa > 0L) {
                     appendLine("<tr>")
-                    appendLine("<td>मंडी शुल्क एवं उपकर:</td>")
-                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.mandiShulkPaisa)}</td>")
+                    appendLine("<td>पल्लेदारी:</td>")
+                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.labourPaisa)}</td>")
                     appendLine("</tr>")
                 }
 
@@ -562,44 +581,51 @@ object ReceiptHtmlRenderer {
                     appendLine("</tr>")
                 }
 
+                if (amounts.kharchaPaisa > 0L) {
+                    appendLine("<tr>")
+                    appendLine("<td>${amounts.kharchaLabelHi}:</td>")
+                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.kharchaPaisa)}</td>")
+                    appendLine("</tr>")
+                }
+            } else {
+                if (amounts.commissionPaisa > 0L) {
+                    appendLine("<tr>")
+                    appendLine("<td>आढ़त:</td>")
+                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.commissionPaisa)}</td>")
+                    appendLine("</tr>")
+                }
+
                 if (amounts.labourPaisa > 0L) {
                     appendLine("<tr>")
-                    appendLine("<td>मजदूरी:</td>")
+                    appendLine("<td>पल्लेदारी:</td>")
                     appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.labourPaisa)}</td>")
                     appendLine("</tr>")
                 }
 
-                val kharchaPaisa = amounts.kharchaPaisa
-                if (kharchaPaisa > 0L) {
+                if (amounts.kharchaPaisa > 0L) {
                     appendLine("<tr>")
                     appendLine("<td>${amounts.kharchaLabelHi}:</td>")
-                    appendLine("<td class=\"text-right\">₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}</td>")
-                    appendLine("</tr>")
-                }
-            } else {
-                val customerKharcha = (entry.totalReceivablePaisa - entry.grossPaisa).coerceAtLeast(0L)
-                if (customerKharcha > 0L) {
-                    appendLine("<tr>")
-                    appendLine("<td>कुल खर्चा:</td>")
-                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(customerKharcha)}</td>")
+                    appendLine("<td class=\"text-right\">+ ₹${MandiMathEngine.paisaToRupeesString(amounts.kharchaPaisa)}</td>")
                     appendLine("</tr>")
                 }
             }
 
             appendLine("<tr class=\"grand-total\">")
-            appendLine("<td>कुल देय राशि (Total Receivable):</td>")
+            appendLine("<td>कुल देय राशि:</td>")
             appendLine("<td class=\"text-right\">${MandiMathEngine.formatRupees(entry.totalReceivablePaisa)}</td>")
             appendLine("</tr>")
 
             if (entry.receivedPaisa > 0L) {
                 appendLine("<tr>")
-                appendLine("<td>प्राप्त राशि (Received):</td>")
+                appendLine("<td>अग्रिम:</td>")
                 appendLine("<td class=\"text-right\">- ₹${MandiMathEngine.paisaToRupeesString(entry.receivedPaisa)}</td>")
                 appendLine("</tr>")
-                appendLine("<tr class=\"grand-total\">")
-                appendLine("<td>बाकी देय (Balance Due):</td>")
-                appendLine("<td class=\"text-right\">${MandiMathEngine.formatRupees(entry.balanceDuePaisa)}</td>")
-                appendLine("</tr>")
+                if (entry.balanceDuePaisa > 0L) {
+                    appendLine("<tr class=\"grand-total\">")
+                    appendLine("<td>बाकी देय:</td>")
+                    appendLine("<td class=\"text-right\">${MandiMathEngine.formatRupees(entry.balanceDuePaisa)}</td>")
+                    appendLine("</tr>")
+                }
             }
 
             appendLine("</table>")
@@ -712,11 +738,11 @@ object ReceiptHtmlRenderer {
             appendLine("<td class=\"text-right\">₹${MandiMathEngine.paisaToRupeesString(deal.grossAmountPaisa)}</td>")
             appendLine("</tr>")
             appendLine("<tr>")
-            appendLine("<td>पल्लेदारी / मजदूरी:</td>")
+            appendLine("<td>पल्लेदारी:</td>")
             appendLine("<td class=\"text-right\">- ₹$labourRs</td>")
             appendLine("</tr>")
             appendLine("<tr>")
-            appendLine("<td>मंडी आढ़त (कमीशन):</td>")
+            appendLine("<td>आढ़त:</td>")
             appendLine("<td class=\"text-right\">- ₹$commRs</td>")
             appendLine("</tr>")
             if (deal.buyerCommissionPaisa > 0L) {
@@ -726,7 +752,7 @@ object ReceiptHtmlRenderer {
                 appendLine("</tr>")
             }
             appendLine("<tr class=\"grand-total\">")
-            appendLine("<td>किसान शुद्ध देय (Net Payable):</td>")
+            appendLine("<td>शुद्ध देय:</td>")
             appendLine("<td class=\"text-right\">${MandiMathEngine.formatRupees(deal.netFarmerPayablePaisa)}</td>")
             appendLine("</tr>")
             appendLine("</table>")

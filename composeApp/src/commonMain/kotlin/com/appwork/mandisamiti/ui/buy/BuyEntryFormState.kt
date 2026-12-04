@@ -463,6 +463,16 @@ class BuyEntryFormState(
         if (MandiValidators.sanitizeVillage(village).isBlank()) ValidationResult.Invalid("गाँव का नाम दर्ज करें") else ValidationResult.Valid
     fun validateLots(): List<LotValidation> = lots.map { it.validate() }
 
+    fun advancePaidError(): String? {
+        val raw = advancePaid.trim()
+        if (raw.isEmpty()) return null
+        if (unparsedLedger != null && advancePaid == unparsedHeader?.advance) return null
+        val paisa = MandiMathEngine.parseRupeesToPaisa(raw)
+        return if (raw.contains('.') || paisa % 100L != 0L) {
+            "अग्रिम राशि पूरे रुपये में दर्ज करें"
+        } else null
+    }
+
     fun canSave(
         clock: Clock = Clock.System,
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
@@ -478,6 +488,7 @@ class BuyEntryFormState(
         if (agg.totalGrossPaisa <= 0) return false
         if (agg.payoutPaisa < 0) return false
         if (loanCutError() != null) return false
+        if (advancePaidError() != null) return false
         if (parchiDateError(clock, timeZone) != null) return false
         if (cashDayError(clock, timeZone) != null) return false
         return true
@@ -505,6 +516,7 @@ class BuyEntryFormState(
         val agg = aggregatePreview()
         if (agg.totalGrossPaisa <= 0) return "कुल राशि शून्य से अधिक होनी चाहिए"
         loanCutError()?.let { return it }
+        advancePaidError()?.let { return it }
         cashDayError(clock, timeZone)?.let { return it }
         if (agg.payoutPaisa < 0) return "चेतावनी: पेशगी और उधार कटौती कुल हिसाब से अधिक है"
         return null

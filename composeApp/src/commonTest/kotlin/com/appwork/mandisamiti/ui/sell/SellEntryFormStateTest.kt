@@ -300,11 +300,11 @@ class SellEntryFormStateTest {
         assertEquals(0L, preview.tulakPaisa)
         // Trader labour nominal = 5.21 * 5 = 26.05 Rs = 2,605 paisa
         // Raw total = 1,042,000 + 10,420 + 2,605 = 1,055,025 paisa
-        // Rounded to nearest rupee: 1,055,000 paisa
-        assertEquals(1_055_000L, preview.totalReceivablePaisa)
+        // Rounded UP to next full rupee: 1,055,100 paisa
+        assertEquals(1_055_100L, preview.totalReceivablePaisa)
         assertEquals(0L, preview.totalReceivablePaisa % 100L)
-        // Labour absorbs rounding: 2,605 + (1,055,000 - 1,055,025) = 2,605 - 25 = 2,580 paisa
-        assertEquals(2_580L, preview.labourPaisa)
+        // Labour absorbs rounding: 2,605 + (1,055,100 - 1,055,025) = 2,605 + 75 = 2,680 paisa
+        assertEquals(2_680L, preview.labourPaisa)
         assertEquals(preview.grossPaisa + preview.commissionPaisa + preview.tulakPaisa + preview.mandiShulkPaisa + preview.labourPaisa, preview.totalReceivablePaisa)
     }
 
@@ -435,10 +435,116 @@ class SellEntryFormStateTest {
         assertFalse(state.canSave())
         assertTrue(state.validationReason()?.contains("2 दशमलव") == true)
 
-        // Switching back to NORMAL rejects decimal rate
+        // Switching to NORMAL also allows 2-decimal rate and rounds total up
         state.lots[0].ratePerQuintal = "2500.75"
         state.setMode(BillMode.NORMAL)
+        assertTrue(state.canSave())
+        assertEquals(0L, state.aggregatePreview().totalReceivablePaisa % 100L)
+    }
+
+    @Test
+    fun totalReceivableMod100IsZeroAcrossSellModesInScope() {
+        val settings = TradeSettings(
+            buyerCommissionBps = 100L,
+            customerCommissionBps = 100L,
+            sellLabourPaisaPerQuintal = 500L
+        )
+        // 1. Normal Vyapari
+        val normalVyapari = SellEntryFormState(settings).apply {
+            buyerName = "Trader A"
+            updatePhone("9876543210")
+            village = "सीहोर"
+            setParty(SellPartyKind.MERCHANT)
+            setMode(BillMode.NORMAL)
+            lots[0].bags = "5"
+            lots[0].weightPerBagKg = "50.33"
+            lots[0].ratePerQuintal = "2050.25"
+        }
+        assertTrue(normalVyapari.canSave())
+        assertEquals(0L, normalVyapari.aggregatePreview().totalReceivablePaisa % 100L)
+
+        // 2. Khaate
+        val khaate = SellEntryFormState(settings).apply {
+            isKhaate = true
+            lots[0].bags = "5"
+            lots[0].weightPerBagKg = "50.33"
+            lots[0].ratePerQuintal = "2050.25"
+        }
+        assertTrue(khaate.canSave())
+        assertEquals(0L, khaate.aggregatePreview().totalReceivablePaisa % 100L)
+
+        // 3. Customer Normal
+        val customerNormal = SellEntryFormState(settings).apply {
+            buyerName = "Customer A"
+            updatePhone("9876543210")
+            village = "सीहोर"
+            setParty(SellPartyKind.CUSTOMER)
+            setMode(BillMode.NORMAL)
+            lots[0].bags = "5"
+            lots[0].weightPerBagKg = "50.33"
+            lots[0].ratePerQuintal = "2050.25"
+        }
+        assertTrue(customerNormal.canSave())
+        assertEquals(0L, customerNormal.aggregatePreview().totalReceivablePaisa % 100L)
+
+        // 4. Customer Bill of Supply: no mandi shulk, full rupee rounded up
+        val customerBos = SellEntryFormState(settings).apply {
+            buyerName = "Customer B"
+            updatePhone("9876543210")
+            village = "सीहोर"
+            setParty(SellPartyKind.CUSTOMER)
+            setMode(BillMode.BILL_OF_SUPPLY)
+            lots[0].bags = "5"
+            lots[0].weightPerBagKg = "50.33"
+            lots[0].ratePerQuintal = "2050.25"
+        }
+        assertTrue(customerBos.canSave())
+        val bosPreview = customerBos.aggregatePreview()
+        assertEquals(0L, bosPreview.mandiShulkPaisa)
+        assertEquals(0L, bosPreview.totalReceivablePaisa % 100L)
+    }
+
+    @Test
+    fun roundUpExample527762To5278WithMajoori1358() {
+        // 264 kg (2.64 qtl) at Rs 1,993.94/qtl -> gross = 526,400? Let's pick exact values:
+        // 2.64 qtl * Rs 1,994.10? Even simpler: 264_000g (2.64 qtl), rate = 200_000?
+        // With 100_000g (1.00 qtl), rate = 5264.42 (526_442), arat 0%, labour Rs 13.20/qtl (1_320):
+        // raw = 526_442 + 0 + 1_320 = 527_762 (Rs 5,277.62) -> rounds UP to 527_800 (Rs 5,278), majoori = 1_320 + 38 = 1_358 (Rs 13.58)
+        val settings = TradeSettings(
+            buyerCommissionBps = 0L,
+            customerCommissionBps = 0L,
+            sellLabourPaisaPerQuintal = 1_320L
+        )
+        val state = SellEntryFormState(settings).apply {
+            buyerName = "Customer"
+            updatePhone("9876543210")
+            village = "सीहोर"
+            setParty(SellPartyKind.CUSTOMER)
+            lots[0].bags = "2"
+            lots[0].weightPerBagKg = "50"
+            lots[0].ratePerQuintal = "5264.42"
+        }
+        val preview = state.aggregatePreview()
+        assertEquals(526_442L, preview.grossPaisa)
+        assertEquals(527_800L, preview.totalReceivablePaisa)
+        assertEquals(1_358L, preview.labourPaisa)
+    }
+
+    @Test
+    fun advanceRejectsPaise() {
+        val state = SellEntryFormState().apply {
+            buyerName = "Trader"
+            updatePhone("9876543210")
+            village = "सीहोर"
+            lots[0].bags = "1"
+            lots[0].weightPerBagKg = "50"
+            lots[0].ratePerQuintal = "2000"
+            advanceReceived = "100.50"
+        }
         assertFalse(state.canSave())
         assertTrue(state.validationReason()?.contains("पूरे रुपये") == true)
+
+        state.advanceReceived = "100"
+        assertTrue(state.canSave())
     }
 }

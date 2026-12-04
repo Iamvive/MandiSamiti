@@ -82,7 +82,7 @@ class ReceiptHtmlRendererTest {
         assertTrue(html.contains("10,420"), "Must contain gross amount")
         assertTrue(html.contains("500"), "Must contain advance amount")
         assertTrue(html.contains("किसान खरीद पर्चा"), "Must contain slip title")
-        assertFalse(html.contains("माल की कीमत"), "A single lot must not add माल की कीमत")
+        assertTrue(html.contains("माल की कीमत:"), "Must show माल की कीमत")
         assertTrue(html.contains("मो.: 9876543210"), "Print HTML must include the shop mobile")
     }
 
@@ -143,10 +143,9 @@ class ReceiptHtmlRendererTest {
         assertTrue(html.contains("8 × 50 + 0 = 4.00 क्विंटल × ₹5,000"), "Must contain second lot equation")
         val goodsAt = html.indexOf("माल की कीमत")
         val secondLotAt = html.indexOf("8 × 50 + 0 = 4.00 क्विंटल × ₹5,000")
-        val grossAt = html.indexOf("कुल असल राशि")
+        val summaryGoodsAt = html.lastIndexOf("माल की कीमत:")
         assertTrue(goodsAt > secondLotAt, "माल की कीमत must sit immediately after the lot lines")
-        assertTrue(goodsAt < grossAt, "माल की कीमत must sit before the gross summary")
-        assertEquals(rowAmount(html, "माल की कीमत"), rowAmount(html, "कुल असल राशि"))
+        assertTrue(summaryGoodsAt > goodsAt, "Summary माल की कीमत must appear in summary table")
         assertEquals("33,200", rowAmount(html, "माल की कीमत"))
     }
 
@@ -307,9 +306,9 @@ class ReceiptHtmlRendererTest {
         assertTrue(!html.contains("कमीशन कटौती:"), "Must not split commission in Buy PDF")
         assertTrue(html.contains("- ₹1,000"), "Combined expense must be ₹1,000")
 
-        // 2. पर्ची राशि
-        assertTrue(html.contains("<td>पर्ची राशि:</td>"), "Must have 'पर्ची राशि:' line")
-        assertTrue(html.contains("₹49,000"), "Slip value must be ₹49,000")
+        // 2. शुद्ध देय
+        assertTrue(html.contains("<td>शुद्ध देय:</td>"), "Must have 'शुद्ध देय:' line")
+        assertTrue(html.contains("₹49,000"), "Net payable must be ₹49,000")
 
         // 3. Payment timeline with dates
         val date1 = com.appwork.mandisamiti.domain.model.receiptDateShort(1731670000000L)

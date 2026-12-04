@@ -99,17 +99,17 @@ class BuyReceiptPaymentHistoryTest {
         assertFalse(slipText.contains("मजदूरी कटौती"), "Must NOT split labour in share text")
         assertFalse(slipText.contains("कमीशन कटौती"), "Must NOT split commission in share text")
 
-        // Sequence: Gross -> पर्ची राशि (bold and framed with separators)
-        assertTrue(slipText.contains("कुल राशि: ₹50,000"), "Must contain gross")
-        assertTrue(slipText.contains("--------------------\n*पर्ची राशि: ₹49,000*\n--------------------"), "Parchi Rashi must be bold and framed with separators in share text")
-        assertTrue(slipText.contains("पर्ची राशि: ₹49,000"), "Must contain slip value")
+        // Sequence: माल की कीमत -> शुद्ध देय (bold and framed with separators)
+        assertTrue(slipText.contains("माल की कीमत: ₹50,000"), "Must contain gross")
+        assertTrue(slipText.contains("--------------------\n*शुद्ध देय: ₹49,000*\n--------------------"), "Shuddha Dey must be bold and framed with separators in share text")
+        assertTrue(slipText.contains("शुद्ध देय: ₹49,000"), "Must contain net payable")
 
         // Payment installment timeline with date stamps
         val day1Date = receiptDateShort(day1Millis)
         val day2Date = receiptDateShort(day2Millis)
         assertTrue(slipText.contains("• नकद भुगतान · $day1Date: -₹25,000"), "Must contain Day 1 payment with date")
         assertTrue(slipText.contains("• नकद भुगतान · $day2Date: -₹12,000"), "Must contain Day 2 payment with date")
-        assertTrue(slipText.contains("बाकी राशि: ₹12,000"), "Must show remaining balance ₹12,000")
+        assertTrue(slipText.contains("बाकी देय: ₹12,000"), "Must show remaining balance ₹12,000")
 
         // 2. Verify A5 Print HTML
         val html = ReceiptHtmlRenderer.renderBuyReceiptHtml(
@@ -122,7 +122,7 @@ class BuyReceiptPaymentHistoryTest {
         assertTrue(html.contains("<td>कुल खर्चा:</td>"), "A5 print must contain single 'कुल खर्चा:' row")
         assertFalse(html.contains("मजदूरी + आढ़त"), "A5 print must NOT mention 'मजदूरी + आढ़त'")
         assertTrue(html.contains("<tr class=\"parchi-rashi\">"), "A5 print must contain 'parchi-rashi' class row")
-        assertTrue(html.contains("<td>पर्ची राशि:</td>"), "A5 print must contain 'पर्ची राशि:' row")
+        assertTrue(html.contains("<td>शुद्ध देय:</td>"), "A5 print must contain 'शुद्ध देय:' row")
         assertTrue(html.contains("• नकद भुगतान · $day1Date:"), "A5 print must contain Day 1 payment with date")
         assertTrue(html.contains("- ₹25,000"), "A5 print must show ₹25,000 deduction")
         assertTrue(html.contains("• नकद भुगतान · $day2Date:"), "A5 print must contain Day 2 payment with date")

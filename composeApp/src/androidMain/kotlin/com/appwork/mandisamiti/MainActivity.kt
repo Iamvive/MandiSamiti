@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
             database.appDatabaseQueries.backfillPartiesFromLendEntries()
         }
         ttsManager = SoundboxTtsManager(applicationContext)
-        val whatsAppShareManager = WhatsAppShareManager(applicationContext)
+        val whatsAppShareManager = WhatsAppShareManager(this)
         val receiptPrinter = ReceiptPrinter(this)
         val sessionStore = AndroidSessionStore(applicationContext)
         if (sessionStore.current() == null) {

@@ -4,7 +4,17 @@ actual class WhatsAppShareManager {
     actual fun shareReceiptImage(
         imageBytes: ByteArray,
         phoneNumber: String?,
-        caption: String
+        caption: String,
+        app: WhatsAppApp?
+    ) {
+        // No-op on JVM desktop testing
+    }
+
+    actual fun shareReceiptHtml(
+        htmlContent: String,
+        caption: String,
+        phoneNumber: String?,
+        app: WhatsAppApp?
     ) {
         // No-op on JVM desktop testing
     }
