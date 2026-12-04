@@ -2176,3 +2176,12 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - **Open (feature set to failing)**: parchi list card says "बिना आढ़त/पल्लेदारी" on bills that charge both; Buy rate field drops the dot (2000.50 becomes 200050); old names remain outside receipts (Settings, ledger, dashboard, expense); WhatsApp image falls back to text only with no warning if the WebView fails; dark theme, R3, R10, R11, R12, F2, F8 and the vyapari BoS path not checked on the device; R8 customer BoS is blocked in the form.
 - **Staging test records**: TEST R2 Cust (bills #9, #10), TEST R3 Merchant (bill #11), TEST R9 Kisan (parchi #6).
 - **Next**: Vivek decides which open items to fix. Re-run the device check in dark theme.
+
+## 2026-12-04 19:45 IST (Claude Code, Sonnet 5.5 lead, Haiku device agent)
+- **Merged**: PR #99 (receipt text rows).
+- **Branch**: `fix/buy-rate-decimal-input` from `main`.
+- **Root cause**: `BuyEntryActionsAdapter.kt` Rate field kept only digits. It removed the dot, so "2000.50" became "200050" (rate 100 times too high) with no error.
+- **Change**: the Rate field uses `filterDecimalRateInput`, the same as the weight field. The dot stays and the existing check shows "भाव पूरे रुपये में". Kisan rate with paise stays blocked (owner item O2).
+- **Evidence**: `BuyRateInputTest` (2 tests; the paise test failed before the fix). `:composeApp:jvmTest` 535/535 passed.
+- **Unverified**: device check NOT RUN. The Haiku agent installed the staging build on `d93c743` but could not get past the Buy party step (each try opened a new-account draft; all discarded, nothing saved). Auto-rotate was turned off by the agent and restored.
+- **Next**: Vivek checks on the phone: Buy form, type 2000.50 in भाव (expect "2000.50" and the full-rupee error), then 2000 (no error). Light and dark. Then merge the PR.
