@@ -772,7 +772,7 @@ fun BuyEntryScreenContent(
                 MandiFlatTextField(
                     value = state.rates.commissionPercent,
                     onValueChange = { actions.onCommissionChange(it) },
-                    label = if (isEnglish) "Commission %" else "कमीशन %",
+                    label = if (isEnglish) "Commission %" else "आढ़त %",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                     isTall = true,
                     modifier = Modifier.weight(1f)
@@ -780,7 +780,7 @@ fun BuyEntryScreenContent(
                 MandiFlatTextField(
                     value = state.rates.labourPerBag,
                     onValueChange = { actions.onLabourChange(it) },
-                    label = if (isEnglish) "Labour (₹/bag)" else "मजदूरी (रु/बोरी)",
+                    label = if (isEnglish) "Labour (₹/bag)" else "पल्लेदारी (रु/बोरी)",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                     isTall = true,
                     modifier = Modifier.weight(1f)
@@ -805,11 +805,11 @@ fun BuyEntryScreenContent(
                 }
                 if (!state.isKhaate) {
                     Line(
-                        label = if (isEnglish) "Labour" else "मजदूरी कटौती",
+                        label = if (isEnglish) "Labour" else "पल्लेदारी",
                         amountText = "− ₹${MandiMathEngine.paisaToRupeesString(state.slip.labourPaisa)}"
                     )
                     Line(
-                        label = if (isEnglish) "Commission" else "कमीशन कटौती",
+                        label = if (isEnglish) "Commission" else "आढ़त",
                         amountText = "− ₹${MandiMathEngine.paisaToRupeesString(state.slip.commissionPaisa)}"
                     )
                     Line(
@@ -818,7 +818,7 @@ fun BuyEntryScreenContent(
                     )
                 }
                 TotalLine(
-                    label = if (isEnglish) "Slip value" else "पर्ची राशि",
+                    label = if (isEnglish) "Net payable" else "शुद्ध देय",
                     amountText = MandiMathEngine.formatRupees(state.slip.netPayablePaisa),
                     largeAmount = true,
                     isEmphasized = true
@@ -998,7 +998,7 @@ fun BuyEntryScreenContent(
             // Summary Lines (After the slip calculation card)
             MandiLinesCard {
                 Line(
-                    label = if (isEnglish) "Slip value" else "पर्ची राशि",
+                    label = if (isEnglish) "Net payable" else "शुद्ध देय",
                     amountText = MandiMathEngine.formatRupees(state.slip.netPayablePaisa)
                 )
                 val advPaisa = MandiMathEngine.parseRupeesToPaisa(state.advanceText)

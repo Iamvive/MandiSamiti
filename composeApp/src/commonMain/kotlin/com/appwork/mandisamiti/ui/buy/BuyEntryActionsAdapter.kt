@@ -56,7 +56,7 @@ fun buyEntryActions(
     }
 
     override fun onAdvanceChange(value: String) {
-        formState.advancePaid = value
+        formState.advancePaid = value.filter { it.isDigit() }
     }
 
     override fun onLoanCutChange(value: String) {

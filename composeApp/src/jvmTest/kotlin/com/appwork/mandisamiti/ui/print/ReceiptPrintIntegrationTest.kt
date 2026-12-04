@@ -78,7 +78,7 @@ class ReceiptPrintIntegrationTest {
         assertTrue(printedHtml.contains("#2"))
         assertTrue(printedHtml.contains("10 × 50 + 21 = 5.21 क्विंटल × ₹2,000"))
         assertTrue(printedHtml.contains("मो.: 9876543210"), "Printed buy bill must include the shop mobile")
-        assertFalse(printedHtml.contains("माल की कीमत"), "A single lot print must not add माल की कीमत")
+        assertTrue(printedHtml.contains("माल की कीमत:"), "Printed buy bill must show माल की कीमत")
     }
 
     @Test

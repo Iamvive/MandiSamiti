@@ -176,8 +176,7 @@ class BuyTransactionReceiptTest {
         assertTrue(slipText.contains("श्री गणेश ट्रेडिंग • नवीन अनाज मंडी, मथुरा • दुकान नं. 42"))
         assertTrue(slipText.contains("GSTIN: 09AAAAA0000A1Z5"))
         assertTrue(slipText.contains("लाइसेंस नं.: LIC-42"))
-        assertTrue(slipText.contains("कुल राशि:"), "A single lot keeps the कुल राशि line")
-        assertFalse(slipText.contains("माल की कीमत"), "A single lot must not add माल की कीमत")
+        assertTrue(slipText.contains("माल की कीमत:"), "Slip text must show माल की कीमत")
         assertFalse(slipText.contains("संशोधित"))
         assertTrue(slipText.contains("दिनांक:"))
     }
@@ -222,16 +221,15 @@ class BuyTransactionReceiptTest {
         assertTrue(text.indexOf(second) < text.indexOf(goodsLine))
         assertTrue(text.indexOf(goodsLine) < text.indexOf("कुल वजन: 24.97 क्विंटल"))
         assertTrue(text.contains("कुल वजन: 24.97 क्विंटल"))
-        assertFalse(text.contains("कुल राशि"), "Multi-lot share shows the total once, as माल की कीमत")
-        assertTrue(text.contains("*पर्ची राशि: ₹1,11,560*"))
+        assertFalse(text.contains("कुल राशि"), "Share shows the total as माल की कीमत")
+        assertTrue(text.contains("*शुद्ध देय: ₹1,11,560*"))
         assertTrue(text.contains("कुल खर्चा: -₹1,301"), "WhatsApp buy share shows कुल खर्चा only")
         assertFalse(text.contains("मजदूरी कटौती"), "WhatsApp buy share has no labour breakdown")
         assertFalse(text.contains("कमीशन कटौती"), "WhatsApp buy share has no commission breakdown")
 
         val single = singleLotEntry(lot1)
         val oneLot = buildFarmerSlipText(single, "राम लाल", listOf(lot1))
-        assertFalse(oneLot.contains("माल की कीमत"), "One lot must render like today")
-        assertTrue(oneLot.contains("कुल राशि: ₹54,096"))
+        assertTrue(oneLot.contains("माल की कीमत: ₹54,096"))
         assertTrue(oneLot.contains(first))
         assertFalse(oneLot.contains(second))
 
@@ -241,7 +239,7 @@ class BuyTransactionReceiptTest {
         assertTrue(html.contains("माल की कीमत"))
         assertTrue(html.contains("₹1,12,861"))
         assertTrue(html.indexOf(second) < html.indexOf("माल की कीमत"))
-        assertTrue(html.indexOf("माल की कीमत") < html.indexOf("कुल असल राशि"))
+        assertTrue(html.indexOf("माल की कीमत") < html.lastIndexOf("माल की कीमत:"))
         assertTrue(html.contains("<td>कुल खर्चा:</td>"))
         assertTrue(html.contains("- ₹1,301"))
         assertTrue(html.contains("₹1,11,560"))
@@ -252,7 +250,7 @@ class BuyTransactionReceiptTest {
         )
 
         val oneLotHtml = ReceiptHtmlRenderer.renderBuyReceiptHtml(single, printShop(), "राम लाल", listOf(lot1))
-        assertFalse(oneLotHtml.contains("माल की कीमत"))
+        assertTrue(oneLotHtml.contains("माल की कीमत:"))
         assertTrue(oneLotHtml.contains(first))
         assertFalse(oneLotHtml.contains(second))
 
@@ -265,7 +263,7 @@ class BuyTransactionReceiptTest {
         assertTrue(parsedText.contains("रकम: ₹58,765"))
         assertTrue(parsedText.contains(goodsLine))
         assertFalse(parsedText.contains("कुल राशि"))
-        assertTrue(parsedText.contains("*पर्ची राशि: ₹1,11,560*"))
+        assertTrue(parsedText.contains("*शुद्ध देय: ₹1,11,560*"))
         val parsedHtml = buyReceiptPrintHtml(
             entry = fromRemarks,
             farmerName = "राम लाल",
@@ -310,12 +308,11 @@ class BuyTransactionReceiptTest {
         )
         assertEquals(emptyList(), extractLots(entry))
         val text = buildFarmerSlipText(entry, "राम लाल", listOf(lot1, lot2))
-        assertFalse(text.contains("माल की कीमत"))
-        assertTrue(text.contains("कुल राशि:"))
+        assertTrue(text.contains("माल की कीमत:"))
         assertFalse(text.contains("₹54,096"))
         assertTrue(text.lineSequence().any { it == LOT_DETAIL_UNAVAILABLE })
         val html = ReceiptHtmlRenderer.renderBuyReceiptHtml(entry, printShop(), "राम लाल", listOf(lot1, lot2))
-        assertFalse(html.contains("माल की कीमत"))
+        assertTrue(html.contains("माल की कीमत:"))
         assertFalse(html.contains("₹54,096"))
         assertTrue(html.contains("₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}"))
         assertTrue(html.contains("<td>$LOT_DETAIL_UNAVAILABLE</td>"))

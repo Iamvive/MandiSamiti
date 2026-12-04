@@ -96,7 +96,7 @@ fun BuyTransactionReceiptScreen(
     partyVillage: String? = null,
     partyPhone: String? = null,
     whatsAppApps: () -> List<WhatsAppApp> = { emptyList() },
-    onShareWhatsApp: ((text: String, phone: String?, app: WhatsAppApp?) -> Unit)? = null,
+    onShareWhatsApp: ((text: String, html: String, phone: String?, app: WhatsAppApp?) -> Unit)? = null,
     onPrint: ((String) -> Unit)? = null,
     isEnglish: Boolean = false,
     gallaCashPaisa: Long = 0L,
@@ -230,7 +230,7 @@ fun BuyTransactionReceiptScreen(
                             recipientPhone = recipientPhone,
                             isEnglish = isEnglish,
                             installedApps = whatsAppApps,
-                            onSend = { phone, app -> onShareWhatsApp(slipText, phone, app) },
+                            onSend = { phone, app -> onShareWhatsApp(slipText, slipHtml, phone, app) },
                             primary = false
                         )
                     }
@@ -267,7 +267,7 @@ fun BuyTransactionReceiptScreen(
                             recipientPhone = recipientPhone,
                             isEnglish = isEnglish,
                             installedApps = whatsAppApps,
-                            onSend = { phone, app -> onShareWhatsApp(slipText, phone, app) }
+                            onSend = { phone, app -> onShareWhatsApp(slipText, slipHtml, phone, app) }
                         )
                     }
 
@@ -405,22 +405,23 @@ fun BuyTransactionReceiptScreen(
                     amountText = "${formatQuintals2(entry.totalWeightGrams)} ${if (isEnglish) "Qtl" else "क्विंटल"}"
                 )
 
-                // Labour strictly above Commission
-                Line(
-                    label = if (isEnglish) "Labour" else "मजदूरी कटौती",
-                    amountText = "− ₹${MandiMathEngine.paisaToRupeesString(entry.labourPaisa)}"
-                )
-                Line(
-                    label = if (isEnglish) "Commission" else "कमीशन कटौती",
-                    amountText = "− ₹${MandiMathEngine.paisaToRupeesString(entry.commissionPaisa)}"
-                )
-                Line(
-                    label = if (isEnglish) "Total kharcha" else "कुल खर्चा",
-                    amountText = "− ₹${MandiMathEngine.paisaToRupeesString(entry.labourPaisa + entry.commissionPaisa)}"
-                )
+                if (entry.grossPaisa > 0L) {
+                    Line(
+                        label = if (isEnglish) "Goods value" else "माल की कीमत",
+                        amountText = MandiMathEngine.formatRupees(entry.grossPaisa)
+                    )
+                }
+
+                val totalKharchaPaisa = entry.labourPaisa + entry.commissionPaisa
+                if (totalKharchaPaisa > 0L) {
+                    Line(
+                        label = if (isEnglish) "Total kharcha" else "कुल खर्चा",
+                        amountText = "− ₹${MandiMathEngine.paisaToRupeesString(totalKharchaPaisa)}"
+                    )
+                }
 
                 TotalLine(
-                    label = if (isEnglish) "Slip value" else "पर्ची राशि",
+                    label = if (isEnglish) "Net payable" else "शुद्ध देय",
                     amountText = MandiMathEngine.formatRupees(entry.netPayablePaisa),
                     largeAmount = true,
                     isEmphasized = true
@@ -428,7 +429,7 @@ fun BuyTransactionReceiptScreen(
 
                 if (hasAdvance) {
                     Line(
-                        label = if (isEnglish) "Advance" else "अग्रिम / पेशगी",
+                        label = if (isEnglish) "Advance" else "अग्रिम",
                         amountText = "− ₹${MandiMathEngine.paisaToRupeesString(entry.advancePaidPaisa)}"
                     )
                 }
@@ -450,13 +451,13 @@ fun BuyTransactionReceiptScreen(
 
                 if (cashPaymentPaisa > 0L || payments.isNotEmpty()) {
                     if (payments.isNotEmpty()) {
-                        payments.forEach { p ->
+                        payments.filter { it.amountPaisa > 0L }.forEach { p ->
                             Line(
                                 label = if (isEnglish) "• Cash payment · ${receiptDateShort(p.transactionDate)}" else "• नकद भुगतान · ${receiptDateShort(p.transactionDate)}",
                                 amountText = "− ₹${MandiMathEngine.paisaToRupeesString(p.amountPaisa)}"
                             )
                         }
-                    } else {
+                    } else if (cashPaymentPaisa > 0L) {
                         Line(
                             label = if (isEnglish) "• Cash payment · ${receiptDateShort(entry.updatedAt)}" else "• नकद भुगतान · ${receiptDateShort(entry.updatedAt)}",
                             amountText = "− ₹${MandiMathEngine.paisaToRupeesString(cashPaymentPaisa)}"
@@ -464,7 +465,7 @@ fun BuyTransactionReceiptScreen(
                     }
                     if (leftPaisa > 0L) {
                         TotalLine(
-                            label = if (isEnglish) "Left" else "बाकी",
+                            label = if (isEnglish) "Balance due" else "बाकी देय",
                             amountText = MandiMathEngine.formatRupees(leftPaisa),
                             largeAmount = true
                         )
@@ -631,15 +632,15 @@ fun buildFarmerSlipText(
         appendLine("--------------------")
     }
     appendLine("कुल वजन: ${formatQuintals2(entry.totalWeightGrams)} क्विंटल")
-    if (shownLots.size <= 1) {
-        appendLine("कुल राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
+    if (entry.grossPaisa > 0L) {
+        appendLine("माल की कीमत: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
     }
     val totalKharchaPaisa = entry.labourPaisa + entry.commissionPaisa
     if (totalKharchaPaisa > 0L) {
         appendLine("कुल खर्चा: -₹${MandiMathEngine.paisaToRupeesString(totalKharchaPaisa)}")
     }
     appendLine("--------------------")
-    appendLine("*पर्ची राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.netPayablePaisa)}*")
+    appendLine("*शुद्ध देय: ₹${MandiMathEngine.paisaToRupeesString(entry.netPayablePaisa)}*")
     appendLine("--------------------")
     if (entry.advancePaidPaisa > 0) {
         appendLine("अग्रिम: -₹${MandiMathEngine.paisaToRupeesString(entry.advancePaidPaisa)}")
@@ -656,13 +657,13 @@ fun buildFarmerSlipText(
     }
     val cashPaid = BuyPaymentCalculations.calculateCashPayment(entry.paidPaisa, entry.advancePaidPaisa, loanCutPaisa)
     if (payments.isNotEmpty()) {
-        payments.forEach { p ->
+        payments.filter { it.amountPaisa > 0L }.forEach { p ->
             appendLine("• नकद भुगतान · ${receiptDateShort(p.transactionDate)}: -₹${MandiMathEngine.paisaToRupeesString(p.amountPaisa)}")
         }
         appendLine("--------------------")
         val left = BuyPaymentCalculations.calculateRemainingLeft(postDeduction, cashPaid)
         if (left > 0) {
-            appendLine("*बाकी राशि: ${MandiMathEngine.formatRupees(left)}*")
+            appendLine("*बाकी देय: ${MandiMathEngine.formatRupees(left)}*")
         } else {
             appendLine("*स्थिति: पूर्ण चुकता*")
         }
@@ -671,7 +672,7 @@ fun buildFarmerSlipText(
         appendLine("• नकद भुगतान · ${receiptDateShort(entry.updatedAt)}: -₹${MandiMathEngine.paisaToRupeesString(cashPaid)}")
         appendLine("--------------------")
         if (left > 0) {
-            appendLine("*बाकी राशि: ${MandiMathEngine.formatRupees(left)}*")
+            appendLine("*बाकी देय: ${MandiMathEngine.formatRupees(left)}*")
         } else {
             appendLine("*स्थिति: पूर्ण चुकता*")
         }

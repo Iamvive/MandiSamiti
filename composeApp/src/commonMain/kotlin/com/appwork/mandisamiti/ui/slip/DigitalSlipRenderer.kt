@@ -53,7 +53,7 @@ object DigitalSlipRenderer {
             appendLine("✨ *शुद्ध वजन (Net):* $netQ कुंतल")
             appendLine("━━━━━━━━━━━━━━━━━━━━━")
             appendLine("💵 *कुल रकम:* ₹ ${MandiMathEngine.paisaToRupeesString(deal.grossAmountPaisa)}")
-            appendLine("➖ *पल्लेदारी / मजदूरी:* ₹ $labourRs")
+            appendLine("➖ *पल्लेदारी:* ₹ $labourRs")
             appendLine("➖ *मंडी आढ़त:* ₹ $commRs")
             if (deal.buyerCommissionPaisa > 0L) {
                 val buyerCommRs = MandiMathEngine.paisaToRupeesString(deal.buyerCommissionPaisa)

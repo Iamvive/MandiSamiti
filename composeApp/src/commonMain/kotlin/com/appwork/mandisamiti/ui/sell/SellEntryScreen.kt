@@ -741,7 +741,7 @@ fun SellEntryScreen(
                 MandiFlatTextField(
                     value = formState.commissionPercent,
                     onValueChange = { formState.commissionPercent = it },
-                    label = if (isEnglish) "Commission %" else "कमीशन %",
+                    label = if (isEnglish) "Commission %" else "आढ़त %",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                     isTall = true,
                     modifier = Modifier.weight(1f)
@@ -750,7 +750,7 @@ fun SellEntryScreen(
                 MandiFlatTextField(
                     value = formState.labourPerQuintal,
                     onValueChange = { formState.labourPerQuintal = it },
-                    label = if (isEnglish) "Labour (₹/qtl)" else "मजदूरी (रु/क्विंटल)",
+                    label = if (isEnglish) "Labour (₹/qtl)" else "पल्लेदारी (रु/क्विंटल)",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                     isTall = true,
                     modifier = Modifier.weight(1f)
@@ -779,36 +779,32 @@ fun SellEntryScreen(
                 if (!isBos) {
                     if (preview.commissionPaisa > 0) {
                         Line(
-                            label = if (isEnglish) "Commission" else "कमीशन जोड़ (+)",
+                            label = if (isEnglish) "Commission" else "आढ़त",
                             amountText = "+ ₹${MandiMathEngine.paisaToRupeesString(preview.commissionPaisa)}"
                         )
                     }
                     if (preview.labourPaisa > 0) {
                         Line(
-                            label = if (isEnglish) "Labour" else "मजदूरी जोड़ (+)",
+                            label = if (isEnglish) "Labour" else "पल्लेदारी",
                             amountText = "+ ₹${MandiMathEngine.paisaToRupeesString(preview.labourPaisa)}"
                         )
                     }
                 } else {
-                    Line(
-                        label = if (isEnglish) "Mandi Tax (1.5%)" else "मंडी शुल्क (1.5%)",
-                        amountText = "+ ₹${MandiMathEngine.paisaToRupeesString(preview.mandiShulkPaisa)}"
-                    )
-                    if (preview.krishakCessPaisa > 0) {
+                    if (preview.mandiShulkPaisa > 0) {
                         Line(
-                            label = if (isEnglish) "Krishak Cess (0.5%)" else "कृषक कल्याण उपकर (0.5%)",
-                            amountText = "+ ₹${MandiMathEngine.paisaToRupeesString(preview.krishakCessPaisa)}"
+                            label = if (isEnglish) "Mandi Tax (1.5%)" else "मंडी शुल्क (1.5%)",
+                            amountText = "+ ₹${MandiMathEngine.paisaToRupeesString(preview.mandiShulkPaisa)}"
                         )
                     }
                     if (preview.commissionPaisa > 0) {
                         Line(
-                            label = if (isEnglish) "Commission" else "कमीशन जोड़ (+)",
+                            label = if (isEnglish) "Commission" else "आढ़त",
                             amountText = "+ ₹${MandiMathEngine.paisaToRupeesString(preview.commissionPaisa)}"
                         )
                     }
                     if (preview.labourPaisa > 0) {
                         Line(
-                            label = if (isEnglish) "Labour" else "मजदूरी जोड़ (+)",
+                            label = if (isEnglish) "Labour" else "पल्लेदारी",
                             amountText = "+ ₹${MandiMathEngine.paisaToRupeesString(preview.labourPaisa)}"
                         )
                     }
@@ -816,8 +812,8 @@ fun SellEntryScreen(
                 val kharchaPaisa = preview.commissionPaisa + preview.labourPaisa + preview.mandiShulkPaisa
                 if (kharchaPaisa > 0) {
                     Line(
-                        label = if (preview.mandiShulkPaisa > 0L) { if (isEnglish) "Total kharcha (arat + labour + mandi shulk)" else "कुल खर्चा (आढ़त + मजदूरी + मंडी शुल्क)" } else { if (isEnglish) "Total kharcha (arat + labour)" else "कुल खर्चा (आढ़त + मजदूरी)" },
-                        amountText = "₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}"
+                        label = if (isEnglish) "Total kharcha" else "कुल खर्चा",
+                        amountText = "+ ₹${MandiMathEngine.paisaToRupeesString(kharchaPaisa)}"
                     )
                 }
                 TotalLine(
@@ -929,7 +925,7 @@ fun SellEntryScreen(
             // Summary Lines (After the slip calculation card)
             MandiLinesCard {
                 Line(
-                    label = if (isEnglish) "Slip value" else "पर्ची राशि",
+                    label = if (isEnglish) "Total Receivable" else "कुल देय राशि",
                     amountText = MandiMathEngine.formatRupees(preview.totalReceivablePaisa)
                 )
                 if (preview.advanceReceivedPaisa > 0L) {

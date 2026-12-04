@@ -21,11 +21,11 @@ class SellTransactionReceiptTest {
     @Test
     fun kharchaIncludesMandiShulkOnlyWhenPresent() {
         val bos = SellSlipAmounts(commissionPaisa = 10_420L, mandiShulkPaisa = 15_630L, tulakPaisa = 521L, labourPaisa = 2_529L)
-        assertEquals(28_579L, bos.kharchaPaisa)
-        assertTrue(bos.kharchaLabelHi.contains("मंडी शुल्क"))
+        assertEquals(29_100L - 521L, bos.kharchaPaisa)
+        assertEquals("कुल खर्चा", bos.kharchaLabelHi)
         val normal = bos.copy(mandiShulkPaisa = 0L)
         assertEquals(12_949L, normal.kharchaPaisa)
-        assertFalse(normal.kharchaLabelHi.contains("मंडी शुल्क"))
+        assertEquals("कुल खर्चा", normal.kharchaLabelHi)
     }
 
     @Test
@@ -33,7 +33,7 @@ class SellTransactionReceiptTest {
         val base = aggregatedSell("")
         val entry = base.copy(receivedPaisa = 200_000L, balanceDuePaisa = base.totalReceivablePaisa - 200_000L)
         val text = buildSellBillText(entry, "Suresh Trader")
-        assertTrue(text.contains("प्राप्त राशि (अग्रिम): -₹2,000"), "Must show advance")
+        assertTrue(text.contains("अग्रिम: -₹2,000"), "Must show advance")
         assertTrue(text.contains("बाकी देय: ${MandiMathEngine.formatRupees(entry.balanceDuePaisa)}"), "Must show balance due")
         assertFalse(buildSellBillText(base, "Suresh Trader").contains("बाकी देय"), "No advance, no balance line")
     }
@@ -70,9 +70,10 @@ class SellTransactionReceiptTest {
         assertFalse(billText.contains("गेहूं"), "Must NOT contain crop name")
         assertTrue(billText.contains("कुल वजन: 5.21 क्विंटल"), "Must contain total weight in 2 decimals")
         assertTrue(billText.contains("10 × 50 + 21 = 5.21 क्विंटल × ₹2,000"), "Must contain slip equation with extra weight")
-        assertTrue(billText.contains("मंडी शुल्क एवं उपकर: +₹156.30"), "Must contain mandi tax")
+        assertTrue(billText.contains("मंडी शुल्क (1.5%): +₹156.30"), "Must contain mandi tax")
+        assertTrue(billText.contains("आढ़त: +₹104.20"), "Must contain arat")
+        assertTrue(billText.contains("पल्लेदारी: +₹25.29"), "Must contain labour line")
         assertTrue(billText.contains("तुलाई: +₹5.21"), "Must contain tulak")
-        assertTrue(billText.contains("मजदूरी: +₹25.29"), "Must contain labour line (remainder after commission, shulk, tulak)")
         assertTrue(billText.contains("कुल देय राशि: ₹10,711"), "Must contain total receivable")
     }
 
@@ -303,14 +304,14 @@ class SellTransactionReceiptTest {
             updatedAt = 1731672000000L,
         )
         val custText = buildSellBillText(customer, "Ramesh")
+        assertTrue(custText.contains("आढ़त: +₹100"), custText)
+        assertTrue(custText.contains("पल्लेदारी: +₹25"), custText)
         assertTrue(custText.contains("कुल खर्चा: +₹125"), custText)
-        assertFalse(custText.contains("कमीशन जोड़:"), custText)
-        assertFalse(custText.contains("मजदूरी:"), custText)
 
         val custHtml = sellReceiptPrintHtml(customer, "Ramesh", "Shop", "Mandi", null, null, null, null, null)
+        assertTrue(custHtml.contains("<td>आढ़त:</td>"), custHtml)
+        assertTrue(custHtml.contains("<td>पल्लेदारी:</td>"), custHtml)
         assertTrue(custHtml.contains("<td>कुल खर्चा:</td>"), custHtml)
-        assertFalse(custHtml.contains("<td>कमीशन जोड़:</td>"), custHtml)
-        assertFalse(custHtml.contains("<td>मजदूरी:</td>"), custHtml)
 
         val bos = customer.copy(
             id = "sell-bos",
@@ -321,15 +322,19 @@ class SellTransactionReceiptTest {
             balanceDuePaisa = 1_027_500L,
         )
         val bosText = buildSellBillText(bos, "Trader")
-        assertTrue(bosText.contains("कमीशन जोड़: +₹100"), bosText)
-        assertTrue(bosText.contains("मंडी शुल्क एवं उपकर: +₹150"), bosText)
-        assertTrue(bosText.contains("मजदूरी: +₹25"), bosText)
-        assertTrue(bosText.contains("कुल खर्चा (आढ़त + मजदूरी + मंडी शुल्क): ₹275"), bosText)
+        assertTrue(bosText.contains("मंडी शुल्क (1.5%): +₹150"), bosText)
+        assertTrue(bosText.contains("आढ़त: +₹100"), bosText)
+        assertTrue(bosText.contains("पल्लेदारी: +₹25"), bosText)
+        assertTrue(bosText.contains("कुल खर्चा: +₹275"), bosText)
+        assertTrue(bosText.indexOf("मंडी शुल्क (1.5%)") < bosText.indexOf("आढ़त"))
+        assertTrue(bosText.indexOf("आढ़त") < bosText.indexOf("पल्लेदारी"))
+        assertTrue(bosText.indexOf("पल्लेदारी") < bosText.indexOf("कुल खर्चा"))
 
         val bosHtml = sellReceiptPrintHtml(bos, "Trader", "Shop", "Mandi", null, null, null, null, null)
-        assertTrue(bosHtml.contains("<td>कमीशन जोड़:</td>"), bosHtml)
-        assertTrue(bosHtml.contains("<td>मंडी शुल्क एवं उपकर:</td>"), bosHtml)
-        assertTrue(bosHtml.contains("<td>मजदूरी:</td>"), bosHtml)
-        assertTrue(bosHtml.contains("<td>कुल खर्चा (आढ़त + मजदूरी + मंडी शुल्क):</td>"), bosHtml)
+        assertTrue(bosHtml.contains("<td>मंडी शुल्क (1.5%):</td>"), bosHtml)
+        assertTrue(bosHtml.contains("<td>आढ़त:</td>"), bosHtml)
+        assertTrue(bosHtml.contains("<td>पल्लेदारी:</td>"), bosHtml)
+        assertTrue(bosHtml.contains("<td>कुल खर्चा:</td>"), bosHtml)
+        assertFalse(bosHtml.contains("तुलाई:"), "Zero tulai row must be hidden")
     }
 }
