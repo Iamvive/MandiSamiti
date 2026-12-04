@@ -6,6 +6,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-12-04 IST | Claude Code (Sonnet 5.5) | Branch `docs/bill-questionnaires`: owner answers and Antigravity build brief in `docs/pilot/bill-owner-answers.md`. 3 open items (O1 to O3). No code changed. |
 | 2026-12-04 IST | Claude Code (Sonnet 5.5) | Branch `docs/bill-questionnaires`: 2 owner questionnaires added in `docs/pilot/` (bill round-off for decimal rates, parchi format per place). No code changed, no tests run. Drafts are in Vivek's Gmail, not sent. |
 | 2026-12-02 | Claude Code (Haiku 5.5) | Branch `feat/bag-weight-2dp` (not committed): bag weight takes 2 decimals on buy and sell slips, edit-load, stock register and audit save. `:core-domain:jvmTest :composeApp:jvmTest` exit 0. No device run. |
 | 2026-12-02 22:45 IST | Claude Code (Sonnet 5.5) | Branch `fix/wahi-jama-no-mohari` (PR open): Wahi Jama column has no Mohari row; buy slip partial balance shows as `बही जमा` in the kisaan's name, not credit. `jvmTest` exit 0. Redmi `d93c743` check not done (run stopped before any check). |
@@ -75,7 +76,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 | Backend observability go-live | Vivek | [owner actions](product/observability-owner-actions.md) | Telegram ops bot, Sentry backend DSN (`appworkx/mandisamiti-backend`), UptimeRobot monitor on `/health/ready`, digest cron, prod deploy. Code is on `main`, off until set. |
 | Merge integration branch to main | Vivek | `integration/open-prs-november` | Merge this branch to main. Contains PRs #4, #5, #9, #10, #11. All conflicts resolved. 42 passing / 5 failing. |
 | Close PRs #4, #5, #9, #10, #11 on GitHub | Vivek | — | Once integration branch merges to main, close the individual PRs. |
-| Bill round-off and parchi format answers | Vivek | [round-off](pilot/bill-round-off-questions.md), [format](pilot/parchi-format-questions.md) | Send both questionnaires to the aadhat owner. Bill of Supply totals with a decimal rate have paise until the round-off answers arrive. |
+| Bill round-off and parchi format: 3 open items | Vivek | [answers](pilot/bill-owner-answers.md) | Owner answered on 2026-12-04. Ask the owner O1 (Bill of Supply note), O2 (kisan round direction), O3 (तुलाई rate). Antigravity builds the unblocked scope. |
 | Khata filter chips | Vivek | `khata-chips-explained`, `khata-filter-explainer-card` | Both stay failing. The screen is unreachable since Parchi replaced Khata. No product decision yet. |
 
 ## Needs review
