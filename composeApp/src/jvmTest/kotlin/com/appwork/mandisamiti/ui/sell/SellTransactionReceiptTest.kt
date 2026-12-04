@@ -311,13 +311,14 @@ class SellTransactionReceiptTest {
             updatedAt = 1731672000000L,
         )
         val custText = buildSellBillText(customer, "Ramesh")
-        assertTrue(custText.contains("आढ़त: +₹100"), custText)
-        assertTrue(custText.contains("पल्लेदारी: +₹25"), custText)
+        // Customer share and print hide the kharcha breakup; the in-app parchi still shows it.
+        assertFalse(custText.contains("आढ़त:"), custText)
+        assertFalse(custText.contains("पल्लेदारी:"), custText)
         assertTrue(custText.contains("कुल खर्चा: +₹125"), custText)
 
         val custHtml = sellReceiptPrintHtml(customer, "Ramesh", "Shop", "Mandi", null, null, null, null, null)
-        assertTrue(custHtml.contains("<td>आढ़त:</td>"), custHtml)
-        assertTrue(custHtml.contains("<td>पल्लेदारी:</td>"), custHtml)
+        assertFalse(custHtml.contains("<td>आढ़त:</td>"), custHtml)
+        assertFalse(custHtml.contains("<td>पल्लेदारी:</td>"), custHtml)
         assertTrue(custHtml.contains("<td>कुल खर्चा:</td>"), custHtml)
 
         val bos = customer.copy(
