@@ -2162,3 +2162,17 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Verified Sell Customer Normal, Merchant Normal, and Khaate with decimal rate `2050.25`: totals rounded UP to full rupees (`₹1,042`, `₹1,026`) with `पल्लेदारी` absorbing paise; Customer BoS stayed Normal with no `मंडी शुल्क`; Advance rejected `.`; Sell/Buy receipts showed Name 2 labels and hid ₹0 rows; Light + Dark themes verified with 0 horizontal overflow.
 - Caught and fixed `WhatsAppShareManager.android.kt` + `MainActivity.kt` (`applicationContext` offscreen `WebView` did not fire `onPageFinished`; switched to `Activity` context + `decorView` attachment with 2.5s fallback). Re-tested on `d93c743`: Sell #8 and Buy #5 generated receipt PNGs (`130,362` and `133,648` bytes) and opened WhatsApp with image + caption.
 - Marked `bill-round-off-and-parchi-format` `passing` in `FEATURES.json`.
+
+## 2026-12-04 19:15 IST (Claude Code, Sonnet 5.5 lead, Haiku agents)
+- **Branch**: `fix/receipt-text-rows` from `main` at `d44b16f2` (PR #98 merged).
+- **Verification run** (3 parallel agents):
+  - Tests: `:core-domain`, `:core-data`, `:core-database`, `:composeApp` `jvmTest` all exit 0, 917/917 passed. Root `./gradlew test` does not configure without `keystore.properties`.
+  - Code audit: round-up, advance check, mandi shulk rule and all blocked items (O1, O2, O3) match the build brief.
+  - Device: `installStagingDebug` on Redmi `d93c743`, staging, light theme. PASS R2, R6, R7, F1, F4, F7. F10 share picker shows text and picture (nothing sent).
+- **Fixed** (test first, both failed before the fix):
+  1. Multi-lot kisan WhatsApp text showed `माल की कीमत` twice (`buildFarmerSlipText`). Test: `BuyTransactionReceiptTest.multiLotShareAndPrintShowGoodsPriceAfterLotLines` counts it once.
+  2. Sell WhatsApp text showed `कुल असल राशि` at ₹0 (`buildSellBillText`). Test: `SellTransactionReceiptTest.buildSellBillText_hidesZeroGoodsValueRow`.
+- **Evidence**: `:composeApp:jvmTest` 533/533 passed after the fix.
+- **Open (feature set to failing)**: parchi list card says "बिना आढ़त/पल्लेदारी" on bills that charge both; Buy rate field drops the dot (2000.50 becomes 200050); old names remain outside receipts (Settings, ledger, dashboard, expense); WhatsApp image falls back to text only with no warning if the WebView fails; dark theme, R3, R10, R11, R12, F2, F8 and the vyapari BoS path not checked on the device; R8 customer BoS is blocked in the form.
+- **Staging test records**: TEST R2 Cust (bills #9, #10), TEST R3 Merchant (bill #11), TEST R9 Kisan (parchi #6).
+- **Next**: Vivek decides which open items to fix. Re-run the device check in dark theme.

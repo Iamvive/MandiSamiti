@@ -632,7 +632,7 @@ fun buildFarmerSlipText(
         appendLine("--------------------")
     }
     appendLine("कुल वजन: ${formatQuintals2(entry.totalWeightGrams)} क्विंटल")
-    if (entry.grossPaisa > 0L) {
+    if (entry.grossPaisa > 0L && shownLots.size <= 1) {
         appendLine("माल की कीमत: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
     }
     val totalKharchaPaisa = entry.labourPaisa + entry.commissionPaisa

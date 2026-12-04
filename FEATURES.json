@@ -396,8 +396,8 @@
     {
       "id": "bill-round-off-and-parchi-format",
       "description": "Sell Normal/Khaate/Customer allow paise in rate and round total UP to next full rupee with majoori absorbing difference; Customer Bill of Supply has no mandi shulk and full-rupee total; Advance rejects paise; app screen, print HTML, and WhatsApp text show identical non-zero rows with Name 2 labels (पल्लेदारी, आढ़त, शुद्ध देय, बाकी देय); WhatsApp sends text + receipt image",
-      "status": "passing",
-      "evidence": "2026-12-04 18:06 IST (Antigravity, Gemini 4 Hydrogen + flash device-tester), branch feat/bill-round-off-format: (1) :core-domain:jvmTest and :composeApp:jvmTest exit 0; :composeApp:installStagingDebug exit 0. (2) Physical Redmi Note 7 (d93c743, staging, logged-in account): Sell Customer Normal, Merchant Normal, and Khaate with decimal rate 2050.25 all round total UP to full rupee (₹1,042 / ₹1,026) with पल्लेदारी absorbing paise; Customer Bill of Supply keeps Normal with no मंडी शुल्क; Advance rejects '.'; Sell #8/#5 and Buy #5/#2 show Name 2 labels and hide ₹0 rows; Light + Dark themes verified with 0 horizontal overflow. (3) Fixed WhatsAppShareManager.android.kt + MainActivity.kt (Activity context + decorView offscreen WebView) and re-verified on d93c743: Sell #8 and Buy #5 created PNGs (130KB/133KB) and opened WhatsApp with receipt image + caption."
+      "status": "failing",
+      "evidence": "2026-12-04 19:15 IST (Claude Code, Sonnet 5.5 lead + Haiku agents), branch fix/receipt-text-rows from main d44b16f2. Device run on Redmi d93c743, staging, light theme only: PASS R2 (3,275.64 -> 3,276), R6, R7 (5,278, palledari 13.58), F1, F4, F7; F10 picker shows text + picture (not sent). Open: parchi list card says 'बिना आढ़त/पल्लेदारी' on bills that charge both; Buy rate field drops the dot (2000.50 -> 200050); dark theme, R3, R10, R11, R12, F2, F8 and the vyapari BoS path not checked; R8 customer BoS is blocked in the form. Fixed on this branch with tests: duplicate माल की कीमत in multi-lot kisan WhatsApp text, ₹0 कुल असल राशि in sell WhatsApp text. :composeApp:jvmTest 533/533 passed."
     }
   ]
 }
