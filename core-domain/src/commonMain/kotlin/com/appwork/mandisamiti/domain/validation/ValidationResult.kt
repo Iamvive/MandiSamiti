@@ -35,13 +35,11 @@ object MandiValidators {
         if (clean.isEmpty()) {
             return if (isRequired) ValidationResult.Invalid("व्यापारी GSTIN दर्ज करें") else ValidationResult.Valid
         }
-        val gstinRegex = Regex("^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$")
-        return if (clean.length == 15 && gstinRegex.matches(clean)) {
+        val gstinRegex = Regex("^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")
+        return if (gstinRegex.matches(clean)) {
             ValidationResult.Valid
-        } else if (clean.length == 15) {
-            ValidationResult.Valid // Accept standard 15-char if format slight variant
         } else {
-            ValidationResult.Invalid("GSTIN 15 अक्षरों का होना चाहिए (जैसे 23AAAAA0000A1Z5)")
+            ValidationResult.Invalid("सही 15-अंकीय GSTIN दर्ज करें (जैसे 23AAAAA0000A1Z5)")
         }
     }
 
