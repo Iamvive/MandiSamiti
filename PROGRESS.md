@@ -2218,3 +2218,8 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - **Built** on `fix/deal-status-states` (plan Tasks 1 to 3): the server keeps `SETTLED` final and stores unknown statuses as `PENDING_SETTLEMENT`; the client enum has 2 states and a tolerant `fromWire` reader; the deal screen keeps a settled deal settled with its amounts, and blocks a settled edit without a rate.
 - **Evidence**: backend pytest 215 passed. `./gradlew jvmTest` exit 0. New tests failed before each fix. `deal-status-two-states` stays `failing` until the device check.
 - **Next**: Vivek reviews the PR. Then Task 4 (`fix/void-final`). Production needs the Alembic baseline and migrations before any deploy.
+
+## 2026-12-06 (Claude Code, Sonnet 5.5 review, Haiku build)
+- **Built** on `fix/void-final` (plan Tasks 4 and 5): the server applies an incoming void at any revision and keeps a void row void (`void_decision` in the 7 sync loops). A duplicate void push keeps the plain ack. The client audit found no edit path without a void guard, so client code did not change; `VoidFinalTest` locks in the guard and the void pull.
+- **Evidence**: backend pytest 259 passed (44 new; the new file failed before the fix). `./gradlew jvmTest` exit 0, `VoidFinalTest` 2/2. PR #105 merged into `main` (`b2db20ce`). `void-final` stays `failing` until the device check.
+- **Next**: Vivek reviews the PR. Then Task 6 (`fix/revision-owner`). Production needs the Alembic baseline and migrations before any deploy.
