@@ -2212,3 +2212,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 ## 2026-12-04 21:00 IST (Claude Code, Sonnet 5.5)
 - **Fix**: the `project_update.py` sync (e0d742be) replaced the whole evidence of `kharcha-breakup-visibility`. Restored the earlier evidence and kept the sync line after it.
 - **Next**: dark-theme device check of kisan parchi #4 on Redmi `d93c743`, then set the feature to `passing`.
+
+## 2026-12-05 23:55 IST (Claude Code, Sonnet 5.5 review, Haiku build)
+- **Pre-build check** (read-only on the VPS): staging has 0 deals, and the `deals` schema is current. Production has 0 deals, but its `deals` table is the old pre-baseline schema (no `deal_status`, `is_void`, `revision`, `server_seq`) and it has no `alembic_version` table. No data changed.
+- **Built** on `fix/deal-status-states` (plan Tasks 1 to 3): the server keeps `SETTLED` final and stores unknown statuses as `PENDING_SETTLEMENT`; the client enum has 2 states and a tolerant `fromWire` reader; the deal screen keeps a settled deal settled with its amounts, and blocks a settled edit without a rate.
+- **Evidence**: backend pytest 215 passed. `./gradlew jvmTest` exit 0. New tests failed before each fix. `deal-status-two-states` stays `failing` until the device check.
+- **Next**: Vivek reviews the PR. Then Task 4 (`fix/void-final`). Production needs the Alembic baseline and migrations before any deploy.

@@ -6,6 +6,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-12-05 23:55 IST | Claude Code (Sonnet 5.5 + Haiku) | Branch `fix/deal-status-states`: plan Tasks 1 to 3 of the state machine fixes. Backend pytest 215 passed, `./gradlew jvmTest` exit 0. No device run. Production schema drift found (see Waiting on Vivek). |
 | 2026-12-04 18:06 IST | Antigravity (Gemini 4 Hydrogen + flash) | Branch `feat/bill-round-off-format` (PR #97): Redmi `d93c743` staging check passed in Light + Dark themes; fixed `WhatsAppShareManager` `Activity`/`decorView` rendering and re-verified WhatsApp image+text share on Sell #8 and Buy #5. `bill-round-off-and-parchi-format` marked `passing`. |
 | 2026-12-04 IST | Claude Code (Sonnet 5.5) | Branch `docs/bill-questionnaires`: owner answers and Antigravity build brief in `docs/pilot/bill-owner-answers.md`. 3 open items (O1 to O3). No code changed. |
 | 2026-12-04 IST | Claude Code (Sonnet 5.5) | Branch `docs/bill-questionnaires`: 2 owner questionnaires added in `docs/pilot/` (bill round-off for decimal rates, parchi format per place). No code changed, no tests run. Drafts are in Vivek's Gmail, not sent. |
@@ -47,6 +48,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Branch | PR | Agent | State |
 | --- | --- | --- | --- |
+| `fix/deal-status-states` | this PR | Claude Code | Open for review. Deals have 2 states; `SETTLED` is final on server and deal screen. `deal-status-two-states` failing until the device check (plan Task 7). |
 | `feat/bill-round-off-format` | [#97](https://github.com/Iamvive/MandiSamiti/pull/97) | Antigravity (Gemini 4 Hydrogen) | Built unblocked scope (items 1–7). JVM tests and Redmi `d93c743` Light/Dark + WhatsApp image share checks passed. `bill-round-off-and-parchi-format` `passing`. |
 | `feat/emandi-6r-phase3` | [#78](https://github.com/Iamvive/MandiSamiti/pull/78) | Antigravity / Claude Code | Merged to `main` via PR #78. Redmi `d93c743` dry-run checks done; `emandi-6r-autofill` stays failing until staging sync and live filing. |
 | `cursor/receipt-lot-parser-reuse-74ae` | [#71](https://github.com/Iamvive/MandiSamiti/pull/71) | Cursor cloud (Grok 4.7) | Lot checks on edit forms and stock. Unavailable-detail note. composeApp test fork. No device check. |
@@ -74,6 +76,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | Item | Owner | Link | Note |
 | --- | --- | --- | --- |
+| Production database schema is pre-baseline | Vivek | `PROGRESS.md` 2026-12-05 23:55 | Production `deals` has the old columns and no `alembic_version`. 0 deals. Stamp or rebuild to the Alembic baseline and run migrations before any production deploy. |
 | eMandi 6R: whether the flow is final (Task 13) | Vivek | `PROGRESS.md` 2026-11-30 finding 1 | Keep dry run on until the device check. |
 | Staging deploy script | Vivek | `backend/scripts/deploy_staging.sh` | Fails at migration: exclude `venv/` and add `backend/.dockerignore`. |
 | Backend observability go-live | Vivek | [owner actions](product/observability-owner-actions.md) | Telegram ops bot, Sentry backend DSN (`appworkx/mandisamiti-backend`), UptimeRobot monitor on `/health/ready`, digest cron, prod deploy. Code is on `main`, off until set. |
@@ -175,6 +178,8 @@ PR #68 is on `main` (`fedc81f`).
 Still open from earlier (not this branch): Parchi-to-Khata back navigation, committed `backend/mandi_backend.db`, compose secrets, static OTP, and pull-request CI.
 
 ### Claude
+
+Done: 2026-12-05, state machine fixes Tasks 1 to 3 on `fix/deal-status-states` (`d82e4adb`, `e1073046`, `d66861e3`). Verify: `cd backend && .venv/bin/python -m pytest -q`, then `./gradlew jvmTest -q`. Next: Vivek reviews, then Task 4 on `fix/void-final`.
 
 Done: 2026-11-30, eMandi 6R Tasks 11 and 12 on local `feat/emandi-6r-phase3` (`1443a1f`, `1cadb40`). Finding 2 and the login check fixed in `7b339a0`. Finding 1 fixed the same day. Next: Vivek decides whether the flow is final. Verify: `./gradlew jvmTest :composeApp:assembleStagingDebug`.
 

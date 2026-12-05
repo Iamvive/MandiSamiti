@@ -404,6 +404,12 @@
       "description": "Kharcha breakup rule (Vivek, 2026-12-04): the in-app parchi always shows the separate charge rows (buy: मजदूरी कटौती, कमीशन कटौती; sell: आढ़त, पल्लेदारी) plus कुल खर्चा. Merchant and Bill of Supply sale WhatsApp text and PDF also show the breakup. Customer sale and kisan purchase WhatsApp text and PDF show only कुल खर्चा. This replaces the 'identical rows' clause in bill-round-off-and-parchi-format for charge rows.",
       "status": "failing",
       "evidence": "2026-12-04 (Claude Code, Sonnet 5.5), branch fix/kharcha-breakup-visibility: buy in-app parchi gets मजदूरी कटौती and कमीशन कटौती rows above कुल खर्चा; customer sale WhatsApp text and PDF drop आढ़त and पल्लेदारी rows. SellTransactionReceiptTest.customerNormalBillShowsOnlyTotalKharchaWhileBosShowsBreakdown updated (failed before the fix). :composeApp:jvmTest 535/535 passed. Device check NOT RUN: buy in-app rows have no automated test. | 2026-12-04 ~20:30 IST (Claude Code, Haiku device agent), Redmi d93c743, stagingDebug: Check A light PASS on new kisan parchi #4 (TEST KB Kisan, 10 x 50 kg @ 2000): मजदूरी कटौती − ₹100, कमीशन कटौती − ₹70, कुल खर्चा − ₹170, पर्ची राशि ₹9,830. NOT RUN on device: dark theme, customer sale in-app (screen unchanged), customer share text (covered by unit test). Customer TEST sale not saved (auto-mode blocked the agent's save tap); Vivek chose to stop the device check. | PR #103 merged (12a3f9a0). composeApp jvmTest 535/535. Device: kisan in-app parchi #4 light PASS on Redmi d93c743 staging; dark theme not run. (2026-12-04)"
+    },
+    {
+      "id": "deal-status-two-states",
+      "description": "Deals have 2 states only: PENDING_SETTLEMENT (default) and SETTLED. SETTLED is final on the server sync and on the deal screen. An unknown status from a phone or a stored row is read as PENDING_SETTLEMENT and does not fail the push. Spec: docs/superpowers/specs/2026-12-05-state-machine-fixes-design.md, Fix 3.",
+      "status": "failing",
+      "evidence": "2026-12-05 (Claude Code, Sonnet 5.5 review + Haiku build), branch fix/deal-status-states: server resolve_deal_status (d82e4adb), client DealStatus.fromWire and CANCELLED removed (e1073046), deal screen keeps SETTLED and blocks an incomplete settled edit (d66861e3). Backend pytest 215 passed (6 new). ./gradlew jvmTest exit 0; DealStatusWireTest 3/3, DealEntryViewModelTest 13/13 (3 new, 2 failed before the fix). Pre-build count: staging 0 deals, production 0 deals. Device check NOT RUN (plan Task 7, after all 3 PRs)."
     }
   ]
 }
