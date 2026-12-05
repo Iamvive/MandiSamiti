@@ -167,7 +167,7 @@ class OfflineFirstDealRepository(
             farmerId = farmer_id,
             buyerId = buyer_id,
             commodityId = commodity_id,
-            dealStatus = DealStatus.valueOf(deal_status),
+            dealStatus = DealStatus.fromWire(deal_status),
             dealDate = deal_date,
             bagsCount = bags_count.toInt(),
             grossWeightGrams = gross_weight_grams,

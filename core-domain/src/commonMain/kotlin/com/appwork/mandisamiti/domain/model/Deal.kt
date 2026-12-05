@@ -4,8 +4,11 @@ import kotlinx.serialization.Serializable
 
 enum class DealStatus {
     PENDING_SETTLEMENT, // कच्चा पर्चा (Weighed, awaiting auction rate & buyer)
-    SETTLED,            // पक्का पर्चा (Auction rate & buyer finalized)
-    CANCELLED           // रद्द
+    SETTLED;            // पक्का पर्चा (Auction rate & buyer finalized)
+
+    companion object {
+        fun fromWire(raw: String): DealStatus = entries.firstOrNull { it.name == raw } ?: PENDING_SETTLEMENT
+    }
 }
 
 @Serializable
