@@ -58,6 +58,22 @@ class BuyEntryRepositoryTest {
     }
 
     @Test
+    fun editStoresStoredRevisionPlusOneWhateverCallerPasses() = runTest {
+        val db = createTestDatabase()
+        seedFarmer(db)
+        val repo = OfflineFirstBuyRepository(db, clock = clock)
+        repo.saveBuyEntry(sampleBuyEntry(id = "b1"))
+        repo.editBuyEntry(sampleBuyEntry(id = "b1"))
+        repo.editBuyEntry(sampleBuyEntry(id = "b1"))
+        assertEquals(3, repo.getBuyEntryById("b1")!!.revision)
+        val stored = repo.getBuyEntryById("b1")!!
+        repo.editBuyEntry(stored.copy(revision = 99))
+        val after = repo.getBuyEntryById("b1")!!
+        assertEquals(4, after.revision)
+        assertEquals(0, after.syncStatus)
+    }
+
+    @Test
     fun voidedBuyLeavesStockTotals() = runTest {
         val db = createTestDatabase()
         seedFarmer(db)

@@ -845,7 +845,6 @@ fun App(
                                     val updated = entry.copy(
                                         paidPaisa = entry.paidPaisa + paidAmtPaisa,
                                         updatedAt = now,
-                                        revision = entry.revision + 1L
                                     )
                                     buyRepo.editBuyEntry(updated)
 
@@ -943,7 +942,7 @@ fun App(
                                 sourceEntryId = buy.id,
                             )
                             cashRepo.recordTransaction(tx)
-                            buyRepo.editBuyEntry(buy.copy(paidPaisa = buy.paidPaisa + cashAmountPaisa, updatedAt = now, revision = buy.revision + 1L))
+                            buyRepo.editBuyEntry(buy.copy(paidPaisa = buy.paidPaisa + cashAmountPaisa, updatedAt = now))
                             syncScheduler.scheduleOneTimeSync()
                         }
                     },
@@ -967,7 +966,7 @@ fun App(
                                 sourceEntryId = sell.id,
                             )
                             cashRepo.recordTransaction(tx)
-                            sellRepo.editSellEntry(sell.copy(receivedPaisa = sell.receivedPaisa + cashAmountPaisa, updatedAt = now, revision = sell.revision + 1L))
+                            sellRepo.editSellEntry(sell.copy(receivedPaisa = sell.receivedPaisa + cashAmountPaisa, updatedAt = now))
                             syncScheduler.scheduleOneTimeSync()
                         }
                     },
@@ -1061,7 +1060,6 @@ fun App(
                                 val updatedBuy = entryToSettle.copy(
                                     paidPaisa = newPaid,
                                     updatedAt = kotlinx.datetime.Clock.System.now().toEpochMilliseconds(),
-                                    revision = entryToSettle.revision + 1
                                 )
                                 buyRepo.editBuyEntry(updatedBuy)
 
@@ -1282,7 +1280,6 @@ fun App(
                                         receivedPaisa = fresh.receivedPaisa + applied,
                                         balanceDuePaisa = fresh.balanceDuePaisa - applied,
                                         updatedAt = now,
-                                        revision = fresh.revision + 1
                                     )
                                 )
                                 val slipRef = fresh.slipNo?.let { "#$it" } ?: fresh.id.takeLast(5)
