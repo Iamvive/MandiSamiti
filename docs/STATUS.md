@@ -6,6 +6,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-12-06 01:30 IST | Claude Code (Sonnet 5.5) | PRs #105, #106, #107 merged. `main` `bc346ee8` deployed to staging (smoke tests passed). Production not deployed. Device check (plan Task 7) open. |
 | 2026-12-06 | Claude Code (Sonnet 5.5 + Haiku) | Branch `fix/revision-owner`: plan Task 6 of the state machine fixes. `./gradlew jvmTest` exit 0 (539 tests). No device run. PR #106 (Tasks 4 and 5) merged as `037a82f0`, not deployed. |
 | 2026-12-06 | Claude Code (Sonnet 5.5 + Haiku) | Branch `fix/void-final`: plan Tasks 4 and 5 of the state machine fixes. Backend pytest 259 passed, `./gradlew jvmTest` exit 0. No device run. PR #105 (Tasks 1 to 3) merged as `b2db20ce`, not deployed. |
 | 2026-12-05 23:55 IST | Claude Code (Sonnet 5.5 + Haiku) | Branch `fix/deal-status-states`: plan Tasks 1 to 3 of the state machine fixes. Backend pytest 215 passed, `./gradlew jvmTest` exit 0. No device run. Production schema drift found (see Waiting on Vivek). |
@@ -181,7 +182,9 @@ Still open from earlier (not this branch): Parchi-to-Khata back navigation, comm
 
 ### Claude
 
-Done: 2026-12-06, state machine fixes Task 6 on `fix/revision-owner`. Verify: `./gradlew jvmTest -q`. Next: Vivek reviews, then Task 7 device check (Redmi `d93c743`, staging URL, light and dark).
+Done: 2026-12-06, state machine fixes Tasks 1 to 6 merged (PRs #105, #106, #107; `main` `bc346ee8`) and deployed to staging. Next: Task 7 device check on Redmi `d93c743` (staging URL, light and dark): void a deal, try to edit it from the ledger, sync, check the server row is void; settle a deal, clear the rate, save, check the message and that it stays settled. Then set `deal-status-two-states`, `void-final`, `revision-owner` to passing.
+
+Done: 2026-12-06, Task 6, PR #107 merged as `bc346ee8`.
 
 Done: 2026-12-06, state machine fixes Tasks 4 and 5, PR #106 merged as `037a82f0` (not deployed).
 

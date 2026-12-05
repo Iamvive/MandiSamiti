@@ -2228,3 +2228,8 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - **Built** on `fix/revision-owner` (plan Task 6): removed the 8 caller revision bumps. All 8 go to `editBuyEntry` or `editSellEntry`, which already store `current.revision + 1` and `sync_status = 0`.
 - **Evidence**: `NoCallerRevisionBumpTest` failed with the 8 sites before the fix and passes after. Buy and sell revision tests pass. `./gradlew jvmTest` exit 0 (539 tests). PR #106 merged into `main` (`037a82f0`). `revision-owner` stays `failing` until the device check.
 - **Next**: Vivek reviews the PR. Then Task 7, the device check on Redmi `d93c743` with the staging URL, light and dark themes.
+
+## 2026-12-06 01:30 IST (Claude Code, Sonnet 5.5), staging deploy
+- **Merged**: PR #106 (`037a82f0`) and PR #107 (`bc346ee8`) into `main`, with Vivek's approval. All 3 state machine fixes are on `main`.
+- **Deployed** `main` `bc346ee8` to staging only, with Vivek's approval: `backend/scripts/deploy_staging.sh` exit 0, pytest 259 passed, migrations ran, smoke tests passed. The API container has `void_decision` and `resolve_deal_status`. Production not deployed (schema drift).
+- **Next**: Task 7 device check on Redmi `d93c743` with the staging URL, light and dark themes. Vivek runs it on 2026-12-06. The 3 features stay `failing` until then.
