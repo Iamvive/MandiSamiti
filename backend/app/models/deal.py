@@ -12,7 +12,7 @@ class Deal(Base):
     farmer_id = Column(String, ForeignKey("parties.id"), nullable=False)
     buyer_id = Column(String, ForeignKey("parties.id"), nullable=True)
     commodity = Column(String, nullable=False)  # उदा. गेहूँ, चना, सरसों (or commodity_id)
-    deal_status = Column(String(20), default="SETTLED")  # PENDING_SETTLEMENT, SETTLED, CANCELLED
+    deal_status = Column(String(20), default="PENDING_SETTLEMENT")  # PENDING_SETTLEMENT, SETTLED
     deal_date = Column(BigInteger, default=lambda: int(time.time() * 1000), index=True)
     
     # Weight details (Grams)

@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
 
+internal const val SETTLED_DEAL_INCOMPLETE_ERROR = "यह सौदा सेटल हो चुका है। पूरा हिसाब भरें (Settled deal: fill in the full settlement)"
+
 enum class ActiveInputField {
     BAGS_COUNT,
     GROSS_WEIGHT,
@@ -381,7 +383,12 @@ class DealEntryViewModel(
         }
 
         val calc = computeSettlement(state)
-        val isSettled = state.isSettledStage && calc != null
+        val wasSettled = originalDeal?.dealStatus == DealStatus.SETTLED
+        if (wasSettled && calc == null) {
+            _uiState.value = state.copy(error = SETTLED_DEAL_INCOMPLETE_ERROR)
+            return
+        }
+        val isSettled = (state.isSettledStage || wasSettled) && calc != null
         val now = Clock.System.now().toEpochMilliseconds()
         val original = originalDeal
 

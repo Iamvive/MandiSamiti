@@ -15,6 +15,7 @@ import com.appwork.mandisamiti.ui.components.KeypadAction
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -403,6 +404,88 @@ class DealEntryViewModelTest {
         assertEquals(5_000L, saved.weighingChargePaisa)
         assertEquals(3_000L, saved.otherDeductionsPaisa)
         assertEquals(4_101_066L, saved.netFarmerPayablePaisa)
+    }
+
+    private suspend fun TestScope.loadSettledEdit(
+        dealRepo: OfflineFirstDealRepository,
+        partyRepo: OfflineFirstPartyRepository,
+        shopRepo: OfflineFirstShopProfileRepository,
+    ): DealEntryViewModel {
+        seedShopAndParties(shopRepo, partyRepo)
+        dealRepo.saveDeal(existingDeal())
+        val viewModel = DealEntryViewModel(
+            shopId = "shop-1", existingDealId = "deal-old", dealRepository = dealRepo,
+            partyRepository = partyRepo, shopProfileRepository = shopRepo,
+            ttsManager = SoundboxTtsManager(), viewModelScope = backgroundScope
+        )
+        viewModel.uiState.first { it.isEditMode && it.selectedFarmer != null && it.ratePerQuintalText.isNotEmpty() }
+        return viewModel
+    }
+
+    @Test
+    fun editOfSettledDealWithIncompleteSettlementIsBlocked() = runTest {
+        val database = createTestDatabase()
+        val ioDispatcher = StandardTestDispatcher(testScheduler)
+        val shopRepo = OfflineFirstShopProfileRepository(database, ioDispatcher = ioDispatcher)
+        val partyRepo = OfflineFirstPartyRepository(database, ioDispatcher = ioDispatcher)
+        val dealRepo = OfflineFirstDealRepository(database, ioDispatcher = ioDispatcher)
+        val viewModel = loadSettledEdit(dealRepo, partyRepo, shopRepo)
+        val before = dealRepo.getDealById("deal-old")!!
+
+        viewModel.onFocusField(ActiveInputField.RATE_PER_QUINTAL)
+        viewModel.onKeypadClear() // no rate: computeSettlement returns null
+        viewModel.saveDeal()
+
+        assertEquals(SETTLED_DEAL_INCOMPLETE_ERROR, viewModel.uiState.value.error)
+        val after = dealRepo.getDealById("deal-old")!!
+        assertEquals(DealStatus.SETTLED, after.dealStatus)
+        assertEquals(before.revision, after.revision)
+    }
+
+    @Test
+    fun editOfSettledDealWithCompleteSettlementStaysSettled() = runTest {
+        val database = createTestDatabase()
+        val ioDispatcher = StandardTestDispatcher(testScheduler)
+        val shopRepo = OfflineFirstShopProfileRepository(database, ioDispatcher = ioDispatcher)
+        val partyRepo = OfflineFirstPartyRepository(database, ioDispatcher = ioDispatcher)
+        val dealRepo = OfflineFirstDealRepository(database, ioDispatcher = ioDispatcher)
+        val viewModel = loadSettledEdit(dealRepo, partyRepo, shopRepo)
+
+        viewModel.onFocusField(ActiveInputField.RATE_PER_QUINTAL)
+        viewModel.onKeypadClear()
+        listOf(KeypadAction.DIGIT_3, KeypadAction.DIGIT_0, KeypadAction.DIGIT_0, KeypadAction.DIGIT_0)
+            .forEach(viewModel::onKeypadAction) // rate 3000 per quintal
+        viewModel.events.test {
+            viewModel.saveDeal()
+            awaitItem()
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        val saved = dealRepo.getDealById("deal-old")!!
+        assertEquals(DealStatus.SETTLED, saved.dealStatus)
+        assertEquals(300_000L, saved.ratePaisaPerUnit)
+        assertTrue(saved.netFarmerPayablePaisa > 0L)
+    }
+
+    @Test
+    fun editOfSettledDealOnStage1StaysSettledWithAmounts() = runTest {
+        val database = createTestDatabase()
+        val ioDispatcher = StandardTestDispatcher(testScheduler)
+        val shopRepo = OfflineFirstShopProfileRepository(database, ioDispatcher = ioDispatcher)
+        val partyRepo = OfflineFirstPartyRepository(database, ioDispatcher = ioDispatcher)
+        val dealRepo = OfflineFirstDealRepository(database, ioDispatcher = ioDispatcher)
+        val viewModel = loadSettledEdit(dealRepo, partyRepo, shopRepo)
+
+        viewModel.toggleSettlementStage(false)
+        viewModel.events.test {
+            viewModel.saveDeal()
+            awaitItem()
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        val saved = dealRepo.getDealById("deal-old")!!
+        assertEquals(DealStatus.SETTLED, saved.dealStatus)
+        assertTrue(saved.netFarmerPayablePaisa > 0L)
     }
 
     @Test
