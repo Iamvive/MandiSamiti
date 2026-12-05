@@ -6,6 +6,7 @@ One board for every agent. If this file and GitHub disagree, GitHub wins. No sec
 
 | When | Who | Basis |
 | --- | --- | --- |
+| 2026-12-06 | Claude Code (Sonnet 5.5 + Haiku) | Branch `fix/revision-owner`: plan Task 6 of the state machine fixes. `./gradlew jvmTest` exit 0 (539 tests). No device run. PR #106 (Tasks 4 and 5) merged as `037a82f0`, not deployed. |
 | 2026-12-06 | Claude Code (Sonnet 5.5 + Haiku) | Branch `fix/void-final`: plan Tasks 4 and 5 of the state machine fixes. Backend pytest 259 passed, `./gradlew jvmTest` exit 0. No device run. PR #105 (Tasks 1 to 3) merged as `b2db20ce`, not deployed. |
 | 2026-12-05 23:55 IST | Claude Code (Sonnet 5.5 + Haiku) | Branch `fix/deal-status-states`: plan Tasks 1 to 3 of the state machine fixes. Backend pytest 215 passed, `./gradlew jvmTest` exit 0. No device run. Production schema drift found (see Waiting on Vivek). |
 | 2026-12-04 18:06 IST | Antigravity (Gemini 4 Hydrogen + flash) | Branch `feat/bill-round-off-format` (PR #97): Redmi `d93c743` staging check passed in Light + Dark themes; fixed `WhatsAppShareManager` `Activity`/`decorView` rendering and re-verified WhatsApp image+text share on Sell #8 and Buy #5. `bill-round-off-and-parchi-format` marked `passing`. |
@@ -180,7 +181,9 @@ Still open from earlier (not this branch): Parchi-to-Khata back navigation, comm
 
 ### Claude
 
-Done: 2026-12-06, state machine fixes Tasks 4 and 5 on `fix/void-final` (`420658a2`, `e529f362`). Verify: `cd backend && .venv/bin/python -m pytest -q`, then `./gradlew jvmTest -q`. Next: Vivek reviews, then Task 6 on `fix/revision-owner`.
+Done: 2026-12-06, state machine fixes Task 6 on `fix/revision-owner`. Verify: `./gradlew jvmTest -q`. Next: Vivek reviews, then Task 7 device check (Redmi `d93c743`, staging URL, light and dark).
+
+Done: 2026-12-06, state machine fixes Tasks 4 and 5, PR #106 merged as `037a82f0` (not deployed).
 
 Done: 2026-12-05, state machine fixes Tasks 1 to 3, PR #105 merged as `b2db20ce` (not deployed).
 
