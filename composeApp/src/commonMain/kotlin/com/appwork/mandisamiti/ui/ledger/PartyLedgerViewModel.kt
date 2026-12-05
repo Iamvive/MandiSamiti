@@ -456,7 +456,6 @@ class PartyLedgerViewModel(
                     currentBuy.copy(
                         paidPaisa = newPaidPaisa,
                         updatedAt = now,
-                        revision = currentBuy.revision + 1L
                     )
                 )
 
@@ -511,7 +510,6 @@ class PartyLedgerViewModel(
                     receivedPaisa = newReceivedPaisa,
                     balanceDuePaisa = newBalanceDue,
                     updatedAt = now,
-                    revision = currentSell.revision + 1L
                 ))
 
                 val tx = CashTransaction(

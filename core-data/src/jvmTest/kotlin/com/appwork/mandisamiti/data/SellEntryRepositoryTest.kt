@@ -48,6 +48,21 @@ class SellEntryRepositoryTest {
     }
 
     @Test
+    fun editStoresStoredRevisionPlusOneWhateverCallerPasses() = runTest {
+        val db = createTestDatabase()
+        val repo = OfflineFirstSellRepository(db, clock = clock)
+        repo.saveSellEntry(sampleSellEntry(id = "s1"))
+        repo.editSellEntry(sampleSellEntry(id = "s1"))
+        repo.editSellEntry(sampleSellEntry(id = "s1"))
+        val stored = repo.getSellEntryById("s1")!!
+        assertEquals(3, stored.revision)
+        repo.editSellEntry(stored.copy(revision = 99))
+        val after = repo.getSellEntryById("s1")!!
+        assertEquals(4, after.revision)
+        assertEquals(0, after.syncStatus)
+    }
+
+    @Test
     fun voidedSellLeavesStockTotals() = runTest {
         val db = createTestDatabase()
         val repo = OfflineFirstSellRepository(db, clock = clock)

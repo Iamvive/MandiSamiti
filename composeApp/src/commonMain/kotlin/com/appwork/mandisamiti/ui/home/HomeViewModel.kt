@@ -613,7 +613,6 @@ class HomeViewModel(
                     receivedPaisa = currentSell.receivedPaisa + applied,
                     balanceDuePaisa = currentSell.balanceDuePaisa - applied,
                     updatedAt = now,
-                    revision = currentSell.revision + 1
                 )
             )
 

@@ -33,7 +33,8 @@ private class FakeSellRepo(initial: SellEntry) : SellRepository {
     override fun getSellEntriesStream(shopId: String): Flow<List<SellEntry>> = emptyFlow()
     override suspend fun getSellEntryById(id: String): SellEntry? = entry.takeIf { it.id == id }
     override suspend fun saveSellEntry(entry: SellEntry) { this.entry = entry }
-    override suspend fun editSellEntry(entry: SellEntry) { this.entry = entry; edits++ }
+    // Mirrors OfflineFirstSellRepository: the stored revision is bumped, whatever the caller passes.
+    override suspend fun editSellEntry(entry: SellEntry) { this.entry = entry.copy(revision = this.entry.revision + 1); edits++ }
     override suspend fun voidSellEntry(id: String, reason: VoidReason) { entry = entry.copy(isVoid = true) }
 }
 
