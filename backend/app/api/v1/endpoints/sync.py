@@ -1,5 +1,6 @@
 import logging
 import time
+from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -44,6 +45,26 @@ def resolve_deal_status(stored, incoming, deal_id=None) -> str:
     if stored == "SETTLED":
         return "SETTLED"
     return incoming
+
+def void_decision(stored_void: bool, incoming_void: bool, stored_rev: int, incoming_rev: int) -> Literal["default", "refuse", "void_only"]:
+    """How the server treats an incoming row that meets a stored row. Void is final."""
+    if stored_void:
+        return "default" if incoming_void and incoming_rev <= stored_rev else "refuse"
+    if incoming_void and incoming_rev <= stored_rev:
+        return "void_only"
+    return "default"
+
+def apply_void_decision(row, decision: str, incoming, shop, now_ms: int) -> None:
+    """Apply a refuse or void_only decision to a stored row. The default decision changes nothing here."""
+    if decision == "refuse":
+        row.server_seq = next_seq(shop)
+    elif decision == "void_only":
+        row.is_void = True
+        row.void_reason = incoming.void_reason
+        row.revision = max(row.revision or 0, incoming.revision)
+        row.sync_version += 1
+        row.updated_at = now_ms
+        row.server_seq = next_seq(shop)
 
 def _other_serials(primary, *groups) -> str:
     """Every serial in the comma separated groups except the primary one, first seen first."""
@@ -151,7 +172,10 @@ async def sync_push(
 
         if existing_deal:
             if existing_deal.shop_id == shop_id:
-                if d_in.revision > (existing_deal.revision or 0):
+                decision = void_decision(existing_deal.is_void, d_in.is_void, existing_deal.revision or 0, d_in.revision)
+                if decision != "default":
+                    apply_void_decision(existing_deal, decision, d_in, shop, now_ms)
+                elif d_in.revision > (existing_deal.revision or 0):
                     existing_deal.farmer_id = d_in.farmer_id
                     existing_deal.buyer_id = d_in.buyer_id
                     existing_deal.commodity = d_in.commodity
@@ -237,7 +261,10 @@ async def sync_push(
 
         if existing_tx:
             if existing_tx.shop_id == shop_id:
-                if t_in.revision > (existing_tx.revision or 0):
+                decision = void_decision(existing_tx.is_void, t_in.is_void, existing_tx.revision or 0, t_in.revision)
+                if decision != "default":
+                    apply_void_decision(existing_tx, decision, t_in, shop, now_ms)
+                elif t_in.revision > (existing_tx.revision or 0):
                     existing_tx.party_id = t_in.party_id
                     existing_tx.deal_id = t_in.deal_id
                     existing_tx.transaction_type = t_in.transaction_type
@@ -338,7 +365,10 @@ async def sync_push(
         existing_buy = result.scalars().first()
         if existing_buy:
             if existing_buy.shop_id == shop_id:
-                if b_in.revision > (existing_buy.revision or 0):
+                decision = void_decision(existing_buy.is_void, b_in.is_void, existing_buy.revision or 0, b_in.revision)
+                if decision != "default":
+                    apply_void_decision(existing_buy, decision, b_in, shop, now_ms)
+                elif b_in.revision > (existing_buy.revision or 0):
                     existing_buy.farmer_id = b_in.farmer_id
                     existing_buy.commodity_id = b_in.commodity_id
                     existing_buy.entry_date = b_in.entry_date or existing_buy.entry_date
@@ -416,7 +446,10 @@ async def sync_push(
         existing_sell = result.scalars().first()
         if existing_sell:
             if existing_sell.shop_id == shop_id:
-                if s_in.revision > (existing_sell.revision or 0):
+                decision = void_decision(existing_sell.is_void, s_in.is_void, existing_sell.revision or 0, s_in.revision)
+                if decision != "default":
+                    apply_void_decision(existing_sell, decision, s_in, shop, now_ms)
+                elif s_in.revision > (existing_sell.revision or 0):
                     existing_sell.buyer_id = s_in.buyer_id
                     existing_sell.commodity_id = s_in.commodity_id
                     existing_sell.entry_date = s_in.entry_date or existing_sell.entry_date
@@ -498,7 +531,10 @@ async def sync_push(
         existing_lend = result.scalars().first()
         if existing_lend:
             if existing_lend.shop_id == shop_id:
-                if l_in.revision > (existing_lend.revision or 0):
+                decision = void_decision(existing_lend.is_void, l_in.is_void, existing_lend.revision or 0, l_in.revision)
+                if decision != "default":
+                    apply_void_decision(existing_lend, decision, l_in, shop, now_ms)
+                elif l_in.revision > (existing_lend.revision or 0):
                     existing_lend.party_id = l_in.party_id
                     existing_lend.lend_type = l_in.lend_type
                     existing_lend.entry_date = l_in.entry_date or existing_lend.entry_date
@@ -568,7 +604,10 @@ async def sync_push(
         existing_ls = result.scalars().first()
         if existing_ls:
             if existing_ls.shop_id == shop_id:
-                if ls_in.revision > (existing_ls.revision or 0):
+                decision = void_decision(existing_ls.is_void, ls_in.is_void, existing_ls.revision or 0, ls_in.revision)
+                if decision != "default":
+                    apply_void_decision(existing_ls, decision, ls_in, shop, now_ms)
+                elif ls_in.revision > (existing_ls.revision or 0):
                     existing_ls.lend_id = ls_in.lend_id
                     existing_ls.settled_at = ls_in.settled_at or existing_ls.settled_at
                     existing_ls.amount_paisa = ls_in.amount_paisa
@@ -618,7 +657,10 @@ async def sync_push(
         existing_exp = result.scalars().first()
         if existing_exp:
             if existing_exp.shop_id == shop_id:
-                if e_in.revision > (existing_exp.revision or 0):
+                decision = void_decision(existing_exp.is_void, e_in.is_void, existing_exp.revision or 0, e_in.revision)
+                if decision != "default":
+                    apply_void_decision(existing_exp, decision, e_in, shop, now_ms)
+                elif e_in.revision > (existing_exp.revision or 0):
                     existing_exp.entry_date = e_in.entry_date or existing_exp.entry_date
                     existing_exp.category = e_in.category
                     existing_exp.amount_paisa = e_in.amount_paisa
