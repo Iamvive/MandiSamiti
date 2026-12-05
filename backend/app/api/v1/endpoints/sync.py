@@ -1,3 +1,4 @@
+import logging
 import time
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,6 +32,18 @@ from app.schemas.entries import (
 from app.core.security import get_current_user_payload
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
+
+DEAL_STATUSES = ("PENDING_SETTLEMENT", "SETTLED")
+
+def resolve_deal_status(stored, incoming, deal_id=None) -> str:
+    """Status to store. SETTLED is final; unknown values fall back to PENDING_SETTLEMENT."""
+    if incoming not in DEAL_STATUSES:
+        logger.warning("unknown deal_status %r for deal %s", incoming, deal_id)
+        incoming = "PENDING_SETTLEMENT"
+    if stored == "SETTLED":
+        return "SETTLED"
+    return incoming
 
 def _other_serials(primary, *groups) -> str:
     """Every serial in the comma separated groups except the primary one, first seen first."""
@@ -142,7 +155,7 @@ async def sync_push(
                     existing_deal.farmer_id = d_in.farmer_id
                     existing_deal.buyer_id = d_in.buyer_id
                     existing_deal.commodity = d_in.commodity
-                    existing_deal.deal_status = d_in.deal_status
+                    existing_deal.deal_status = resolve_deal_status(existing_deal.deal_status, d_in.deal_status, d_id)
                     existing_deal.deal_date = d_in.deal_date or existing_deal.deal_date
                     existing_deal.bags_count = d_in.bags_count
                     existing_deal.gross_weight_grams = d_in.gross_weight_grams
@@ -181,7 +194,7 @@ async def sync_push(
                 farmer_id=d_in.farmer_id,
                 buyer_id=d_in.buyer_id,
                 commodity=d_in.commodity,
-                deal_status=d_in.deal_status,
+                deal_status=resolve_deal_status(None, d_in.deal_status, d_id),
                 deal_date=d_in.deal_date or now_ms,
                 bags_count=d_in.bags_count,
                 gross_weight_grams=d_in.gross_weight_grams,

@@ -6,7 +6,7 @@ class DealBase(BaseModel):
     farmer_id: str
     buyer_id: Optional[str] = None
     commodity: str
-    deal_status: str = "SETTLED"  # PENDING_SETTLEMENT, SETTLED, CANCELLED
+    deal_status: str = "PENDING_SETTLEMENT"  # PENDING_SETTLEMENT, SETTLED
     deal_date: Optional[int] = None
     
     # Weight (Grams)
