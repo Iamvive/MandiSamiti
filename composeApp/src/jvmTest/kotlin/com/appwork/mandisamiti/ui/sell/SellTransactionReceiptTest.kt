@@ -345,4 +345,41 @@ class SellTransactionReceiptTest {
         assertTrue(bosHtml.contains("<td>कुल खर्चा:</td>"), bosHtml)
         assertFalse(bosHtml.contains("तुलाई:"), "Zero tulai row must be hidden")
     }
+
+    @Test
+    fun buildSellBillText_multiLotShowsCropsTotalAndSingleLotShowsGoodsValue() {
+        val lot1 = SellCropLot.create(
+            cropName = "गेहूं",
+            bags = 10,
+            weightPerBagGrams = 50_000L,
+            extraWeightGrams = 0L,
+            ratePaisaPerQuintal = 200_000L,
+            id = "lot-a",
+        )
+        val lot2 = SellCropLot.create(
+            cropName = "धान",
+            bags = 5,
+            weightPerBagGrams = 40_000L,
+            extraWeightGrams = 0L,
+            ratePaisaPerQuintal = 300_000L,
+            id = "lot-b",
+        )
+
+        val multiGross = lot1.grossPaisa + lot2.grossPaisa
+        val multiEntry = aggregatedSell("DATA: ${Json.encodeToString(listOf(lot1, lot2))}", multiGross)
+        val multiText = buildSellBillText(multiEntry, "सुरेश ट्रेडर्स")
+        assertTrue(
+            multiText.contains("कुल फसल: ₹${MandiMathEngine.paisaToRupeesString(multiGross)}"),
+            multiText
+        )
+        assertFalse(multiText.contains("कुल असल राशि"), multiText)
+
+        val singleEntry = aggregatedSell("DATA: ${Json.encodeToString(listOf(lot1))}", lot1.grossPaisa)
+        val singleText = buildSellBillText(singleEntry, "सुरेश ट्रेडर्स")
+        assertTrue(
+            singleText.contains("कुल असल राशि: ₹${MandiMathEngine.paisaToRupeesString(lot1.grossPaisa)}"),
+            singleText
+        )
+        assertFalse(singleText.contains("कुल फसल"), singleText)
+    }
 }

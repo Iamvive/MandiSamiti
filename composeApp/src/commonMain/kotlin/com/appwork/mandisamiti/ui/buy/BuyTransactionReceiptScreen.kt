@@ -393,6 +393,12 @@ fun BuyTransactionReceiptScreen(
                             amountText = MandiMathEngine.formatRupees(lot.grossPaisa)
                         )
                     }
+                    if (lots.size > 1) {
+                        Line(
+                            label = if (isEnglish) "Crops total" else "कुल फसल",
+                            amountText = MandiMathEngine.formatRupees(entry.grossPaisa)
+                        )
+                    }
                 } else {
                     Line(
                         label = slipEquation(entry.bagsCount, entry.weightPerBagGrams, entry.totalWeightGrams, entry.ratePaisaPerQuintal),
@@ -405,7 +411,7 @@ fun BuyTransactionReceiptScreen(
                     amountText = "${formatQuintals2(entry.totalWeightGrams)} ${if (isEnglish) "Qtl" else "क्विंटल"}"
                 )
 
-                if (entry.grossPaisa > 0L) {
+                if (entry.grossPaisa > 0L && lots.size <= 1) {
                     Line(
                         label = if (isEnglish) "Goods value" else "माल की कीमत",
                         amountText = MandiMathEngine.formatRupees(entry.grossPaisa)
@@ -635,7 +641,7 @@ fun buildFarmerSlipText(
             appendLine()
         }
         if (shownLots.size > 1) {
-            appendLine("माल की कीमत: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
+            appendLine("कुल फसल: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
         }
         appendLine("--------------------")
     } else {

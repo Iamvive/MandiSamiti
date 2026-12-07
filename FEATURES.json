@@ -422,6 +422,12 @@
       "description": "The repositories own the revision bump. editBuyEntry and editSellEntry store the stored revision + 1 and sync_status 0, whatever revision the caller passes. No caller in composeApp commonMain bumps the revision itself. Spec: docs/superpowers/specs/2026-12-05-state-machine-fixes-design.md, Fix 2.",
       "status": "failing",
       "evidence": "2026-12-06 (Claude Code, Sonnet 5.5 review + Haiku build), branch fix/revision-owner: 8 caller bumps removed (App.kt x5, HomeViewModel x1, PartyLedgerViewModel x2). NoCallerRevisionBumpTest failed with the 8 sites before the fix, passes after. Buy and sell editStoresStoredRevisionPlusOneWhateverCallerPasses pass. ./gradlew jvmTest exit 0, 539 tests. PR #107 merged into main (bc346ee8) on 2026-12-06. Staging deploy of main bc346ee8 on 2026-12-06 (deploy_staging.sh exit 0, smoke tests passed). Device check NOT RUN (plan Task 7)."
+    },
+    {
+      "id": "multi-lot-crops-total",
+      "description": "When a Buy or Sell bill has multiple lots (lots.size > 1), show the sum of crops total (कुल फसल / Crops total) excluding expenses right after the lot lines across in-app entry slip, in-app parchi, PDF/print HTML, and WhatsApp share text. Single-lot bills remain unchanged.",
+      "status": "passing",
+      "evidence": "2026-12-07 (Antigravity, Gemini 4 Hydrogen + Flash subagents), branch feat/multi-lot-crops-total: ./gradlew jvmTest :composeApp:assembleStagingDebug passed (BUILD SUCCESSFUL; ReceiptHtmlRendererTest 7/7, SellTransactionReceiptTest 10/10, BuyTransactionReceiptTest 9/9). Device check on Redmi Note 7 (d93c743, stagingDebug, voice muted): Buy Entry (कुल फसल ₹24,500 for 12,000 + 12,500), Buy In-App Parchi #7 (कुल फसल ₹24,500), and Sell Entry (कुल फसल ₹25,500 for 13,000 + 12,500) verified via uiautomator."
     }
   ]
 }

@@ -776,6 +776,12 @@ fun SellEntryScreen(
                         amountText = MandiMathEngine.formatRupees(lotCrop.grossPaisa)
                     )
                 }
+                if (formState.lots.size > 1) {
+                    Line(
+                        label = if (isEnglish) "Crops total" else "कुल फसल",
+                        amountText = MandiMathEngine.formatRupees(preview.grossPaisa)
+                    )
+                }
                 if (!isBos) {
                     if (preview.commissionPaisa > 0) {
                         Line(
