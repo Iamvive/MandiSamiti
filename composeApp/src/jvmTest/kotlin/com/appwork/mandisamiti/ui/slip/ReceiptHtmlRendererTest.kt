@@ -141,12 +141,11 @@ class ReceiptHtmlRendererTest {
         assertFalse(html.contains("<th>फसल</th>"), "Must NOT contain crop column header")
         assertTrue(html.contains("12 × 50 + 0 = 6.00 क्विंटल × ₹2,200"), "Must contain first lot equation")
         assertTrue(html.contains("8 × 50 + 0 = 4.00 क्विंटल × ₹5,000"), "Must contain second lot equation")
-        val goodsAt = html.indexOf("माल की कीमत")
+        val cropsTotalAt = html.indexOf("कुल फसल")
         val secondLotAt = html.indexOf("8 × 50 + 0 = 4.00 क्विंटल × ₹5,000")
-        val summaryGoodsAt = html.lastIndexOf("माल की कीमत:")
-        assertTrue(goodsAt > secondLotAt, "माल की कीमत must sit immediately after the lot lines")
-        assertTrue(summaryGoodsAt > goodsAt, "Summary माल की कीमत must appear in summary table")
-        assertEquals("33,200", rowAmount(html, "माल की कीमत"))
+        assertTrue(cropsTotalAt > secondLotAt, "कुल फसल must sit immediately after the lot lines")
+        assertFalse(html.contains("माल की कीमत"), "Multi-lot buy receipt must not duplicate माल की कीमत")
+        assertEquals("33,200", rowAmount(html, "कुल फसल"))
     }
 
     @Test
@@ -248,6 +247,71 @@ class ReceiptHtmlRendererTest {
         assertTrue(html.contains("75,000"), "Must contain gross amount")
         assertTrue(html.contains("76,250"), "Must contain total receivable")
         assertTrue(html.contains("मो.: 9876543210"), "Print HTML must include the shop mobile")
+        assertFalse(html.contains("कुल फसल"), "Single-lot sell receipt must NOT show कुल फसल")
+        assertTrue(html.contains("कुल असल राशि:"), "Single-lot sell receipt must show कुल असल राशि:")
+    }
+
+    @Test
+    fun testSellReceiptHtmlWithMultipleLots() {
+        val entry = SellEntry(
+            id = "sell_multi",
+            shopId = "shop_1",
+            buyerId = "buyer_1",
+            commodityId = "गेहूं",
+            entryDate = 1731670000000L,
+            billMode = BillMode.NORMAL,
+            partyKind = SellPartyKind.MERCHANT,
+            bagsCount = 20,
+            weightPerBagGrams = 50_000,
+            totalWeightGrams = 1_000_000,
+            ratePaisaPerQuintal = 200_000,
+            aratBps = 150,
+            tulakPaisa = 0,
+            grossPaisa = 3_320_000,
+            aratPaisa = 49_800,
+            mandiShulkPaisa = 49_800,
+            totalReceivablePaisa = 3_419_600,
+            receivedPaisa = 0,
+            balanceDuePaisa = 3_419_600,
+            createdAt = 1731670000000L,
+            updatedAt = 1731670000000L
+        )
+
+        val lots = listOf(
+            SellCropLot(
+                cropName = "गेहूं शरबती",
+                bags = 12,
+                weightPerBagGrams = 50_000,
+                totalWeightGrams = 600_000,
+                ratePaisaPerQuintal = 220_000,
+                grossPaisa = 1_320_000
+            ),
+            SellCropLot(
+                cropName = "सरसों",
+                bags = 8,
+                weightPerBagGrams = 50_000,
+                totalWeightGrams = 400_000,
+                ratePaisaPerQuintal = 500_000,
+                grossPaisa = 2_000_000
+            )
+        )
+
+        val html = ReceiptHtmlRenderer.renderSellReceiptHtml(
+            entry = entry,
+            shop = sampleShop,
+            buyerName = "गुप्ता ट्रेडर्स",
+            lots = lots
+        )
+
+        assertFalse(html.contains("गेहूं शरबती"), "Must NOT list crop name")
+        assertFalse(html.contains("सरसों"), "Must NOT list crop name")
+        assertTrue(html.contains("12 × 50 + 0 = 6.00 क्विंटल × ₹2,200"), "Must contain first lot equation")
+        assertTrue(html.contains("8 × 50 + 0 = 4.00 क्विंटल × ₹5,000"), "Must contain second lot equation")
+        val cropsTotalAt = html.indexOf("कुल फसल")
+        val secondLotAt = html.indexOf("8 × 50 + 0 = 4.00 क्विंटल × ₹5,000")
+        assertTrue(cropsTotalAt > secondLotAt, "कुल फसल must sit immediately after the lot lines")
+        assertFalse(html.contains("कुल असल राशि:"), "Multi-lot sell receipt must not duplicate कुल असल राशि:")
+        assertEquals("33,200", rowAmount(html, "कुल फसल"))
     }
 
     @Test

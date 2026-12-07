@@ -146,6 +146,12 @@ fun SellTransactionReceiptScreen(
                         )
                     )
                 }
+                if (lots.size > 1) {
+                    ReceiptAmountRow(
+                        if (isEnglish) "Crops total" else "कुल फसल",
+                        "₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}"
+                    )
+                }
             } else {
                 ReceiptLotRow(
                     ReceiptLot(
@@ -158,7 +164,7 @@ fun SellTransactionReceiptScreen(
 
             ReceiptDivider()
             ReceiptAmountRow(if (isEnglish) "Total weight" else "कुल वजन", "${formatQuintals2(entry.totalWeightGrams)} ${if (isEnglish) "Qtl" else "क्विंटल"}")
-            if (entry.grossPaisa > 0L) {
+            if (entry.grossPaisa > 0L && lots.size <= 1) {
                 ReceiptAmountRow(if (isEnglish) "Goods value" else "कुल असल राशि", "₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
             }
             val amounts = sellSlipAmounts(entry)
@@ -288,10 +294,17 @@ fun buildSellBillText(
     val shopPhoneLine = if (!shopPhone.isNullOrBlank()) "मो.: $shopPhone\n" else ""
 
     val lotsText = if (lots.isNotEmpty()) {
-        lots.mapIndexed { i, lot ->
-            val prefix = if (lots.size > 1) "${i + 1}. " else ""
-            "${prefix}${slipEquation(lot.bags, lot.weightPerBagGrams, lot.totalWeightGrams, lot.ratePaisaPerQuintal)}\nरकम: ₹${MandiMathEngine.paisaToRupeesString(lot.grossPaisa)}"
-        }.joinToString("\n")
+        buildString {
+            append(
+                lots.mapIndexed { i, lot ->
+                    val prefix = if (lots.size > 1) "${i + 1}. " else ""
+                    "${prefix}${slipEquation(lot.bags, lot.weightPerBagGrams, lot.totalWeightGrams, lot.ratePaisaPerQuintal)}\nरकम: ₹${MandiMathEngine.paisaToRupeesString(lot.grossPaisa)}"
+                }.joinToString("\n")
+            )
+            if (lots.size > 1) {
+                append("\nकुल फसल: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}")
+            }
+        }
     } else {
         buildString {
             append(slipEquation(entry.bagsCount, entry.weightPerBagGrams, entry.totalWeightGrams, entry.ratePaisaPerQuintal))
@@ -333,7 +346,7 @@ $lotsText
 --------------------
 कुल बोरी: ${entry.bagsCount}
 कुल वजन: ${formatQuintals2(entry.totalWeightGrams)} क्विंटल
-${if (entry.grossPaisa > 0L) "कुल असल राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}\n" else ""}$amountLines--------------------
+${if (entry.grossPaisa > 0L && lots.size <= 1) "कुल असल राशि: ₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}\n" else ""}$amountLines--------------------
 *कुल देय राशि: ${MandiMathEngine.formatRupees(entry.totalReceivablePaisa)}*$receivedLines
     """.trimIndent()
 }

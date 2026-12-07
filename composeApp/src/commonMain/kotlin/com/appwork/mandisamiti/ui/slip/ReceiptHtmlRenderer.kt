@@ -320,8 +320,8 @@ object ReceiptHtmlRenderer {
                 if (shownLots.size > 1) {
                     appendLine("<tr>")
                     appendLine("<td class=\"text-center\"></td>")
-                    appendLine("<td>माल की कीमत</td>")
-                    appendLine("<td class=\"text-right nowrap\">₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}</td>")
+                    appendLine("<td><strong>कुल फसल</strong></td>")
+                    appendLine("<td class=\"text-right nowrap\"><strong>₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}</strong></td>")
                     appendLine("</tr>")
                 }
             } else {
@@ -342,7 +342,7 @@ object ReceiptHtmlRenderer {
             appendLine("<td>कुल वजन:</td>")
             appendLine("<td class=\"text-right\">${MandiMathEngine.formatQuintals(entry.totalWeightGrams)} क्विंटल</td>")
             appendLine("</tr>")
-            if (entry.grossPaisa > 0L) {
+            if (entry.grossPaisa > 0L && shownLots.size <= 1) {
                 appendLine("<tr>")
                 appendLine("<td>माल की कीमत:</td>")
                 appendLine("<td class=\"text-right\">₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}</td>")
@@ -527,6 +527,13 @@ object ReceiptHtmlRenderer {
                     appendLine("<td class=\"text-right nowrap\">₹${MandiMathEngine.paisaToRupeesString(lot.grossPaisa)}</td>")
                     appendLine("</tr>")
                 }
+                if (shownLots.size > 1) {
+                    appendLine("<tr>")
+                    appendLine("<td class=\"text-center\"></td>")
+                    appendLine("<td><strong>कुल फसल</strong></td>")
+                    appendLine("<td class=\"text-right nowrap\"><strong>₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}</strong></td>")
+                    appendLine("</tr>")
+                }
             } else {
                 val eq = slipEquation(entry.bagsCount, entry.weightPerBagGrams, entry.totalWeightGrams, entry.ratePaisaPerQuintal)
                 appendLine("<tr>")
@@ -545,7 +552,7 @@ object ReceiptHtmlRenderer {
             appendLine("<td>कुल वजन:</td>")
             appendLine("<td class=\"text-right\">${MandiMathEngine.formatQuintals(entry.totalWeightGrams)} क्विंटल</td>")
             appendLine("</tr>")
-            if (entry.grossPaisa > 0L) {
+            if (entry.grossPaisa > 0L && shownLots.size <= 1) {
                 appendLine("<tr>")
                 appendLine("<td>कुल असल राशि:</td>")
                 appendLine("<td class=\"text-right\">₹${MandiMathEngine.paisaToRupeesString(entry.grossPaisa)}</td>")

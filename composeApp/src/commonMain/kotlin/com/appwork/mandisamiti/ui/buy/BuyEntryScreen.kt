@@ -803,6 +803,12 @@ fun BuyEntryScreenContent(
                         amountText = MandiMathEngine.formatRupees(lot.grossPaisa)
                     )
                 }
+                if (state.lots.size > 1) {
+                    Line(
+                        label = if (isEnglish) "Crops total" else "कुल फसल",
+                        amountText = MandiMathEngine.formatRupees(state.slip.grossPaisa)
+                    )
+                }
                 if (!state.isKhaate) {
                     Line(
                         label = if (isEnglish) "Labour" else "पल्लेदारी",

@@ -2233,3 +2233,8 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - **Merged**: PR #106 (`037a82f0`) and PR #107 (`bc346ee8`) into `main`, with Vivek's approval. All 3 state machine fixes are on `main`.
 - **Deployed** `main` `bc346ee8` to staging only, with Vivek's approval: `backend/scripts/deploy_staging.sh` exit 0, pytest 259 passed, migrations ran, smoke tests passed. The API container has `void_decision` and `resolve_deal_status`. Production not deployed (schema drift).
 - **Next**: Task 7 device check on Redmi `d93c743` with the staging URL, light and dark themes. Vivek runs it on 2026-12-06. The 3 features stay `failing` until then.
+
+## 2026-12-07 16:35 IST (Antigravity, Gemini 4 Hydrogen + Flash subagents), multi-lot crops total
+- **Built** on `feat/multi-lot-crops-total`: added `कुल फसल` (`Crops total`) row for multi-lot bills (`lots.size > 1`) across Buy Entry (`BuyEntryScreen.kt`), Buy In-App Parchi & WhatsApp (`BuyTransactionReceiptScreen.kt`), Sell Entry (`SellEntryScreen.kt`), Sell In-App Parchi & WhatsApp (`SellTransactionReceiptScreen.kt`), and Buy/Sell PDF HTML (`ReceiptHtmlRenderer.kt`). Single-lot bills remain unchanged.
+- **Evidence**: `./gradlew jvmTest :composeApp:assembleStagingDebug` passed (`BUILD SUCCESSFUL`; `ReceiptHtmlRendererTest` 7/7, `SellTransactionReceiptTest` 10/10, `BuyTransactionReceiptTest` 9/9). Device check on Redmi Note 7 (`d93c743`, `com.appwork.mandisamiti.staging`, voice muted): Buy Entry (`कुल फसल ₹24,500`), Buy In-App Parchi `#7` (`कुल फसल ₹24,500`), and Sell Entry (`कुल फसल ₹25,500`) verified via `uiautomator`. Added `multi-lot-crops-total` (`passing`) to `FEATURES.json`.
+- **Next**: Review and merge the PR for `feat/multi-lot-crops-total`.
