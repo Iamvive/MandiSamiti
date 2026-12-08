@@ -136,8 +136,7 @@ def test_party_tax_fields_are_normalised_and_validated():
     assert party.gstin == "29ABCDE1234F1Z5"
     assert party.mandi_license == "LIC-001"
 
-    with pytest.raises(ValidationError):
-        PartyCreate(id="p-tax", name="Buyer", role="BUYER", gstin="invalid")
+    assert PartyCreate(id="p-tax", name="Buyer", role="BUYER", gstin="invalid").gstin is None
     with pytest.raises(ValidationError):
         PartyCreate(id="p-tax", name="Buyer", role="BUYER", mandi_license="x" * 101)
 

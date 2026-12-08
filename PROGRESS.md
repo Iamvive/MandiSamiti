@@ -2248,3 +2248,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 ## 2026-12-08 (Claude Code), Chucker device check
 - Redmi Note 7 (API 29), staging debug: Chucker shows features, sync push, auth refresh and events calls; Authorization header is hidden.
 - Found, not fixed: staging `sync/push` returns 422. Party 0 has a `gstin` that fails the server pattern.
+
+## 2026-12-08 (Claude Code), GSTIN sync 422
+- Cause: server rejected the whole push for one bad GSTIN; the sale form saved unchecked GSTIN text to the party.
+- Fix: server drops a bad GSTIN and keeps the stored value; sale form saves only a valid GSTIN.
+- Evidence: backend 261 tests, composeApp and core-data jvmTest pass.
+- Next: merge, deploy backend to staging, recheck sync on device.

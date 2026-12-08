@@ -434,6 +434,12 @@
       "description": "Chucker HTTP inspector in Android debug builds; release uses the no-op library",
       "status": "passing",
       "evidence": "2026-12-08: assembleStagingDebug, compileStagingReleaseKotlinAndroid and core-data:jvmTest pass. Redmi Note 7 (API 29), staging debug: Chucker shows features, sync push, auth refresh and events calls; Authorization header is hidden."
+    },
+    {
+      "id": "gstin-sync-422",
+      "description": "A bad party GSTIN does not fail a sync push; the sale form does not save a bad GSTIN to the party",
+      "status": "failing",
+      "evidence": "2026-12-08: backend 261 tests, composeApp and core-data jvmTest pass. Not deployed to staging; device sync not rechecked."
     }
   ]
 }
