@@ -57,6 +57,7 @@ kotlin {
             implementation(libs.androidx.work.runtime.ktx)
             implementation(libs.koin.android)
             implementation(libs.sentry.android)
+            implementation(libs.ktor.client.okhttp)
             implementation(libs.kotlinx.coroutines.android)
         }
         jvmTest.dependencies {
@@ -170,6 +171,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+// Chucker (HTTP inspector) is real in debug only; release gets the no-op artifact.
+dependencies {
+    "debugImplementation"(libs.chucker)
+    "releaseImplementation"(libs.chucker.noop)
 }
 
 compose.resources {
