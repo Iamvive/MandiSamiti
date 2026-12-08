@@ -2254,3 +2254,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Fix: server drops a bad GSTIN and keeps the stored value; sale form saves only a valid GSTIN.
 - Evidence: backend 261 tests, composeApp and core-data jvmTest pass.
 - Next: merge, deploy backend to staging, recheck sync on device.
+
+## 2026-12-08 (Claude Code), staging deploy of GSTIN fix and device check
+- Deployed `main` (89c4fdbd, PR #111) to staging. Smoke tests passed. No production deploy.
+- Redmi d93c743: all `sync/push` calls and `sync/pull` return 200.
+- Sync still fails in the app: `insertPartyFromServer` hits the local unique index (shop_id, phone). The pull rolls back each time. App still shows 12 pending entries.
+- Next: Vivek picks how to handle a shared phone number, then fix with a test.
