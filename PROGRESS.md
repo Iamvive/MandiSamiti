@@ -2260,3 +2260,9 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - Redmi d93c743: all `sync/push` calls and `sync/pull` return 200.
 - Sync still fails in the app: `insertPartyFromServer` hits the local unique index (shop_id, phone). The pull rolls back each time. App still shows 12 pending entries.
 - Next: Vivek picks how to handle a shared phone number, then fix with a test.
+
+## 2026-12-08 (Claude Code), shared phone number no longer stops the pull
+- Vivek chose option A: a server party whose phone is taken locally is saved without the phone. Updated `duplicatePhoneFromServer...` test to match.
+- Evidence: jvmTest passes. Redmi d93c743 staging shows sync complete, all entries backed up.
+- Known limit: a later local edit of that party can clear its phone on the server.
+- Handover: branch `fix/party-phone-pull` is committed, not pushed. Next: Vivek approves push, PR and merge. No backend deploy needed. Production not deployed (Chucker, GSTIN fix, this fix). Verify: `./gradlew jvmTest`.

@@ -444,8 +444,8 @@
     {
       "id": "party-phone-pull-collision",
       "description": "Sync pull completes when a server party has the phone of another local party",
-      "status": "failing",
-      "evidence": "2026-12-08 Redmi d93c743: pull fails with UNIQUE constraint failed: partyEntity.shop_id, partyEntity.phone."
+      "status": "passing",
+      "evidence": "2026-12-08: jvmTest passes. Redmi d93c743 staging: backup shows sync complete and no pending entries."
     }
   ]
 }

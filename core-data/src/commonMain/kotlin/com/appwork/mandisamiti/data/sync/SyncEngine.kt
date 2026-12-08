@@ -353,14 +353,18 @@ class SyncEngine(
                 if (!queries.shopProfileExists(shopId).executeAsOne()) rollback(false)
                 res.parties.forEach { p ->
                     queries.deleteSyncedParty(p.id)
-                    // Preserve a pending local edit with the same id. Every other collision must fail the page so
+                    // Preserve a pending local edit with the same id. Any other collision (not phone, see below) must fail the page so
                     // the transaction rolls back and the server cursor is not advanced past a lost party.
                     if (queries.getPartyByIdAny(p.id).executeAsOneOrNull()?.sync_status != 0L) {
+                        // The phone is unique per shop here, not on the server: a second party with it lands without it.
+                        val phone = normalizePhone(p.phone)?.takeIf {
+                            queries.getPartyByPhoneAny(shopId, it).executeAsOneOrNull() == null
+                        }
                         queries.insertPartyFromServer(
                             id = p.id,
                             shop_id = shopId,
                             name = p.name,
-                            phone = normalizePhone(p.phone),
+                            phone = phone,
                             village = p.village,
                             party_type = p.role,
                             monthly_interest_rate = p.monthly_interest_rate,

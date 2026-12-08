@@ -325,7 +325,7 @@ class SyncEngineTest {
     }
 
     @Test
-    fun duplicatePhoneFromServerRollsBackPageAndCursor() = runTest {
+    fun duplicatePhoneFromServerKeepsBothPartiesAndAdvancesCursor() = runTest {
         val db = createTestDatabase(); val fake = FakeSyncApiClient(); val engine = SyncEngine(db, fake)
         seedShop(db, "shop-1")
         fake.pullResponses += Result.success(
@@ -338,10 +338,10 @@ class SyncEngineTest {
             )
         )
 
-        assertTrue(engine.pullRemoteChanges("shop-1").isFailure)
-        assertEquals(0L, engine.getLastServerSeq("shop-1"))
-        assertEquals(null, db.appDatabaseQueries.getPartyById("a").executeAsOneOrNull())
-        assertEquals(null, db.appDatabaseQueries.getPartyById("b").executeAsOneOrNull())
+        engine.pullRemoteChanges("shop-1").getOrThrow()
+        assertEquals(40L, engine.getLastServerSeq("shop-1"))
+        assertEquals("9876543210", db.appDatabaseQueries.getPartyById("a").executeAsOne().phone)
+        assertEquals(null, db.appDatabaseQueries.getPartyById("b").executeAsOne().phone)
     }
 
     @Test
