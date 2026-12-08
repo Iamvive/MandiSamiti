@@ -1,5 +1,6 @@
 package com.appwork.mandisamiti.ui.sell
 
+import com.appwork.mandisamiti.domain.validation.MandiValidators
 import com.appwork.mandisamiti.domain.id.IdGenerator
 import com.appwork.mandisamiti.domain.model.Party
 import com.appwork.mandisamiti.domain.model.PartyType
@@ -49,7 +50,9 @@ object SellPartyResolver {
         val name = form.buyerName.trim()
         val phone = form.phone.ifBlank { null }
         val village = form.village.ifBlank { null }
-        val gstin = form.gstin.trim().ifBlank { null }
+        // The form checks GSTIN only for a merchant bill of supply, so never copy bad text to the party.
+        val gstin = form.gstin.trim().uppercase()
+            .takeIf { it.isNotEmpty() && MandiValidators.validateGstin(it, isRequired = false).isValid }
         if (existing == null) {
             return Party(
                 id = newId,
