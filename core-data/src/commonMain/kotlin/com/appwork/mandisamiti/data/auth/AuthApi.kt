@@ -22,7 +22,10 @@ import kotlinx.serialization.json.jsonPrimitive
 
 private val authJson = Json { ignoreUnknownKeys = true }
 
-fun mandiHttpClient(engine: HttpClientEngine? = null): HttpClient {
+/** Set once at app start by a platform that needs a custom engine (Android: Chucker). */
+var mandiEngineFactory: (() -> HttpClientEngine)? = null
+
+fun mandiHttpClient(engine: HttpClientEngine? = mandiEngineFactory?.invoke()): HttpClient {
     val config: io.ktor.client.HttpClientConfig<*>.() -> Unit = {
         install(ContentNegotiation) { json(authJson) }
     }

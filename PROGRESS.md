@@ -2238,3 +2238,13 @@ Spec: `docs/superpowers/specs/2026-11-16-spare-crop-khaate-design.md` (status: B
 - **Built** on `feat/multi-lot-crops-total`: added `कुल फसल` (`Crops total`) row for multi-lot bills (`lots.size > 1`) across Buy Entry (`BuyEntryScreen.kt`), Buy In-App Parchi & WhatsApp (`BuyTransactionReceiptScreen.kt`), Sell Entry (`SellEntryScreen.kt`), Sell In-App Parchi & WhatsApp (`SellTransactionReceiptScreen.kt`), and Buy/Sell PDF HTML (`ReceiptHtmlRenderer.kt`). Single-lot bills remain unchanged.
 - **Evidence**: `./gradlew jvmTest :composeApp:assembleStagingDebug` passed (`BUILD SUCCESSFUL`; `ReceiptHtmlRendererTest` 7/7, `SellTransactionReceiptTest` 10/10, `BuyTransactionReceiptTest` 9/9). Device check on Redmi Note 7 (`d93c743`, `com.appwork.mandisamiti.staging`, voice muted): Buy Entry (`कुल फसल ₹24,500`), Buy In-App Parchi `#7` (`कुल फसल ₹24,500`), and Sell Entry (`कुल फसल ₹25,500`) verified via `uiautomator`. Added `multi-lot-crops-total` (`passing`) to `FEATURES.json`.
 - **Next**: Review and merge the PR for `feat/multi-lot-crops-total`.
+
+## 2026-12-08 (Claude Code, Sonnet 5.5), Chucker in debug builds
+- Branch `feat/chucker-debug`, not committed. Chucker 4.1.0 in debug, no-op in release. `Authorization` header redacted.
+- Hook: `mandiEngineFactory` in AuthApi.kt, set in MandiApp.
+- Evidence: 2026-12-08: assembleStagingDebug, compileStagingReleaseKotlinAndroid and core-data:jvmTest pass. Not checked on a device.
+- Next: install the staging debug APK and check that Chucker shows login and sync calls.
+
+## 2026-12-08 (Claude Code), Chucker device check
+- Redmi Note 7 (API 29), staging debug: Chucker shows features, sync push, auth refresh and events calls; Authorization header is hidden.
+- Found, not fixed: staging `sync/push` returns 422. Party 0 has a `gstin` that fails the server pattern.

@@ -428,6 +428,12 @@
       "description": "When a Buy or Sell bill has multiple lots (lots.size > 1), show the sum of crops total (कुल फसल / Crops total) excluding expenses right after the lot lines across in-app entry slip, in-app parchi, PDF/print HTML, and WhatsApp share text. Single-lot bills remain unchanged.",
       "status": "passing",
       "evidence": "2026-12-07 (Antigravity, Gemini 4 Hydrogen + Flash subagents), branch feat/multi-lot-crops-total: ./gradlew jvmTest :composeApp:assembleStagingDebug passed (BUILD SUCCESSFUL; ReceiptHtmlRendererTest 7/7, SellTransactionReceiptTest 10/10, BuyTransactionReceiptTest 9/9). Device check on Redmi Note 7 (d93c743, stagingDebug, voice muted): Buy Entry (कुल फसल ₹24,500 for 12,000 + 12,500), Buy In-App Parchi #7 (कुल फसल ₹24,500), and Sell Entry (कुल फसल ₹25,500 for 13,000 + 12,500) verified via uiautomator."
+    },
+    {
+      "id": "chucker-debug",
+      "description": "Chucker HTTP inspector in Android debug builds; release uses the no-op library",
+      "status": "passing",
+      "evidence": "2026-12-08: assembleStagingDebug, compileStagingReleaseKotlinAndroid and core-data:jvmTest pass. Redmi Note 7 (API 29), staging debug: Chucker shows features, sync push, auth refresh and events calls; Authorization header is hidden."
     }
   ]
 }
